@@ -1,0 +1,393 @@
+WIREFRAME SEDERHANA SUAKA
+Versi: 1.0
+Tujuan: Menjelaskan tampilan dan alur SUAKA secara mudah untuk pengguna awam.
+
+======================================================================
+1. GAMBARAN SINGKAT
+======================================================================
+
+SUAKA terdiri dari:
+- Gelang wearable yang membaca kondisi tubuh pengguna.
+- Sistem cloud yang menyimpan data.
+- Dashboard yang digunakan oleh pendamping.
+
+Korban/pemakai tidak perlu mengoperasikan dashboard. Gelang bekerja secara
+otomatis dan memberikan getaran jika sistem mendeteksi kondisi stres tinggi.
+
+======================================================================
+2. DATA YANG DITAMPILKAN
+======================================================================
+
+Data utama pengguna:
+- Nama atau kode pengguna.
+- Status perangkat: Online, Offline, atau Data Tertunda.
+- Status kondisi: Normal, Perlu Perhatian, atau Stres Tinggi.
+- Waktu pembaruan data terakhir.
+
+Data fisiologis:
+- Detak jantung (HR/BPM).
+- Variasi detak jantung (HRV/RMSSD).
+- Aktivitas konduktansi kulit (EDA/GSR).
+- Suhu permukaan kulit.
+- Aktivitas gerak.
+
+Data kejadian:
+- Waktu kejadian.
+- Jenis kejadian: Perlu Perhatian atau Stres Tinggi.
+- Status respons getaran.
+- Status tindak lanjut: Belum Ditinjau atau Sudah Ditinjau.
+
+Data perangkat:
+- ID perangkat.
+- Persentase baterai.
+- Status koneksi.
+- Status sensor.
+- Status keamanan suhu/interlock.
+
+Catatan:
+- Data ini adalah indikator fisiologis, bukan diagnosis medis.
+- Jika data tidak tersedia, tampilkan "Tidak tersedia", bukan angka nol.
+
+======================================================================
+3. HALAMAN SEDERHANA
+======================================================================
+
+HALAMAN 1 - MASUK
+
+┌──────────────────────────────────────┐
+│              SUAKA                   │
+│                                      │
+│ ID / Email                           │
+│ [______________________________]     │
+│ Kata Sandi                           │
+│ [______________________________]     │
+│                                      │
+│ Organisasi [Pilih ▾]                 │
+│ Lokasi      [Pilih ▾]                │
+│                                      │
+│              [ MASUK ]               │
+│                                      │
+│ Data hanya dapat dilihat oleh        │
+│ pengguna yang memiliki izin.         │
+└──────────────────────────────────────┘
+
+Yang ditampilkan:
+- Form masuk.
+- Organisasi dan lokasi kerja.
+- Pesan kesalahan jika akses tidak valid.
+
+HALAMAN 2 - RINGKASAN
+
+┌──────────────────────────────────────────────────────────────┐
+│ SUAKA       [Ringkasan] [Notifikasi] [Perangkat] [Akun]       │
+├──────────────────────────────────────────────────────────────┤
+│ Halo, [Nama Pendamping]       Scope: [Organisasi/Lokasi]      │
+├───────────────┬───────────────┬───────────────┬──────────────┤
+│ Total Pengguna│ Normal        │ Perlu Perhatian│ Stres Tinggi │
+│ 12            │ 9             │ 2              │ 1            │
+├───────────────┴───────────────┴───────────────┴──────────────┤
+│ DAFTAR PENGGUNA                                               │
+│ Nama       Kondisi          HR       HRV      Perangkat       │
+│ Siti A.    Stres Tinggi     112      18 ms    Online          │
+│ Budi R.    Offline          -        -        Offline         │
+│ Citra M.   Normal           76       48 ms    Online          │
+└──────────────────────────────────────────────────────────────┘
+
+Yang ditampilkan:
+- Jumlah pengguna.
+- Jumlah pengguna berdasarkan kondisi.
+- Daftar pengguna dalam scope akses.
+- Data ringkas HR, HRV, dan status perangkat.
+
+Aksi:
+- Pilih pengguna untuk melihat detail.
+- Pilih notifikasi untuk melihat kejadian penting.
+- Pilih perangkat untuk melihat status teknis.
+
+HALAMAN 3 - DETAIL PENGGUNA
+
+┌──────────────────────────────────────────────────────────────┐
+│ DETAIL PENGGUNA: SITI A.                                     │
+│ Status: [STRES TINGGI]       Data terakhir: 10:42:18         │
+├───────────────┬───────────────┬───────────────┬──────────────┤
+│ Detak Jantung │ HRV           │ EDA/GSR       │ Suhu Kulit   │
+│ 112 BPM       │ 18 ms         │ Tinggi        │ 36.4 C       │
+├───────────────┴───────────────┴───────────────┴──────────────┤
+│ Aktivitas: Diam                                               │
+│ Respons gelang: Getaran aktif                                 │
+│ Kualitas data: Baik                                           │
+│                                                              │
+│ [TANDAI SUDAH DITINJAU]  [TAMBAH CATATAN]                    │
+└──────────────────────────────────────────────────────────────┘
+
+Yang ditampilkan:
+- Status kondisi pengguna.
+- Nilai fisiologis terkini.
+- Aktivitas gerak.
+- Status respons gelang.
+- Kualitas dan waktu data.
+
+Yang tidak ditampilkan:
+- Grafik tren panjang.
+- Diagnosis medis.
+- Kesimpulan "sembuh" atau "tidak sembuh".
+
+HALAMAN 4 - NOTIFIKASI
+
+┌──────────────────────────────────────────────────────────────┐
+│ NOTIFIKASI                                                    │
+├──────────────────────────────────────────────────────────────┤
+│ [TINGGI] Siti A. - Stres Tinggi - 10:41:52                   │
+│ Getaran gelang aktif                       [LIHAT DETAIL]     │
+├──────────────────────────────────────────────────────────────┤
+│ [PERHATIAN] Citra M. - Kondisi meningkat - 10:36:10          │
+│ Belum ditinjau                             [LIHAT DETAIL]     │
+├──────────────────────────────────────────────────────────────┤
+│ [TEKNIS] Budi R. - Perangkat offline - 10:30:00              │
+│ Periksa koneksi                            [LIHAT PERANGKAT]  │
+└──────────────────────────────────────────────────────────────┘
+
+Yang ditampilkan:
+- Nama/kode pengguna.
+- Tingkat kejadian.
+- Waktu kejadian.
+- Status respons gelang.
+- Status sudah/belum ditinjau.
+
+Aksi:
+- Buka detail pengguna.
+- Tandai sudah ditinjau.
+- Buka detail perangkat untuk notifikasi teknis.
+
+HALAMAN 5 - PERANGKAT
+
+┌──────────────────────────────────────────────────────────────┐
+│ PERANGKAT                                                     │
+├──────────────────────────────────────────────────────────────┤
+│ ID       Pemakai    Koneksi   Baterai   Sensor   Keamanan     │
+│ SK-039   Siti A.    Online    76%       Baik     Aman         │
+│ SK-040   Budi R.    Offline   31%       Periksa  Aman         │
+├──────────────────────────────────────────────────────────────┤
+│ DETAIL SK-039                                                 │
+│ MQTT/TLS: Terhubung      Buffer data: 0                       │
+│ Interlock suhu: Aman      Firmware: v0.1.0                    │
+│ [UJI KONEKSI] [SINKRONKAN] [LIHAT LOG]                       │
+└──────────────────────────────────────────────────────────────┘
+
+Yang ditampilkan:
+- ID perangkat dan pemakai.
+- Koneksi, baterai, sensor, firmware.
+- Buffer data.
+- Status keamanan suhu.
+
+======================================================================
+4. ROLE PENGGUNA
+======================================================================
+
+1. Pemakai/Korban
+- Menggunakan gelang.
+- Menerima getaran otomatis.
+- Tidak perlu membuka dashboard.
+
+2. Pendamping Rehabilitasi
+- Memantau pengguna yang ditugaskan.
+- Melihat data terkini.
+- Melihat notifikasi.
+- Menandai kejadian sudah ditinjau.
+- Menambahkan catatan.
+
+3. Supervisor Klinis
+- Melakukan semua tugas Pendamping.
+- Menyetujui penugasan pendamping.
+- Melihat laporan dalam scope supervisi.
+- Mengawasi kualitas tindak lanjut.
+
+4. Operator Lapangan
+- Mendaftarkan dan memasangkan perangkat.
+- Memeriksa baterai, koneksi, dan sensor.
+- Memperbaiki masalah teknis dasar.
+- Tidak melihat histori biometrik lengkap.
+
+5. Administrator Sistem
+- Mengelola akun, role, organisasi, lokasi, dan perangkat.
+- Mengelola konfigurasi teknis.
+- Melihat audit log.
+- Tidak otomatis memiliki akses data klinis.
+
+6. Data/Research Analyst
+- Melihat data anonim atau pseudonim yang disetujui.
+- Menganalisis data agregat.
+- Tidak melihat identitas langsung.
+- Tidak mengendalikan perangkat.
+
+7. Auditor
+- Melihat catatan aktivitas sistem.
+- Memeriksa perubahan akses dan konfigurasi.
+- Tidak mengubah data atau perangkat.
+
+8. Emergency Viewer
+- Melihat informasi krisis minimum untuk waktu terbatas.
+- Akses harus disetujui.
+- Akses otomatis berakhir.
+
+======================================================================
+5. USER ACCESS MATRIX SEDERHANA
+======================================================================
+
+Legenda:
+B = boleh
+T = boleh terbatas
+X = tidak boleh
+
+Fungsi/Data                 Pemakai Pendamping Supervisor Operator Admin Analyst Auditor Emergency
+Menggunakan gelang          B       X          X          T       X     X       X       X
+Melihat status pengguna     T       B          B          T       T     X       T       T
+Melihat data fisiologis     X       B          B          X       T     T*      T       T*
+Melihat notifikasi          X       B          B          T       T     X       T       B*
+Menandai sudah ditinjau     X       B          B          T       X     X       X       T*
+Menambahkan catatan         X       B          B          X       X     X       X       X
+Melihat status perangkat    X       T          B          B       B     X       T       T
+Mendaftarkan perangkat      X       X          T          B       B     X       X       X
+Memasangkan perangkat       X       X          T          B       B     X       X       X
+Mengelola akun/role         X       X          T          X       B     X       X       X
+Melihat data anonim         X       X          T          X       T     B       T       X
+Melihat audit log           X       X          T          X       B     X       B       X
+Mengekspor laporan          X       T          B          X       T     T*      T       X
+Mengatur akses darurat      X       T          B          B       B     X       T       X
+
+Keterangan:
+- Pendamping hanya melihat pengguna yang ditugaskan.
+- T* berarti hanya data minimum, anonim, event-window, atau akses sementara.
+- Administrator tidak otomatis boleh membaca data fisiologis teridentifikasi.
+- Emergency Viewer tidak dapat mengubah role, safety, atau mematikan aktuator.
+
+======================================================================
+6. FLOW BESAR SISTEM
+======================================================================
+
+FLOW A - MASUK KE SISTEM
+
+[Buka aplikasi]
+       |
+       v
+[Masukkan akun]
+       |
+       v
+[Pilih organisasi/lokasi]
+       |
+       v
+[Sistem memeriksa role dan izin]
+       |
+   +---+---+
+   |       |
+[Ditolak] [Diizinkan]
+   |       |
+   v       v
+[Minta akses] [Halaman sesuai role]
+
+FLOW B - PEMANTAUAN NORMAL
+
+[Gelang membaca sensor]
+       |
+       v
+[Data diproses di gelang]
+       |
+       v
+[Status Normal]
+       |
+       v
+[Data dikirim ke dashboard]
+       |
+       v
+[Pendamping melihat Ringkasan]
+
+FLOW C - KONDISI STRES TINGGI
+
+[Gelang membaca perubahan tubuh]
+       |
+       v
+[Sistem mendeteksi stres tinggi]
+       |
+       +--------------------+
+       |                    |
+       v                    v
+[Gelang bergetar]     [Dashboard membuat notifikasi]
+                            |
+                            v
+                    [Pendamping membuka detail]
+                            |
+                            v
+                    [Tinjau dan beri catatan]
+
+FLOW D - PERANGKAT OFFLINE
+
+[Koneksi terputus]
+       |
+       v
+[Gelang tetap memproses data lokal]
+       |
+       v
+[Data disimpan sementara]
+       |
+       v
+[Dashboard menampilkan Offline]
+       |
+       v
+[Operator memeriksa perangkat]
+       |
+       v
+[Koneksi pulih dan data disinkronkan]
+
+FLOW E - MENDAFTARKAN PERANGKAT
+
+[Operator membuka Perangkat]
+       |
+       v
+[Daftarkan dan pasangkan gelang]
+       |
+       v
+[Uji koneksi, sensor, baterai, keamanan]
+       |
+   +---+---+
+   |       |
+[Gagal]  [Berhasil]
+   |       |
+   v       v
+[Perbaiki] [Perangkat aktif]
+
+FLOW F - AKSES DARURAT
+
+[Ada kondisi darurat]
+       |
+       v
+[Minta akses sementara]
+       |
+       v
+[Supervisor/Admin menyetujui]
+       |
+   +---+---+
+   |       |
+[Ditolak] [Disetujui]
+   |       |
+   v       v
+[Tidak ada akses] [Lihat data minimum]
+                         |
+                         v
+                 [Akses otomatis berakhir]
+
+======================================================================
+7. ATURAN PEMAHAMAN MUDAH
+======================================================================
+
+- Korban memakai gelang, bukan mengoperasikan dashboard.
+- Pendamping melihat kondisi dan menindaklanjuti notifikasi.
+- Operator menangani perangkat, bukan data klinis.
+- Supervisor menyetujui dan mengawasi.
+- Admin mengatur sistem, bukan mengambil keputusan medis.
+- Analyst menggunakan data anonim.
+- Auditor membaca riwayat aktivitas sistem.
+- Emergency Viewer hanya mendapat akses minimum dan sementara.
+- Getaran gelang bekerja di perangkat, sehingga tetap dapat berjalan saat
+  internet terputus.
+- SUAKA membantu pemantauan dan pendampingan, bukan menggantikan dokter
+  atau psikolog.

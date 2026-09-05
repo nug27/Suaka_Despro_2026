@@ -1,0 +1,1231 @@
+WIREFRAME DETAIL SUAKA
+Smart User Autonomic & Kinetic Apparatus
+Sumber: BAB1-6_Laporan_Proposal_Desain_Proyek_1_DTE_FTUI 2026.docx
+Versi: 1.1 | Tanggal: 2026-09-05
+
+======================================================================
+0. TUJUAN DAN PRINSIP DESAIN
+======================================================================
+
+Tujuan:
+- Menyediakan monitoring fisiologis kontinu dan pasif bagi korban pasca-bencana.
+- Membantu pendamping membaca tren HR, HRV, EDA/GSR, suhu kulit, dan aktivitas.
+- Memicu biofeedback haptic/termal secara lokal ketika acute stress terdeteksi.
+- Menjaga sistem tetap berguna ketika koneksi cloud terputus.
+
+Prinsip:
+1. Zero-interaction untuk pengguna primer (korban); gelang bekerja otomatis.
+2. Dashboard sederhana, responsif, dan dapat digunakan pendamping non-teknis.
+3. Edge-first untuk keputusan intervensi; cloud untuk histori, sinkronisasi, dan analisis.
+4. Status harus terbaca cepat dengan warna, label teks, dan timestamp.
+5. Sistem adalah alat monitoring/pendamping non-medis, bukan alat diagnosis.
+6. Akses mengikuti least privilege, scope organisasi/lokasi, dan audit log.
+7. Data biometrik hanya dapat dilihat oleh pihak yang memiliki penugasan sah.
+
+======================================================================
+1. AKTOR, PERANGKAT, DAN ALUR UTAMA
+======================================================================
+
+Aktor dan role akses:
+- R1 Pemakai/Korban: memakai gelang dan menerima stimulasi pasif; tanpa
+  akses dashboard rutin.
+- R2 Pendamping Rehabilitasi: memantau pengguna yang ditugaskan, melihat
+  real-time/histori, mengakui notifikasi, dan menulis catatan.
+- R3 Supervisor Klinis: mengawasi pendamping, meninjau tren, menyetujui
+  relasi pengguna-pendamping, dan mengekspor laporan.
+- R4 Operator Lapangan: mendaftarkan/memasangkan perangkat dan melakukan
+  pemeriksaan teknis; tidak membuka histori biometrik penuh.
+- R5 Administrator Sistem: mengelola akun, role, organisasi, perangkat,
+  konfigurasi teknis, dan audit log.
+- R6 Data/Research Analyst: mengakses data anonim/pseudonim yang disetujui
+  untuk analisis; tidak dapat mengendalikan perangkat.
+- R7 Auditor/Read-only Reviewer: membaca audit, laporan, dan konfigurasi
+  tanpa hak mengubah data.
+- R8 Emergency Viewer: akses sementara untuk melihat status krisis minimum;
+  setiap akses wajib tercatat dan memiliki waktu kedaluwarsa.
+
+Scope akses:
+- Organisasi, lokasi, dan penugasan pengguna membatasi semua data yang
+  terlihat; role saja tidak cukup untuk membuka seluruh data.
+- Data biometrik teridentifikasi adalah sangat sensitif.
+- Data operasional (baterai, koneksi, firmware) dipisahkan dari data klinis.
+- Data analyst hanya menerima dataset anonim/pseudonim yang telah disetujui.
+
+Perangkat/lapisan:
+- Wearable: ESP32-S3, MAX30102, GSR + ADS1115, MLX90614, MPU-6050.
+- Aktuator: DRV2605L + LRA/ERM; Peltier + DRV8833 (opsional).
+- Edge AI: DSP, ANC/LMS, feature-level fusion, Random Forest INT8/TFLite.
+- Cloud: Wi-Fi -> MQTT/TLS -> Mosquitto -> Telegraf -> InfluxDB.
+- Antarmuka: React.js/Grafana, WebSocket/TLS, desktop dan smartphone.
+
+ALUR CLOSED-LOOP:
+[Sensor gelang]
+      |
+      v
+[Filter DSP + reduksi motion artifact]
+      |
+      v
+[Ekstraksi fitur 60 detik, overlap 50%]
+      |
+      v
+[Edge AI: Normal / Elevated Stress / Acute Stress]
+      |                              \
+      |                               \ (telemetri, QoS 1)
+      v                                v
+[Aktuator lokal]                 [MQTT Broker Cloud]
+  - haptic pacing                       |
+  - thermal feedback                    v
+                              [Telegraf -> InfluxDB]
+                                           |
+                                           v
+                                [Dashboard pendamping]
+                                           |
+                                           v
+                                  [Notifikasi/analisis]
+
+Kondisi koneksi:
+- Online: telemetri dikirim; dashboard menerima pembaruan near real-time.
+- Offline: klasifikasi dan aktuasi tetap berjalan di edge; data dibuffer.
+- Reconnected: buffer dikirim ulang, status perangkat diperbarui, histori disinkronkan.
+
+======================================================================
+2. NAVIGASI INFORMASI DASHBOARD
+======================================================================
+
+Header global:
+┌──────────────────────────────────────────────────────────────────────┐
+│ SUAKA  [☰] [Scope ▾] [Pengguna/Dataset ▾] [● Online] [🔔] [Akun ▾] │
+└──────────────────────────────────────────────────────────────────────┘
+
+Navigasi utama (menyesuaikan role dan scope):
+- Ringkasan (default)
+- Monitor Real-Time
+- Tren Historis
+- Perangkat
+- Notifikasi Krisis
+- Pengguna & Penugasan (Supervisor/Admin)
+- Perangkat & Provisioning (Operator/Admin)
+- Data Anonim (Data Analyst)
+- Audit Log (Auditor/Supervisor/Admin)
+- Pengaturan & Akses (Admin)
+
+Responsive:
+- Desktop: sidebar kiri tetap + area konten dua/ tiga kolom.
+- Tablet: sidebar dapat diciutkan.
+- Smartphone: bottom navigation (Ringkasan, Real-Time, Notifikasi, Akun).
+- Kartu metrik disusun satu kolom pada lebar sempit.
+
+Konvensi penghitungan halaman:
+- 7 layar inti yang sudah memiliki wireframe ASCII lengkap tetap menjadi
+  fondasi monitoring: Login, Ringkasan, Real-Time, Tren Historis,
+  Notifikasi Krisis, Perangkat, dan Pengaturan/Akses.
+- Setelah RBAC ditambahkan, navigasi memiliki 15 tujuan halaman resmi.
+  Empat di antaranya adalah tujuan baru yang sebelumnya hanya tersirat:
+  Pengguna & Penugasan, Provisioning, Data Anonim, dan Audit Log.
+- Tab, modal, wizard, dan state error bukan halaman utama, tetapi tetap harus
+  memiliki spesifikasi karena berisi alur akses dan data yang berbeda.
+- Jadi dokumen ini membedakan:
+  1) 7 core screens untuk pengalaman monitoring;
+  2) 15 route/page destinations untuk aplikasi lengkap;
+  3) subpage/modal untuk aksi spesifik.
+- Jumlah route yang terlihat setiap role tidak sama; menu dirender berdasarkan
+  role + organisasi + lokasi + penugasan + masa berlaku akses.
+
+======================================================================
+3. WIREFRAME LAYAR 01 - LOGIN DAN AKSES
+======================================================================
+
+Tujuan: memastikan hanya pengguna resmi yang membuka data sesuai role,
+organisasi, lokasi, dan penugasan.
+
+┌──────────────────────────────────┐
+│             SUAKA                │
+│ Pendamping rehabilitasi           │
+│                                  │
+│ Email / ID pendamping             │
+│ [______________________________] │
+│ Kata sandi                        │
+│ [______________________________] │
+│ [ ] Ingat perangkat ini           │
+│                                  │
+│          [ MASUK ]                │
+│ Lupa kata sandi                   │
+│ Organisasi: [Pilih organisasi ▾]  │
+│ Lokasi kerja: [Pilih lokasi ▾]    │
+│                                  │
+│ Data biometrik terlindungi dan   │
+│ hanya untuk pengguna berwenang. │
+└──────────────────────────────────┘
+
+Validasi:
+- Field kosong: tampilkan pesan di bawah field.
+- Kredensial salah: pesan netral, jangan membocorkan akun terdaftar.
+- Sesi kedaluwarsa: arahkan kembali ke login dan simpan tujuan halaman.
+- Setelah login, server menerapkan role + organisasi + lokasi + penugasan.
+- Emergency Viewer wajib memakai alasan akses dan durasi kedaluwarsa.
+- Admin dapat mengundang pengguna dan menentukan cakupan akses.
+
+======================================================================
+4. WIREFRAME LAYAR 02 - RINGKASAN PENDAMPING
+======================================================================
+
+Tujuan: menjawab cepat "siapa yang perlu diperhatikan sekarang?"
+
+┌──────────────────────────────────────────────────────────────────────┐
+│ Ringkasan                         Terakhir diperbarui: 10:42:18      │
+│ Selamat datang, [Nama Pendamping]                 [Hari ini ▾]       │
+├──────────────────────────────────────────────────────────────────────┤
+│ [Semua Pengguna ▾] [Status ▾] [Cari nama/device________________]     │
+├──────────────┬──────────────┬──────────────┬────────────────────────┤
+│ PENGGUNA      │ STATUS       │ STRES        │ PERANGKAT              │
+│ 12 terhubung  │ 9 online      │ 1 acute      │ 2 perlu perhatian     │
+├──────────────┴──────────────┴──────────────┴────────────────────────┤
+│ PERLU PERHATIAN                                                      │
+│ ┌──────────────────────────────────────────────────────────────────┐ │
+│ │ !  Siti A.  | ACUTE STRESS | 10:41:52 | HR 112 | RMSSD 18 ms     │ │
+│ │    Intervensi haptic aktif     [BUKA MONITOR] [AKUI]             │ │
+│ ├──────────────────────────────────────────────────────────────────┤ │
+│ │ !  Budi R.  | OFFLINE 12 mnt  | data terakhir 10:30             │ │
+│ │    [BUKA PERANGKAT]                                               │ │
+│ └──────────────────────────────────────────────────────────────────┘ │
+├──────────────────────────────────────────────────────────────────────┤
+│ DAFTAR PENGGUNA                                                       │
+│ Nama       Status stres       HR       HRV/RMSSD   Suhu   Aktivitas  │
+│ Siti A.    [MERAH] Acute       112      18 ms       36.4°  Diam      │
+│ Budi R.    [ABU]  Offline      --       --          --     --        │
+│ Citra M.   [HIJAU] Normal       76      48 ms       36.1°  Ringan    │
+│ [Lihat semua pengguna]                                                │
+└──────────────────────────────────────────────────────────────────────┘
+
+Perilaku:
+- Kartu acute selalu berada di bagian atas.
+- Klik baris pengguna membuka Layar 03.
+- "Akui" menandai notifikasi sudah ditinjau, bukan mematikan aktuator.
+- Jika data lebih dari 3 detik tidak masuk, tampilkan "data tertunda".
+
+======================================================================
+5. WIREFRAME LAYAR 03 - MONITOR REAL-TIME PENGGUNA
+======================================================================
+
+┌──────────────────────────────────────────────────────────────────────┐
+│ ← Ringkasan   MONITOR REAL-TIME                                      │
+│ Siti A. | Device SK-039 | ● Online | Sampling aktif | 10:42:18       │
+├──────────────────────────────────────────────────────────────────────┤
+│ STATUS PSIKOFISIOLOGIS                                                │
+│ ┌──────────────────────────────────────────────────────────────────┐ │
+│ │ [MERAH] ACUTE STRESS                                             │ │
+│ │ Kepercayaan model: [██████████████░░] 84%                        │ │
+│ │ Respons: Haptic pacing AKTIF | Thermal: standby                  │ │
+│ │ Deteksi: 10:41:52 | Latensi edge: 82 ms                          │ │
+│ └──────────────────────────────────────────────────────────────────┘ │
+├──────────────┬──────────────┬──────────────┬────────────────────────┤
+│ HR           │ RMSSD        │ LF/HF        │ SUHU KULIT             │
+│ 112 BPM      │ 18 ms        │ 3.8          │ 36.4 °C                │
+│ ↑ +22 vs ref │ ↓ -30 ms     │ ↑            │ Δ -0.4 °C               │
+├──────────────┴──────────────┴──────────────┴────────────────────────┤
+│ LIVE SIGNAL (60 detik terakhir)                                      │
+│ PPG/HR  ───╱╲──╱╲────╱╲──╱╲────╱╲──                               │
+│ EDA     ──╱────╲──╱╲────╲──╱╲────                                 │
+│         10:41:18                         10:42:18                  │
+├─────────────────────────────────────┬────────────────────────────────┤
+│ AKTIVITAS                          │ AKSI PENDAMPING                │
+│ [Ringan] RMS 0.18g | stillness 42% │ [AKUI NOTIFIKASI]              │
+│ Motion artifact: rendah            │ [BUKA TREN] [CATATAN]           │
+│                                     │ Catatan: [________________]     │
+├─────────────────────────────────────┴────────────────────────────────┤
+│ PERINGATAN: bukan diagnosis medis. Hubungi tenaga medis bila perlu. │
+└──────────────────────────────────────────────────────────────────────┘
+
+Aturan real-time:
+- Update UI melalui WebSocket; tampilkan waktu data terakhir.
+- Parameter: HR/BPM, RMSSD, SDNN, LF/HF, SCL, SCR, suhu, activity count.
+- Badge status: hijau Normal, kuning Elevated Stress, merah Acute Stress,
+  abu-abu Offline/Unknown.
+- Jika acute: banner persisten, suara opsional di dashboard, dan log kejadian.
+- Tidak ada tombol yang memungkinkan pendamping memberi diagnosis.
+
+======================================================================
+6. WIREFRAME LAYAR 04 - TREN HISTORIS
+======================================================================
+
+┌──────────────────────────────────────────────────────────────────────┐
+│ TREN HISTORIS - Siti A.                                              │
+│ Rentang: [24 jam ▾] [7 hari] [30 hari] [Tanggal mulai] [Tanggal akhir]│
+├──────────────────────────────────────────────────────────────────────┤
+│ [HR] [HRV] [EDA] [Suhu] [Aktivitas] [Kelas stres]                   │
+│ ┌──────────────────────────────────────────────────────────────────┐ │
+│ │ HR (BPM)                                                         │ │
+│ │ 120 ┤             ╭╮                                             │ │
+│ │  80 ┤────╮──╮─────╯╰──╮────╮──────────                            │ │
+│ │  40 ┤    ╰──╯          ╰────╯                                    │ │
+│ │      00  04  08  12  16  20  24                                 │ │
+│ └──────────────────────────────────────────────────────────────────┘ │
+│ ┌──────────────────────────────────────────────────────────────────┐ │
+│ │ HRV/RMSSD (ms)     [zona baseline] [zona perhatian]              │ │
+│ │ 60 ┤──╮──────╭───────╮──────                                     │ │
+│ │ 20 ┤  ╰──╮───╯       ╰──╮                                        │ │
+│ └──────────────────────────────────────────────────────────────────┘ │
+├─────────────────────────────┬────────────────────────────────────────┤
+│ RINGKASAN PERIODE            │ KEJADIAN STRES                        │
+│ Rata-rata HR       82 BPM    │ 08:12 Elevated (14 mnt)              │
+│ Rata-rata RMSSD    34 ms     │ 13:47 Acute (3 mnt)                  │
+│ Rata-rata SCL      4.1 µS    │ 19:02 Elevated (22 mnt)              │
+│ Durasi offline     18 mnt    │ [Ekspor laporan]                     │
+└─────────────────────────────┴────────────────────────────────────────┘
+
+Fungsi:
+- Overlay baseline awal dan marker intervensi.
+- Tooltip menampilkan timestamp, nilai mentah/fitur, dan kelas stres.
+- Filter aktivitas membantu membedakan stres dari motion artifact.
+- Ekspor hanya bagi pendamping berwenang; sertakan disclaimer non-medis.
+
+======================================================================
+7. WIREFRAME LAYAR 05 - NOTIFIKASI KRISIS
+======================================================================
+
+┌──────────────────────────────────────────────────────────────────────┐
+│ NOTIFIKASI KRISIS                          [Semua] [Belum ditinjau]  │
+├──────────────────────────────────────────────────────────────────────┤
+│ [MERAH] ACUTE STRESS   Siti A.     10:41:52   [AKUI] [DETAIL]       │
+│        Haptic aktif; edge decision; confidence 84%; HR 112 BPM      │
+├──────────────────────────────────────────────────────────────────────┤
+│ [KUNING] ELEVATED      Citra M.    10:36:10   [AKUI] [DETAIL]       │
+│         RMSSD turun 18% dari baseline                               │
+├──────────────────────────────────────────────────────────────────────┤
+│ [ABU] OFFLINE          Budi R.     10:30:00   [AKUI] [DETAIL]       │
+│       Last Will diterima; reconnect sedang dicoba                   │
+└──────────────────────────────────────────────────────────────────────┘
+
+Detail modal krisis:
+- Siapa, device ID, timestamp, kelas, confidence.
+- Nilai HR/HRV/EDA/suhu/aktivitas saat kejadian.
+- Status aktuator dan latensi deteksi -> aktuasi.
+- Tombol "Akui", "Buka monitor", "Tambahkan catatan".
+- Pesan keselamatan: evaluasi manusia tetap diperlukan.
+
+======================================================================
+8. WIREFRAME LAYAR 06 - PERANGKAT DAN STATUS KONEKSI
+======================================================================
+
+┌──────────────────────────────────────────────────────────────────────┐
+│ PERANGKAT                                                             │
+│ [ + DAFTARKAN PERANGKAT ] [Cari device________________]              │
+├──────────────────────────────────────────────────────────────────────┤
+│ Device       Pemakai    Status     Baterai  Last seen   Firmware     │
+│ SK-039       Siti A.    ● Online   76%      10:42:18    v0.1.0       │
+│ SK-040       Budi R.    ○ Offline  31%      10:30:00    v0.1.0       │
+├──────────────────────────────────────────────────────────────────────┤
+│ DETAIL SK-039                                                         │
+│ Koneksi: Wi-Fi ● | MQTT/TLS ● | QoS 1 ● | Buffer: 0 paket           │
+│ Sampling: PPG 100 Hz | EDA 20 Hz | Suhu 1 Hz | IMU aktif            │
+│ Baterai: Li-Po 3.7 V | estimasi 6j 20m | charging: tidak            │
+│ Proteksi: hardware interlock ● | suhu aktuator 35.2 °C               │
+│ Aktuator: haptic siap | thermal standby                             │
+│ [Uji koneksi] [Sinkronkan] [Lihat log] [Lepas tautan]                 │
+└──────────────────────────────────────────────────────────────────────┘
+
+Status:
+- Online: pesan telemetri normal.
+- Degraded: data tertunda/packet loss meningkat.
+- Offline: LWT diterima atau timeout keep-alive.
+- Safety lock: thermal interlock memutus arus; wajib pemeriksaan manual.
+
+======================================================================
+9. WIREFRAME LAYAR 07 - PENGATURAN DAN HAK AKSES
+======================================================================
+
+Tab Pengguna:
+┌──────────────────────────────────────────────────────────────────────┐
+│ [Pengguna] [Perangkat] [Profil] [Audit Log]                         │
+│ Nama            Peran             Perangkat        Akses              │
+│ Siti A.         Pemakai           SK-039            Data sendiri      │
+│ Pendamping 1    Pendamping        SK-039            Real-time + histori│
+│ [ + Tambah pengguna ] [ + Tambah pendamping ] [Atur scope akses]      │
+└──────────────────────────────────────────────────────────────────────┘
+
+Role dan scope:
+- Pemakai/Korban: hanya status dan data diri jika fitur tersebut diaktifkan.
+- Pendamping: hanya pengguna yang ditugaskan dalam organisasi/lokasinya.
+- Supervisor Klinis: seluruh pengguna di bawah supervisinya; dapat menyetujui
+  penugasan dan ekspor laporan.
+- Operator Lapangan: status perangkat dan provisioning, tanpa histori penuh.
+- Administrator Sistem: akun, role, organisasi, lokasi, dan konfigurasi teknis.
+- Data/Research Analyst: data anonim/pseudonim yang telah disetujui.
+- Auditor/Read-only Reviewer: audit, laporan, dan konfigurasi read-only.
+- Emergency Viewer: status krisis minimum dengan akses sementara.
+
+Alur persetujuan penugasan:
+1. Admin/Supervisor memilih organisasi, lokasi, pengguna, dan pendamping.
+2. Sistem menampilkan data yang akan dapat diakses.
+3. Supervisor menyetujui penugasan jika data biometrik teridentifikasi.
+4. Sistem mencatat pemberi persetujuan, waktu mulai, waktu berakhir, dan alasan.
+
+Tab preferensi pendamping:
+- Zona waktu dan format timestamp.
+- Ambang notifikasi tampilan (tidak mengubah model edge tanpa otorisasi).
+- Notifikasi browser/suara.
+- Rentang baseline dan periode grafik.
+- Bahasa dan ukuran teks.
+
+Tab audit:
+- Login/logout, ekspor data, perubahan akses, acknowledge notifikasi,
+  pendaftaran perangkat, dan perubahan konfigurasi.
+
+Tab manajemen role:
+- Daftar role, permission, organisasi, lokasi, dan status aktif.
+- Tombol "Tinjau akses efektif" untuk melihat data yang benar-benar dapat
+  dibuka oleh seorang pengguna.
+- Perubahan role/permission memerlukan konfirmasi dan tercatat di audit log.
+
+Tab akses darurat:
+- Emergency Viewer memilih alasan, pengguna/perangkat, dan durasi akses.
+- Banner merah "AKSES DARURAT AKTIF" tampil di semua layar.
+- Akses kedaluwarsa otomatis; pengguna tidak dapat memperpanjang sendiri.
+
+======================================================================
+9A. USER ACCESS MATRIX
+======================================================================
+
+Legenda:
+- B = boleh; T = boleh terbatas; X = tidak boleh.
+- T selalu dibatasi oleh organisasi, lokasi, penugasan, tujuan, atau durasi.
+
+Fitur/Data                     Pemakai Pendamping Supervisor Operator Admin Analyst Auditor Emergency
+Gunakan wearable               B       X          X          T       X     X       X       X
+Lihat status diri              T       T          T          X       X     X       X       T
+Daftar pengguna                X       T          B          T       B     T       T       T
+Status koneksi/baterai         X       B          B          B       B     X       T       T
+Data real-time                 X       B          B          T       T     T       T       T
+Histori biometrik              X       B          B          X       T     T*      T       T
+Notifikasi acute               X       B          B          T       T     X       T       B
+Akui notifikasi                X       B          B          T       T     X       X       T
+Catatan pendampingan           X       B          B          X       X     X       X       X
+Ekspor laporan teridentifikasi X       T          B          X       T     X       T       X
+Data anonim/agregat            X       X          T          X       T     B       T       X
+Daftar/pasangkan perangkat     X       X          T          B       B     X       X       X
+Uji koneksi/provisioning       X       X          T          B       B     X       X       X
+Konfigurasi perangkat          X       X          T          T       B     X       X       X
+Ambang notifikasi              X       X          T          X       T     X       X       X
+Model AI                       X       X          X          X       X     T       X       X
+Aturan keselamatan             X       X          X          X       T     X       X       X
+Akun dan role                  X       X          T          X       B     X       X       X
+Audit log                      X       X          T          X       B     X       B       X
+Hapus data                     X       X          X          X       T     X       X       X
+Akses darurat                  X       T          B          B       B     X       T       B
+
+* Data Analyst hanya mengakses dataset anonim/pseudonim yang disetujui.
+* Admin tidak boleh menggunakan hak teknis untuk membaca data klinis tanpa
+  alasan, persetujuan, dan pencatatan audit.
+
+======================================================================
+9B. KLASIFIKASI DATA DAN KONTROL AKSES
+======================================================================
+
+Publik:
+- Informasi umum SUAKA dan panduan penggunaan.
+
+Operasional:
+- Status baterai, koneksi, firmware, buffer, dan provisioning perangkat.
+- Akses: Operator Lapangan, Admin, sebagian Supervisor, Auditor read-only.
+
+Sensitif:
+- HR, HRV, EDA/GSR, suhu kulit, aktivitas, kelas stres, dan timestamp.
+- Akses: Pendamping yang ditugaskan, Supervisor, akses terbatas Auditor/
+  Emergency Viewer sesuai scope.
+
+Sangat sensitif:
+- Identitas pengguna yang digabungkan dengan histori biometrik lengkap.
+- Akses: Pendamping terkait dan Supervisor Klinis; ekspor wajib tercatat.
+
+Terbatas:
+- Dataset penelitian dan laporan agregat.
+- Akses: Data/Research Analyst setelah anonimisasi/pseudonimisasi dan
+  persetujuan; tidak boleh memuat identitas langsung.
+
+Audit:
+- Login, ekspor, perubahan role, perubahan penugasan, akses darurat,
+  acknowledge, provisioning, dan perubahan konfigurasi.
+- Akses: Auditor, Admin, Supervisor sesuai kebutuhan read-only.
+
+======================================================================
+10. PAGE INVENTORY RESMI DAN ISI SETIAP PAGE
+======================================================================
+
+P01 - Login dan Akses
+Tujuan:
+- Autentikasi seluruh role, pemilihan organisasi/lokasi, dan pemulihan sesi.
+Isi:
+- Email/ID, kata sandi, MFA bila diaktifkan, organisasi, lokasi kerja.
+- Pesan sesi kedaluwarsa, akun nonaktif, unauthorized, dan forbidden.
+- Link bantuan, lupa kata sandi, disclaimer privasi.
+Aksi:
+- Masuk, pilih scope, minta akses, logout dari semua sesi.
+Role:
+- Semua role yang memiliki akun; Pemakai hanya jika portal opt-in.
+Audit:
+- Login berhasil/gagal, logout, MFA, perubahan scope, dan request akses.
+
+P02 - Ringkasan
+Tujuan:
+- Menentukan pengguna/perangkat yang paling membutuhkan perhatian.
+Isi:
+- Kartu jumlah pengguna dalam scope efektif.
+- Acute, elevated, offline, stale, dan perangkat safety lock.
+- Filter organisasi/lokasi/penugasan dan pencarian.
+- Daftar pengguna dengan status, metrik ringkas, last seen.
+Aksi:
+- Buka Real-Time, buka Notifikasi, buka detail Perangkat, acknowledge.
+Role:
+- Pendamping, Supervisor, Operator terbatas, Admin terbatas, Auditor
+  terbatas, Emergency Viewer minimum.
+
+P03 - Monitor Real-Time
+Tujuan:
+- Melihat kondisi fisiologis satu pengguna secara near real-time.
+Isi:
+- HR, RMSSD, SDNN, LF/HF, SCL, SCR, suhu, aktivitas, kualitas sinyal.
+- Status Normal/Elevated/Acute/Unknown dan confidence model.
+- Grafik PPG/EDA 60 detik, status haptic/thermal, latensi edge.
+- Timestamp data terakhir dan banner non-medis.
+Aksi:
+- Buka histori, acknowledge event, tambah catatan, kembali ke krisis.
+Role:
+- Pendamping/Supervisor untuk assignment; Emergency Viewer event-window
+  minimum; Operator/Admin/Auditor hanya bila ada exception teraudit.
+
+P04 - Tren Historis
+Tujuan:
+- Membaca perkembangan fisiologis dan episode stres dari waktu ke waktu.
+Isi:
+- Grafik HR, HRV, EDA, suhu, aktivitas, kelas stres, baseline.
+- Filter 24 jam/7 hari/30 hari/custom, aktivitas, kualitas sinyal, event.
+- Ringkasan statistik dan daftar kejadian.
+Aksi:
+- Bandingkan periode, buka event, minta/ekspor laporan.
+Role:
+- Pendamping assignment, Supervisor, Auditor read-only sesuai scope.
+  Admin tidak memperoleh akses klinis default.
+
+P05 - Notifikasi Krisis
+Tujuan:
+- Mengelola acute, elevated, offline, stale, dan safety event.
+Isi:
+- Severity, pengguna/device, timestamp, confidence, parameter utama,
+  status aktuator, latensi, dan status acknowledge.
+Aksi:
+- Akui (hanya menandai ditinjau), buka Real-Time, tambah catatan,
+  lihat Audit Detail. Acknowledge tidak mematikan aktuator.
+Role:
+- Pendamping/Supervisor; Emergency Viewer minimum; Operator hanya
+  notifikasi teknis; Admin/Auditor read-only terjustifikasi.
+
+P06 - Perangkat dan Status Koneksi
+Tujuan:
+- Melihat kesehatan operasional wearable.
+Isi:
+- Device ID, pemakai, lokasi, online/degraded/offline, baterai, firmware,
+  MQTT/TLS, QoS, buffer, sampling, interlock, dan suhu aktuator.
+Aksi:
+- Uji koneksi, sinkronisasi, buka log, lepas tautan (berizin).
+Role:
+- Operator dan Admin; Supervisor terbatas; Auditor read-only.
+  Data Analyst tidak melihat perangkat teridentifikasi.
+
+P07 - Pengaturan dan Akses
+Tujuan:
+- Container untuk administrasi akun, preferensi, scope, dan governance.
+Isi:
+- Tab Profil, Pengguna, Role & Permission, Organisasi & Lokasi,
+  Aturan Keselamatan, Audit Log, dan Akses Darurat.
+Role:
+- Admin penuh; Supervisor subset; Auditor read-only pada tab audit.
+- Tab yang tidak berwenang tidak ditampilkan dan tetap dilindungi route guard.
+
+P08 - Pengguna dan Penugasan
+Tujuan:
+- Mengelola hubungan pengguna, pendamping, organisasi, lokasi, dan device.
+Isi:
+- Daftar pengguna, role, assignment, perangkat, masa berlaku, status
+  pending/active/suspended/expired/revoked.
+- Preview "data yang terbuka" sebelum persetujuan.
+Aksi:
+- Tambah pengguna/pendamping, assign device, suspend, revoke, request,
+  approve, dan ubah scope.
+Role:
+- Admin membuat/mengubah; Supervisor menyetujui assignment klinis.
+  Pendamping hanya melihat assignment sendiri.
+Kontrol:
+- Separation of duties: pembuat assignment tidak menjadi satu-satunya
+  approver untuk assignment yang membuka data biometrik.
+
+P09 - Provisioning Perangkat
+Tujuan:
+- Wizard teknis untuk mendaftarkan dan memasangkan wearable.
+Tahap:
+1. Masukkan device ID/QR dan verifikasi kepemilikan.
+2. Pilih organisasi, lokasi, dan pemakai.
+3. Uji Wi-Fi, MQTT/TLS, firmware, sensor, baterai, dan interlock.
+4. Konfirmasi assignment, sinkronisasi, dan hasil provisioning.
+5. Tampilkan sukses, gagal sebagian, retry, atau rollback.
+Role:
+- Operator/Admin; Supervisor hanya review; role klinis tidak mengubah
+  konfigurasi safety.
+Audit:
+- Semua tahap, actor, hasil, retry, dan device revoke dicatat.
+
+P10 - Consent dan Persetujuan Data
+Tujuan:
+- Merekam dasar legal/operasional untuk pemantauan dan berbagi data.
+Isi:
+- Tujuan penggunaan, jenis data, role penerima, organisasi/lokasi,
+  masa berlaku, revocation, dan versi persetujuan.
+Aksi:
+- Beri persetujuan, tolak, cabut, review, dan minta approval.
+Role:
+- Supervisor/Admin mengelola workflow; Pemakai/otoritas sah memberi
+  persetujuan bila proses proyek mengharuskannya.
+Efek:
+- Revocation memutus WebSocket, assignment, export pending, dan akses
+  teridentifikasi setelah transaksi berjalan selesai secara aman.
+
+P11 - Data Anonim dan Penelitian
+Tujuan:
+- Menyediakan data untuk analisis tanpa membuka identitas langsung.
+Isi:
+- Dataset agregat/pseudonim, data dictionary, periode, kualitas,
+  ukuran sampel minimum, dan status persetujuan.
+Aksi:
+- Filter, analisis, preview masking, request export, download dataset.
+Role:
+- Data/Research Analyst; Supervisor/Admin menyetujui; Auditor read-only.
+Larangan:
+- Tidak ada nama, kontak, device ID yang dapat ditautkan, atau kontrol
+  perangkat. Pseudonim tetap diperlakukan sebagai data sensitif.
+
+P12 - Audit Log
+Tujuan:
+- Menyediakan jejak perubahan dan akses yang dapat ditelusuri.
+Isi:
+- Actor, role, action, target, scope, reason, result, timestamp,
+  correlation ID, dan metadata perubahan; bukan payload biometrik mentah.
+Aksi:
+- Cari/filter, buka detail, ekspor audit dengan alasan.
+Role:
+- Auditor read-only, Admin, Supervisor sesuai scope.
+Integritas:
+- Event akses ditulis untuk sukses, gagal, ditolak, dibatalkan, dan expired.
+
+P13 - Akses Darurat
+Tujuan:
+- Memberikan akses minimum sementara ketika keselamatan pengguna memerlukan.
+Isi:
+- Alasan, target pengguna/device, data minimum, pemberi persetujuan,
+  waktu mulai, expiry, dan banner aktif.
+Aksi:
+- Request, approve/deny, buka krisis, acknowledge bila diizinkan,
+  terminate session.
+Role:
+- Supervisor/Admin dapat menyetujui; Emergency Viewer hanya memakai
+  akses yang diberikan; self-grant dilarang.
+Guardrail:
+- Event-window dan status krisis saja secara default; histori penuh,
+  export, dan perubahan konfigurasi tidak tersedia.
+
+P14 - Profil dan Preferensi
+Tujuan:
+- Mengelola preferensi personal tanpa mengubah aturan klinis/safety.
+Isi:
+- Profil, zona waktu, bahasa, ukuran teks, notifikasi browser/suara,
+  perangkat sesi, MFA, dan logout semua sesi.
+Role:
+- Semua role sesuai akun; preference tidak mengubah scope.
+
+P15 - Access Denied, Request Access, dan Session State
+Tujuan:
+- Menangani akses yang tidak sah secara aman tanpa membocorkan data.
+State:
+- 401 belum login, 403 role/scope tidak cocok, consent revoked,
+  assignment expired, akun suspended, emergency expired, session expired.
+Isi:
+- Pesan aman, kode referensi, scope yang diperlukan secara umum,
+  tombol kembali, dan request access bila diizinkan.
+Aturan:
+- Direct URL, API, WebSocket, modal, dan export wajib menerapkan guard
+  yang sama; denied attempt dicatat tanpa mengungkap keberadaan objek.
+
+Ringkasan hitungan:
+- 7 core screens: P01-P07 (monitoring dan shell administrasi).
+- 8 governance/operational pages tambahan: P08-P15.
+- Total aplikasi lengkap: 15 page destinations.
+- Modal/wizard di bawah ini tidak menambah hitungan page utama:
+  Crisis Detail, Add Note, Export Confirmation, Assignment Approval,
+  Effective Access Viewer, Device Detail, Audit Detail, dan Filter History.
+
+======================================================================
+11. FLOW PAGE DAN FLOW END-TO-END
+======================================================================
+
+11.1 FLOW GLOBAL AUTENTIKASI DAN EFFECTIVE ACCESS
+
+[Pengguna membuka aplikasi/deep link]
+                 |
+                 v
+          [P01 Login dan Akses]
+                 |
+        +--------+--------+
+        |                 |
+   [401/session]       [Kredensial]
+        |                 |
+        v                 v
+      [P15]        [MFA diperlukan?]
+                          |
+                  +-------+-------+
+                  |               |
+                [Ya]           [Tidak]
+                  |               |
+                  v               v
+            [Verifikasi MFA]  [Pilih organisasi/lokasi]
+                  |               |
+                  +-------+-------+
+                          v
+             [Hitung effective access]
+             role + scope + assignment
+             + consent + expiry + status akun
+                          |
+          +---------------+----------------+
+          |                                |
+ [Tidak ada akses valid]             [Akses valid]
+          |                                |
+          v                                v
+   [P15 Request Access]       [Tujuan tersimpan masih valid?]
+                                           |
+                                  +--------+--------+
+                                  |                 |
+                                [Ya]             [Tidak]
+                                  |                 |
+                                  v                 v
+                         [Buka tujuan awal]       [P02]
+
+Aturan:
+- Role tidak cukup untuk membuka data; server memeriksa scope efektif.
+- Deep link menyimpan hanya route tujuan, bukan data biometrik.
+- P15 tidak boleh membocorkan apakah target ada.
+- Perubahan akses saat sesi berjalan menghentikan query/WebSocket yang
+  tidak lagi berwenang dan menulis audit event.
+
+11.2 FLOW MONITORING PENDAMPING/SUPERVISOR
+
+[P02 Ringkasan]
+       |
+       +--> [Acute] --------> [P05 Notifikasi] ---> [Crisis Detail]
+       |                            |                    |
+       |                            |                    +--> [P03 Real-Time]
+       |                            |                    +--> [Akui event]
+       |                            |                    +--> [Add Note]
+       |                            |                    +--> [P12 Audit Detail]
+       |                            |
+       |                            +--> [Event teknis] --> [P06 Perangkat]
+       |
+       +--> [Pilih pengguna] ------> [P03 Real-Time]
+       |                                  |
+       |                                  +--> [P04 Tren Historis]
+       |                                  |       |
+       |                                  |       +--> [Filter periode/metrik]
+       |                                  |       +--> [Detail event]
+       |                                  |       +--> [Export Confirmation]
+       |                                  |
+       |                                  +--> [Add Note]
+       |                                  +--> [P05 Notifikasi]
+       |
+       +--> [Offline/safety lock] --> [P06 Perangkat]
+       |
+       +--> [Assignment/admin task] --> [P08 Pengguna & Penugasan]
+
+Keputusan real-time:
+- Sinyal valid + online: tampilkan data dan update WebSocket.
+- Sinyal rendah: status Unknown, bukan Normal.
+- Stale/offline: tampilkan last seen dan penyebab.
+- Acute: banner tetap aktif; acknowledge hanya menandai ditinjau.
+- Consent/assignment dicabut: tutup data, putus WebSocket, arahkan P15.
+
+11.3 FLOW OPERASIONAL OPERATOR LAPANGAN
+
+[P06 Perangkat]
+       |
+       v
+[P09 Provisioning Wizard]
+       |
+       v
+[Scan device ID/QR]
+       |
+       +--> [Invalid/terdaftar organisasi lain] --> [P15 + Audit]
+       |
+       v
+[Pilih organisasi + lokasi + pemakai]
+       |
+       v
+[Uji Wi-Fi -> MQTT/TLS -> firmware -> sensor -> baterai -> interlock]
+       |
+       +--> [Safety/interlock gagal] --> [Stop + rollback + pemeriksaan manual]
+       |
+       +--> [Gagal sebagian] -------> [Retry / rollback / P12 Audit]
+       |
+       v
+[Konfirmasi pairing dan assignment]
+       |
+       +--> [Perlu approval klinis] --> [P08 Pending Approval]
+       |                                      |
+       |                               [Supervisor approve/deny]
+       |
+       v
+[Provisioning aktif]
+       |
+       +--> [P06 Device Detail]
+       +--> [P12 Audit Log]
+
+Operator:
+- Boleh melihat status operasional dan data minimum untuk pairing.
+- Tidak boleh membuka histori biometrik penuh atau catatan pendampingan.
+- Tidak boleh mengubah aturan safety klinis.
+
+11.4 FLOW PENGGUNA DAN PENUGASAN
+
+[P07/P08 Pengguna & Penugasan]
+       |
+       v
+[Pilih pengguna + pendamping + organisasi + lokasi + masa berlaku]
+       |
+       v
+[Preview effective access]
+       |
+       +--> [Scope tidak valid/duplikat] --> [Perbaiki atau batalkan]
+       |
+       v
+[Consent diperlukan?]
+       |
+   +---+---+
+   |       |
+ [Ya]   [Tidak]
+   |       |
+   v       |
+[P10 Consent] 
+   |       |
+   +---+---+
+       v
+[Assignment klinis?]
+       |
+   +---+---+
+   |       |
+ [Ya]   [Tidak]
+   |       |
+   v       v
+[Supervisor approve] [Aktifkan sesuai policy]
+       |
+   +---+---+
+   |       |
+ [Approve] [Deny]
+   |       |
+   v       v
+[Active] [P15 + alasan + audit]
+
+Lifecycle:
+pending -> active -> suspended -> expired/revoked.
+Setiap transisi menutup atau membuka data sesuai timestamp efektif.
+
+11.5 FLOW CONSENT DAN PENCABUTAN AKSES
+
+[P10 Consent]
+       |
+       v
+[Tampilkan tujuan, data, penerima, scope, expiry, versi]
+       |
+   +---+---+----------------+
+   |       |                |
+[Setuju] [Tolak]        [Cabut]
+   |       |                |
+   v       v                v
+[Aktif] [P15]   [Putus WebSocket + batalkan export
+   |                 + revoke assignment + audit]
+   v
+[P08/P03/P04 sesuai scope]
+
+Jika consent expired:
+- Jangan tampilkan data teridentifikasi baru.
+- Arahkan workflow renewal/review.
+- Histori akses sebelumnya tetap berada di audit log.
+
+11.6 FLOW DATA ANALYST DAN DATA ANONIM
+
+[P11 Data Anonim]
+       |
+       v
+[Pilih dataset/periode/data dictionary]
+       |
+       v
+[Preview masking + ukuran sampel minimum]
+       |
+       +--> [Risiko re-identification] --> [Perketat masking / blokir]
+       |
+       v
+[Ajukan export]
+       |
+       +--> [Belum disetujui] --> [Pending approval]
+       |
+       v
+[Supervisor/Admin approve]
+       |
+       +--> [Ditolak] --> [P15 + audit]
+       |
+       v
+[Download dataset anonim/pseudonim]
+       |
+       v
+[P12 Audit Log]
+
+Data Analyst tidak boleh berpindah dari P11 ke P03/P04 teridentifikasi
+melalui URL, query, WebSocket, atau device selector.
+
+11.7 FLOW AUDIT DAN EXPORT
+
+[Aksi sensitif: export/role/assignment/provisioning/emergency]
+       |
+       v
+[Validasi permission + scope + purpose + expiry]
+       |
+       +--> [Tidak valid] --> [P15 + audit denied]
+       |
+       v
+[Confirmation modal]
+       |
+       +--> [Batal] --> [Kembali + audit cancelled]
+       |
+       v
+[Approval diperlukan?]
+       |
+   +---+---+
+   |       |
+ [Ya]   [Tidak]
+   |       |
+   v       v
+[Pending] [Eksekusi]
+   |       |
+   +---+---+
+       v
+[Sukses/gagal/ditolak/expired]
+       |
+       v
+[P12 Audit: actor, target, action, result, reason, scope, timestamp,
+ correlation ID; tanpa payload biometrik mentah]
+
+11.8 FLOW AKSES DARURAT
+
+[P05 crisis / P15 request / menu P13]
+       |
+       v
+[Emergency Viewer mengisi alasan + target + minimum data + durasi]
+       |
+       +--> [Self-grant / target invalid / durasi invalid] --> [Deny + audit]
+       |
+       v
+[Supervisor/Admin review]
+       |
+   +---+---+
+   |       |
+ [Deny] [Approve]
+   |       |
+   v       v
+ [P15] [Banner merah + event-window minimum]
+                 |
+                 +--> [P02/P03/P05 minimum]
+                 +--> [Acknowledge jika diizinkan]
+                 +--> [Terminate manual]
+                 +--> [Auto-expire]
+                              |
+                              v
+                       [Putus akses + P12 audit]
+
+Emergency Viewer tidak mendapat histori penuh, export, perubahan role,
+perubahan safety, atau kemampuan mematikan aktuator.
+
+11.9 FLOW CLOSED-LOOP TEKNIS
+
+[Sensor PPG/EDA/suhu/IMU]
+       |
+       v
+[DSP + filtering + motion artifact rejection]
+       |
+       v
+[Feature vector, sliding window 60 detik]
+       |
+       v
+[Edge AI: Normal/Elevated/Acute]
+       |
+       +--> [Normal] ------> [Simpan fitur + telemetri]
+       |
+       +--> [Elevated] ----> [Simpan event + dashboard warning]
+       |
+       +--> [Acute] -------> [Validasi kualitas + threshold]
+                                  |
+                              +---+---+
+                              |       |
+                           [Aman]  [Tidak aman]
+                              |       |
+                              v       v
+                       [Haptic/thermal] [No actuator + safety event]
+                              |
+                              v
+                    [MQTT/TLS jika online]
+                              |
+                    +---------+---------+
+                    |                   |
+                 [Online]            [Offline]
+                    |                   |
+                    v                   v
+             [Broker->Telegraf]   [Buffer lokal]
+                    |                   |
+                    v                   |
+                 [InfluxDB] <-----------+
+                    |
+                    v
+             [WebSocket Dashboard]
+                    |
+                    v
+              [P02/P03/P05]
+
+Intervensi lokal tidak bergantung pada cloud. Dashboard hanya menerima
+telemetri/event sesuai scope akses.
+
+======================================================================
+12. ROLE-BASED PAGE VISIBILITY DAN NAVIGASI
+======================================================================
+
+Role                 Page utama yang terlihat                  Batas utama
+Pemakai              P01, P14 (opsional)                       Wearable lokal
+Pendamping           P01-P05, P06 status, P14                  Assignment aktif
+Supervisor Klinis    P01-P08, P10, P12, P13, P14              Scope supervisi
+Operator Lapangan    P01, P02 teknis, P06, P09, P14            Tanpa histori
+Administrator        P01, P06-P15                             Klinis by exception
+Data/Research        P01, P11, P14                             Anonim/pseudonim
+Auditor              P01, P06 read-only, P07/P12, P14          Read-only
+Emergency Viewer     P01, P02/P03/P05 minimum, P13             Time-boxed
+
+Perilaku navigasi:
+- Sidebar hanya menampilkan page yang diizinkan; route/API tetap melakukan
+  pemeriksaan server-side sehingga hidden menu bukan kontrol keamanan.
+- Header "Pilih Pengguna" berubah menjadi "Pilih Dataset/Scope" untuk
+  Data Analyst dan Auditor, dan dibatasi event-window untuk Emergency Viewer.
+- Admin tidak otomatis mendapat dashboard klinis; akses exception harus
+  memiliki alasan, approval bila diperlukan, expiry, dan audit.
+- Pendamping tidak dapat melihat pengguna di luar assignment walaupun
+  berada pada organisasi yang sama.
+- Operator dapat melihat nama minimum untuk pairing, tetapi tidak histori
+  biometrik dan catatan pendampingan.
+- Jika user memiliki beberapa role/organisasi, effective access adalah
+  gabungan permission yang masih valid, dengan scope paling ketat pada
+  data sensitif dan aturan separation of duties.
+
+======================================================================
+13. SUBPAGE, MODAL, DAN WIZARD WAJIB
+======================================================================
+
+- Crisis Detail: detail event, status aktuator, latensi, acknowledge,
+  buka monitor, dan tambah catatan.
+- Add Note: hanya Pendamping/Supervisor; note terikat event dan diaudit.
+- Export Confirmation: alasan, tujuan, scope, masking, disclaimer,
+  approval, dan hasil ekspor; sukses/gagal/batal tetap diaudit.
+- Assignment Approval: target, scope data, consent, masa berlaku,
+  maker/approver, dan keputusan.
+- Effective Access Viewer: simulasi page/data yang dapat dibuka suatu akun.
+- Provisioning Wizard: register, pair, test, sync, success/failure,
+  retry, rollback, dan revoke.
+- Device Detail: koneksi, firmware, buffer, sensor, interlock, log.
+- Audit Detail: actor, target, action, result, reason, scope, waktu.
+- Emergency Request/Review: alasan, minimum data, approver, expiry,
+  deny, terminate, dan banner.
+- Access Denied/Expired: 401, 403, revoked, suspended, expired,
+  request access, reference code, dan kembali ke dashboard.
+
+======================================================================
+14. STATE DAN TRANSISI AKSES PER PAGE
+======================================================================
+
+State data:
+- loading: skeleton; tidak menampilkan nilai 0 sebagai data.
+- empty: scope valid tetapi belum ada pengguna/event/dataset.
+- ready: nilai dan timestamp valid.
+- stale: data melampaui batas latensi; tampilkan timestamp dan penyebab.
+- partial: sebagian sensor/cloud tersedia; tandai field yang hilang.
+- offline: LWT/timeout; jangan mengubah status menjadi Normal.
+- error: pesan gagal + retry; jangan fallback diam-diam.
+
+State authorization:
+- unauthorized/401: belum login -> P01.
+- forbidden/403: login valid tetapi role/scope tidak cukup; tampilkan
+  pesan netral dan request access jika tersedia.
+- consent revoked: hentikan akses teridentifikasi dan WebSocket.
+- assignment expired/revoked: tutup data target, pertahankan audit.
+- emergency active: banner merah di semua page dan data minimum.
+- session expired: simpan tujuan page tanpa menyimpan data biometrik,
+  lalu arahkan ke P01.
+
+Aturan transaksi:
+- Permission dicabut saat page terbuka -> invalidasi query, WebSocket,
+  modal, dan export yang belum selesai.
+- API mengembalikan 401 untuk unauthenticated dan 403 untuk forbidden.
+- Response 403 tidak mengungkap apakah pengguna/device target ada.
+- Akses darurat berhenti tepat pada expiry dan tidak dapat diperpanjang
+  sendiri oleh Emergency Viewer.
+
+======================================================================
+15. SPESIFIKASI DATA DAN KONTRAK ANTAR-LAPISAN
+======================================================================
+
+Topic MQTT telemetri:
+suaka/{device_id}/telemetry
+
+Topic status:
+suaka/{device_id}/status
+suaka/{device_id}/events
+
+Contoh payload:
+{
+  "timestamp": "2026-09-04T22:17:35+07:00",
+  "device_id": "SK-039",
+  "hr": 112,
+  "rmssd": 18.0,
+  "sdnn": 24.5,
+  "lf_hf": 3.8,
+  "scl": 5.4,
+  "scr": 0.8,
+  "skin_temp": 36.4,
+  "activity_count": 0.18,
+  "stillness": true,
+  "stress_class": "acute",
+  "model_confidence": 0.84,
+  "actuator": {
+    "haptic": "active",
+    "thermal": "standby"
+  },
+  "battery_pct": 76,
+  "signal_quality": "good"
+}
+
+Kontrak:
+- Timestamp wajib tersedia dan menggunakan UTC/offset yang konsisten.
+- QoS 1 untuk paket fitur periodik; dashboard menoleransi duplikasi.
+- Data mentah sensor diproses di edge; cloud memprioritaskan fitur dan event.
+- WebSocket mengirim event perubahan status dan pembaruan grafik.
+- Buffer lokal wajib mempertahankan urutan waktu saat koneksi pulih.
+
+======================================================================
+16. LOGIKA STATUS, INTERVENSI, DAN KESELAMATAN
+======================================================================
+
+Feature window:
+- Sliding window 60 detik, overlap 50%.
+- PPG: HR, meanHR, SDNN, RMSSD, pNN50, LF, HF, LF/HF.
+- EDA: mean/slope SCL, jumlah/amplitudo/durasi SCR.
+- Suhu: mean suhu dan delta terhadap baseline.
+- IMU: RMS activity count dan stillness.
+
+Klasifikasi edge:
+- Normal: tampilkan hijau; tidak ada intervensi.
+- Elevated stress: tampilkan kuning; catat tren dan siapkan pemantauan.
+- Acute stress: tampilkan merah; aktifkan tactile pacing secara lokal.
+
+Urutan acute stress:
+1. Model edge menghasilkan kelas acute.
+2. Validasi confidence/threshold dan kualitas sinyal.
+3. Jika aman, DRV2605L menjalankan pola haptic.
+4. Thermal feedback hanya jika dikonfigurasi dan suhu aman.
+5. Hardware interlock memutus arus jika suhu aktuator > 40 °C.
+6. Event dikirim ke cloud saat online atau masuk buffer saat offline.
+7. Dashboard membuat notifikasi krisis dan mencatat waktu respons.
+
+Guardrail UX:
+- Jangan gunakan label "diagnosis", "sembuh", atau keputusan klinis otomatis.
+- Tampilkan "indikasi fisiologis" dan "perlu tinjauan pendamping".
+- Acute event tidak boleh dihapus; hanya dapat diakui/ditambahkan catatan.
+- Bila kualitas sinyal rendah, status menjadi "Unknown/Data tidak valid".
+
+======================================================================
+17. KOMPONEN UI DAN STATE
+======================================================================
+
+Komponen:
+- StatusBadge: Normal/Elevated/Acute/Offline/Unknown.
+- MetricCard: nilai, unit, perubahan terhadap baseline, timestamp.
+- LiveChart: seri sinyal, window waktu, tooltip, indikator stale.
+- StressEventCard: severity, confidence, actuator, acknowledge.
+- DeviceHealthCard: koneksi, baterai, buffer, firmware, interlock.
+- Consent/DisclaimerBanner: peringatan non-medis dan privasi.
+- AccessScopeBadge: organisasi, lokasi, penugasan, dan masa berlaku akses.
+- EmergencyAccessBanner: alasan, pemberi akses, waktu kedaluwarsa, dan audit.
+- RolePermissionTable: role, permission, scope, serta status persetujuan.
+
+State utama:
+- loading: skeleton; jangan menampilkan nilai 0 sebagai data.
+- ready: nilai dan timestamp valid.
+- stale: data terakhir melewati batas latensi; tampilkan timestamp jelas.
+- error: pesan gagal memuat + tombol coba lagi; jangan fallback diam-diam.
+- unauthorized: arahkan ke login/permintaan akses.
+- forbidden: tampilkan alasan umum tanpa membocorkan keberadaan data.
+- emergency: tandai seluruh akses sementara dan batasi data minimum.
+
+======================================================================
+18. ACCEPTANCE CRITERIA WIREFRAME
+======================================================================
+
+AC-01 Pengguna dapat login dan hanya melihat data yang berwenang.
+AC-02 Setiap role hanya melihat menu dan data sesuai User Access Matrix.
+AC-03 Scope organisasi, lokasi, dan penugasan diterapkan di setiap query.
+AC-04 Ringkasan menempatkan acute event dan perangkat offline paling menonjol.
+AC-05 Detail real-time menampilkan seluruh parameter utama dan timestamp.
+AC-06 Pembaruan near real-time terlihat tanpa refresh manual.
+AC-07 Tren historis dapat difilter 24 jam, 7 hari, dan 30 hari.
+AC-08 Acute event menampilkan status haptic, confidence, dan latensi edge.
+AC-09 Perangkat menampilkan baterai, MQTT, buffer, dan hardware interlock.
+AC-10 Semua layar yang memuat biometrik menampilkan disclaimer non-medis.
+AC-11 Layout dapat digunakan pada desktop dan smartphone.
+AC-12 Sistem tetap mengaktifkan intervensi edge saat cloud offline.
+AC-13 Data sensitif terlindungi oleh TLS, autentikasi, otorisasi, dan audit log.
+AC-14 Ekspor data dan akses darurat selalu meminta alasan serta tercatat.
+AC-15 Emergency Viewer otomatis kedaluwarsa dan hanya melihat data minimum.
+AC-16 Data Analyst tidak dapat mengakses identitas langsung pengguna.
+AC-17 Acute event tidak dapat dihapus dan hanya dapat diakui/ditambahkan catatan.
+AC-18 Status offline/terlambat tidak disamarkan sebagai data normal.
+AC-19 Setiap P01-P15 memiliki tujuan, role, scope, isi, aksi, dan audit event.
+AC-20 Setiap kombinasi role x data class x scope memiliki pengujian allow dan deny.
+AC-21 API mengembalikan 401 untuk belum login dan 403 untuk role/scope terlarang.
+AC-22 Response 403 tidak membocorkan keberadaan pengguna, device, atau dataset.
+AC-23 Assignment memiliki lifecycle pending/active/suspended/expired/revoked.
+AC-24 Pembuat assignment tidak dapat menjadi satu-satunya approver assignment.
+AC-25 Revocation consent/assignment memutus akses WebSocket dan query aktif.
+AC-26 Export sukses, gagal, ditolak, dan dibatalkan tetap menghasilkan audit event.
+AC-27 Audit event memiliki actor, target, action, result, reason, timestamp,
+      scope, dan correlation ID tanpa payload biometrik mentah.
+AC-28 Emergency Viewer hanya menerima event-window minimum dan otomatis expired.
+AC-29 Emergency Viewer tidak dapat self-grant, memperpanjang akses, export,
+      mengubah role, mengubah safety, atau mematikan aktuator.
+AC-30 Data Analyst hanya menerima data anonim/pseudonim yang disetujui dan
+      tidak dapat melakukan re-identification melalui device ID atau scope.
+AC-31 Provisioning mendukung sukses, gagal sebagian, retry, rollback, dan revoke.
+AC-32 Perubahan permission saat page terbuka menutup data, modal, WebSocket,
+      dan export yang tidak lagi berwenang.
+AC-33 Direct URL, API, WebSocket, deep link, dan menu semuanya menerapkan guard.
+AC-34 Empty, partial, stale, offline, error, unauthorized, forbidden, dan
+      session-expired memiliki tampilan yang berbeda dan aman.
+AC-35 UI tidak bergantung pada warna saja; keyboard, kontras, dan label teks
+      tersedia untuk status Normal/Elevated/Acute/Offline/Unknown.
+
+======================================================================
+19. CATATAN SCOPE PURWARUPA DESAIN PROYEK 1
+======================================================================
+
+- Fokus purwarupa: kontrak antarmuka, arsitektur, dashboard, dan validasi
+  internal; tidak melibatkan relawan eksternal.
+- Target teknis dari proposal: latensi lokal inferensi <100 ms, transmisi
+  near real-time <3 detik, operasi sekitar 6-8 jam, dan BOM <Rp2.000.000.
+- Validasi klinis dan diagnosis bukan bagian dari wireframe ini.
+- Implementasi komponen thermal bersifat opsional dan selalu tunduk pada
+  proteksi hardware interlock 40 °C.

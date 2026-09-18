@@ -1,18 +1,3 @@
-/*
- * SUAKA - Flash/RAM Size Check untuk model.h hasil micromlgen
- * Referensi: DOKUMEN_RANCANGAN_SISTEM_SUAKA_V3.md - Section 3
- *   ("cek ukuran hasil compile micromlgen dari awal, jangan nunggu akurasi
- *    bagus dulu baru dicek muat di flash")
- *
- * CARA PAKAI:
- *  1. Copy model.h hasil training kamu ke folder src/ ini (sejajar file ini).
- *  2. Set TEST_WITH_MODEL ke 0 dulu -> pio run -> catat baseline flash/RAM.
- *  3. Set TEST_WITH_MODEL ke 1       -> pio run -> catat angka baru.
- *  4. Delta (langkah 3 - langkah 2) = kontribusi murni model RF kamu.
- *  5. Upload ke board asli buat verifikasi inferensi jalan & tidak crash:
- *     pio run -t upload -t monitor
- */
-
 #define TEST_WITH_MODEL 1  // 0 = baseline (tanpa model), 1 = dengan model
 
 #include <Arduino.h>
@@ -50,5 +35,5 @@ void setup() {
 }
 
 void loop() {
-    // sengaja kosong - ini cuma buat size check, bukan firmware final
+    
 }

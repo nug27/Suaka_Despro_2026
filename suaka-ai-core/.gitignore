@@ -19,3 +19,6 @@ models/*.pkl
 # OS generated files
 .DS_Store
 Thumbs.db
+
+venv/
+.env

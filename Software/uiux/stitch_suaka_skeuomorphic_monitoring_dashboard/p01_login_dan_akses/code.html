@@ -1,0 +1,160 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta content="width=device-width, initial-scale=1.0" name="viewport"><link href="https://fonts.googleapis.com" rel="preconnect"><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;600&amp;display=swap" rel="stylesheet"><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{"colors":{"on-primary-container":"#8bc6c0","inverse-surface":"#1c3439","on-secondary-container":"#0d704e","surface-bright":"#effcff","tertiary-fixed-dim":"#a1d2a8","outline-variant":"#bfc8c6","surface-container-highest":"#cde7ee","secondary-fixed-dim":"#82d8ae","on-error-container":"#93000a","inverse-primary":"#96d2cb","background":"#effcff","secondary-fixed":"#9df4c9","on-secondary-fixed":"#002114","surface-tint":"#2b6862","primary-fixed":"#b1eee7","primary":"#003c38","surface-container-low":"#def8ff","tertiary-fixed":"#bdefc3","surface-variant":"#cde7ee","on-surface-variant":"#3f4947","on-tertiary-fixed":"#00210b","secondary-container":"#9bf1c6","outline":"#707977","on-secondary":"#ffffff","on-secondary-fixed-variant":"#005237","primary-fixed-dim":"#96d2cb","surface-container":"#d8f3f9","inverse-on-surface":"#dbf5fc","secondary":"#026c4a","on-tertiary":"#ffffff","on-tertiary-fixed-variant":"#23502f","on-surface":"#051f24","error-container":"#ffdad6","surface-container-high":"#d2edf3","on-primary":"#ffffff","tertiary":"#0e3d1e","surface-dim":"#c4dfe5","on-tertiary-container":"#96c79d","error":"#ba1a1a","on-error":"#ffffff","surface":"#effcff","surface-container-lowest":"#ffffff","on-primary-fixed-variant":"#0a504b","tertiary-container":"#285433","primary-container":"#12544f","on-background":"#051f24","on-primary-fixed":"#00201e"},"borderRadius":{"DEFAULT":"0.25rem","lg":"0.5rem","xl":"0.75rem","full":"9999px"},"spacing":{"gutter-lg":"1.5rem","gutter-xs":"0.25rem","margin-page":"1.5rem","gutter-md":"1rem","pad-bezel-md":"1.25rem","pad-bezel-sm":"0.75rem","gutter-xl":"2rem","gutter-sm":"0.5rem","pad-bezel-lg":"2rem"},"fontFamily":{"headline-xl-mobile":["Inter"],"body-sm":["Inter"],"headline-lg":["Inter"],"body-lg":["Inter"],"headline-xl":["Inter"],"label-telemetry-md":["JetBrains Mono"],"headline-md":["Inter"],"label-telemetry-sm":["JetBrains Mono"],"label-telemetry-lg":["JetBrains Mono"],"body-md":["Inter"],"label-tactile":["Inter"]},"fontSize":{"headline-xl-mobile":["28px",{"lineHeight":"36px","letterSpacing":"-0.01em","fontWeight":"700"}],"body-sm":["12px",{"lineHeight":"16px","fontWeight":"400"}],"headline-lg":["24px",{"lineHeight":"32px","letterSpacing":"-0.015em","fontWeight":"600"}],"body-lg":["16px",{"lineHeight":"24px","fontWeight":"400"}],"headline-xl":["36px",{"lineHeight":"44px","letterSpacing":"-0.02em","fontWeight":"700"}],"label-telemetry-md":["16px",{"lineHeight":"22px","letterSpacing":"-0.02em","fontWeight":"500"}],"headline-md":["20px",{"lineHeight":"28px","fontWeight":"600"}],"label-telemetry-sm":["12px",{"lineHeight":"16px","letterSpacing":"0.04em","fontWeight":"500"}],"label-telemetry-lg":["28px",{"lineHeight":"34px","letterSpacing":"-0.03em","fontWeight":"600"}],"body-md":["14px",{"lineHeight":"20px","fontWeight":"400"}],"label-tactile":["11px",{"lineHeight":"14px","letterSpacing":"0.06em","fontWeight":"700"}]}}}}</script></head><body class="bg-surface font-body-md text-on-surface min-h-screen flex items-center justify-center p-gutter-lg"><main class="w-full max-w-md mx-auto"><div class="flex flex-col w-full">
+<!-- Outer Tactical Console Chassis (Simulated Molded Medical Enclosure) -->
+<div class="w-full bg-surface-container-lowest rounded-2xl p-pad-bezel-lg shadow-xl flex flex-col gap-gutter-lg relative overflow-hidden border border-surface-container-high/60">
+  <!-- Brand Header & Emblem -->
+  <div class="flex flex-col items-center text-center gap-2 pt-1">
+    <div class="w-14 h-14 rounded-2xl bg-surface-container-low shadow-inner flex items-center justify-center border border-outline-variant/20 text-secondary">
+      <span class="material-symbols-outlined" style="font-size: 30px;">spa</span>
+    </div>
+    <div class="flex flex-col items-center gap-1 mt-1">
+      <h1 class="font-headline-lg text-headline-lg font-bold text-primary tracking-tight">
+        SUAKA
+      </h1>
+      <p class="font-body-sm text-body-sm text-on-surface-variant">
+        Sistem Telemetri &amp; Pendampingan Taktil
+      </p>
+    </div>
+  </div>
+
+  <!-- Refined Segmented Role Toggle -->
+  <div class="grid grid-cols-2 p-1 bg-surface-container rounded-xl shadow-inner gap-1">
+    <button class="role-btn py-2 px-3 text-center rounded-lg font-label-tactile text-label-tactile transition-all bg-surface-container-lowest text-primary shadow-sm font-semibold" onclick="setRole(this, 'Pendamping')" type="button">
+      Pendamping
+    </button>
+    <button class="role-btn py-2 px-3 text-center rounded-lg font-label-tactile text-label-tactile transition-all text-on-surface-variant hover:text-primary" onclick="setRole(this, 'Supervisor / Admin')" type="button">
+      Supervisor / Admin
+    </button>
+  </div>
+
+  <!-- Clean Modern Form -->
+  <form class="flex flex-col gap-gutter-md" onsubmit="event.preventDefault(); simulateAuth();">
+    <!-- ID / Email Field -->
+    <div class="flex flex-col gap-1.5">
+      <label class="font-label-tactile text-label-tactile text-on-surface uppercase font-semibold tracking-wide">
+        ID Pendamping / Surel
+      </label>
+      <div class="relative flex items-center bg-surface-container-low rounded-xl px-3 py-2.5 shadow-inner transition-all focus-within:bg-surface-container-lowest focus-within:shadow-md border border-outline-variant/20">
+        <span class="material-symbols-outlined text-outline mr-2" style="font-size: 20px;">alternate_email</span>
+        <input class="w-full bg-transparent font-body-md text-body-md text-on-surface focus:outline-none placeholder-outline" placeholder="nama@rehab.suaka.id" required="" type="email" value="dr.aris.m@rehab.suaka.id">
+        <span class="material-symbols-outlined text-secondary" style="font-size: 18px;">check_circle</span>
+      </div>
+    </div>
+
+    <!-- Kata Sandi Field -->
+    <div class="flex flex-col gap-1.5">
+      <label class="font-label-tactile text-label-tactile text-on-surface uppercase font-semibold tracking-wide">
+        Kata Sandi
+      </label>
+      <div class="relative flex items-center bg-surface-container-low rounded-xl px-3 py-2.5 shadow-inner transition-all focus-within:bg-surface-container-lowest focus-within:shadow-md border border-outline-variant/20">
+        <span class="material-symbols-outlined text-outline mr-2" style="font-size: 20px;">lock</span>
+        <input class="w-full bg-transparent font-body-md text-body-md text-on-surface focus:outline-none" id="passkey-field" required="" type="password" value="••••••••••••••••">
+        <button class="text-outline hover:text-primary transition-colors flex items-center p-0.5" onclick="togglePasskey()" type="button">
+          <span class="material-symbols-outlined" id="eye-icon" style="font-size: 20px;">visibility_off</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Lokasi Kerja & Posko Selector -->
+    <div class="flex flex-col gap-1.5">
+      <div class="flex items-center justify-between">
+        <label class="font-label-tactile text-label-tactile text-on-surface uppercase font-semibold tracking-wide">
+          Lokasi Posko
+        </label>
+        <span class="font-body-sm text-body-sm text-outline">
+          Opsional
+        </span>
+      </div>
+      <div class="relative bg-surface-container-low rounded-xl px-3 py-2.5 shadow-inner flex items-center border border-outline-variant/20 focus-within:bg-surface-container-lowest focus-within:shadow-md">
+        <span class="material-symbols-outlined text-outline mr-2" style="font-size: 20px;">location_on</span>
+        <select class="w-full bg-transparent font-body-md text-body-md text-on-surface focus:outline-none appearance-none cursor-pointer pr-6">
+          <option>Posko Pengungsian 3 - Sektor Barat</option>
+          <option>Pusat Rehabilitasi Merapi FTUI</option>
+          <option>Tenda Observasi 1 - Sektor Timur</option>
+          <option>Unit Respon Cepat BNPB Sleman</option>
+        </select>
+        <span class="material-symbols-outlined text-outline absolute right-3 pointer-events-none" style="font-size: 20px;">expand_more</span>
+      </div>
+    </div>
+
+    <!-- Remember & Forgot Password Links -->
+    <div class="flex items-center justify-between pt-1">
+      <label class="flex items-center gap-2 cursor-pointer select-none">
+        <input type="checkbox" checked="" class="w-4 h-4 rounded border-outline-variant text-primary accent-primary cursor-pointer">
+        <span class="font-body-sm text-body-sm text-on-surface-variant">
+          Ingat saya
+        </span>
+      </label>
+      <a class="font-body-sm text-body-sm text-primary hover:underline font-medium" href="#">
+        Lupa kata sandi?
+      </a>
+    </div>
+
+    <!-- Tactile Primary Action Button -->
+    <button class="w-full py-3 px-4 bg-primary text-on-primary rounded-xl font-headline-md text-headline-md tracking-wide flex items-center justify-center gap-2 shadow-md transition-all duration-150 hover:opacity-95 active:scale-[0.99] active:shadow-inner mt-2" id="submit-button" type="submit">
+      <span class="material-symbols-outlined" style="font-size: 20px;">login</span>
+      <span class="font-semibold">Masuk ke Konsol</span>
+    </button>
+  </form>
+
+  <!-- Refined Bottom Status & Ethics Disclaimer -->
+  <div class="flex flex-col items-center gap-2 pt-1">
+    <div class="flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container shadow-inner text-secondary">
+      <span class="w-2 h-2 rounded-full bg-secondary"></span>
+      <span class="font-label-telemetry-sm text-body-sm font-medium">
+        TLS 1.3 Terenkripsi • Terhubung
+      </span>
+    </div>
+    <p class="font-body-sm text-body-sm text-outline text-center leading-relaxed px-2">
+      Data dilindungi UU PDP. Portal intervensi kinetik kognitif FTUI.
+    </p>
+  </div>
+</div>
+</div>
+<script>
+  let interlockActive = true;
+
+  function toggleInterlock() {
+    interlockActive = !interlockActive;
+    const knob = document.getElementById('toggle-knob');
+    if (interlockActive) {
+      knob.classList.remove('translate-x-0');
+      knob.classList.add('translate-x-6');
+    } else {
+      knob.classList.remove('translate-x-6');
+      knob.classList.add('translate-x-0');
+    }
+  }
+
+  function togglePasskey() {
+    const field = document.getElementById('passkey-field');
+    const eyeIcon = document.getElementById('eye-icon');
+    if (field.type === 'password') {
+      field.type = 'text';
+      eyeIcon.textContent = 'visibility';
+    } else {
+      field.type = 'password';
+      eyeIcon.textContent = 'visibility_off';
+    }
+  }
+
+  function setRole(el, roleName) {
+    const buttons = document.querySelectorAll('.role-btn');
+    buttons.forEach(btn => {
+      btn.classList.remove('bg-surface-container-lowest', 'text-primary', 'shadow-sm', 'font-semibold');
+      btn.classList.add('text-on-surface-variant');
+    });
+    el.classList.remove('text-on-surface-variant');
+    el.classList.add('bg-surface-container-lowest', 'text-primary', 'shadow-sm', 'font-semibold');
+  }
+
+  function simulateAuth() {
+    const btn = document.getElementById('submit-button');
+    btn.innerHTML = '<span class="material-symbols-outlined animate-spin" style="font-size: 20px;">progress_activity</span> <span class="font-semibold font-headline-md text-headline-md">MENGOTENTIKASI TOKEN...</span>';
+    setTimeout(() => {
+      btn.innerHTML = '<span class="material-symbols-outlined text-secondary-fixed" style="font-size: 22px;">task_alt</span> <span class="font-semibold font-headline-md text-headline-md">AKSES DIBERIKAN</span>';
+    }, 900);
+  }
+</script></main>
+
+</body></html>

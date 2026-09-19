@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+
+<html lang="id"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;600&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = {
+  darkMode: "class",
+  theme: {
+    extend: {
+      "colors": {
+        "secondary-container": "#9bf1c6",
+        "on-primary-fixed-variant": "#0a504b",
+        "error": "#ba1a1a",
+        "tertiary-container": "#285433",
+        "tertiary-fixed-dim": "#a1d2a8",
+        "primary-fixed-dim": "#96d2cb",
+        "on-tertiary-container": "#96c79d",
+        "on-secondary": "#ffffff",
+        "secondary-fixed-dim": "#82d8ae",
+        "tertiary-fixed": "#bdefc3",
+        "primary-container": "#12544f",
+        "on-secondary-fixed-variant": "#005237",
+        "surface-dim": "#c4dfe5",
+        "secondary-fixed": "#9df4c9",
+        "on-primary-fixed": "#00201e",
+        "on-secondary-fixed": "#002114",
+        "inverse-on-surface": "#dbf5fc",
+        "surface-tint": "#2b6862",
+        "surface-container-low": "#def8ff",
+        "surface-container": "#d8f3f9",
+        "inverse-primary": "#96d2cb",
+        "on-surface": "#051f24",
+        "secondary": "#026c4a",
+        "primary-fixed": "#b1eee7",
+        "primary": "#003c38",
+        "on-primary": "#ffffff",
+        "surface-container-lowest": "#ffffff",
+        "on-error-container": "#93000a",
+        "on-tertiary-fixed": "#00210b",
+        "on-tertiary": "#ffffff",
+        "surface-variant": "#cde7ee",
+        "inverse-surface": "#1c3439",
+        "on-secondary-container": "#0d704e",
+        "tertiary": "#0e3d1e",
+        "outline": "#707977",
+        "surface-container-high": "#d2edf3",
+        "surface-bright": "#effcff",
+        "surface": "#effcff",
+        "on-tertiary-fixed-variant": "#23502f",
+        "outline-variant": "#bfc8c6",
+        "background": "#effcff",
+        "error-container": "#ffdad6",
+        "on-primary-container": "#8bc6c0",
+        "on-error": "#ffffff",
+        "on-surface-variant": "#3f4947",
+        "on-background": "#051f24",
+        "surface-container-highest": "#cde7ee"
+      },
+      "borderRadius": {
+        "DEFAULT": "0.25rem",
+        "lg": "0.5rem",
+        "xl": "0.75rem",
+        "full": "9999px"
+      },
+      "spacing": {
+        "gutter-md": "1rem",
+        "gutter-sm": "0.5rem",
+        "margin-page": "1.5rem",
+        "pad-bezel-sm": "0.75rem",
+        "gutter-xl": "2rem",
+        "gutter-lg": "1.5rem",
+        "pad-bezel-lg": "2rem",
+        "pad-bezel-md": "1.25rem",
+        "gutter-xs": "0.25rem"
+      },
+      "fontFamily": {
+        "headline-md": [
+          "Inter"
+        ],
+        "label-telemetry-sm": [
+          "JetBrains Mono"
+        ],
+        "body-md": [
+          "Inter"
+        ],
+        "body-sm": [
+          "Inter"
+        ],
+        "label-tactile": [
+          "Inter"
+        ],
+        "body-lg": [
+          "Inter"
+        ],
+        "headline-lg": [
+          "Inter"
+        ],
+        "headline-xl-mobile": [
+          "Inter"
+        ],
+        "label-telemetry-md": [
+          "JetBrains Mono"
+        ],
+        "headline-xl": [
+          "Inter"
+        ],
+        "label-telemetry-lg": [
+          "JetBrains Mono"
+        ]
+      },
+      "fontSize": {
+        "headline-md": [
+          "20px",
+          {
+            "lineHeight": "28px",
+            "fontWeight": "600"
+          }
+        ],
+        "label-telemetry-sm": [
+          "12px",
+          {
+            "lineHeight": "16px",
+            "letterSpacing": "0.04em",
+            "fontWeight": "500"
+          }
+        ],
+        "body-md": [
+          "14px",
+          {
+            "lineHeight": "20px",
+            "fontWeight": "400"
+          }
+        ],
+        "body-sm": [
+          "12px",
+          {
+            "lineHeight": "16px",
+            "fontWeight": "400"
+          }
+        ],
+        "label-tactile": [
+          "11px",
+          {
+            "lineHeight": "14px",
+            "letterSpacing": "0.06em",
+            "fontWeight": "700"
+          }
+        ],
+        "body-lg": [
+          "16px",
+          {
+            "lineHeight": "24px",
+            "fontWeight": "400"
+          }
+        ],
+        "headline-lg": [
+          "24px",
+          {
+            "lineHeight": "32px",
+            "letterSpacing": "-0.015em",
+            "fontWeight": "600"
+          }
+        ],
+        "headline-xl-mobile": [
+          "28px",
+          {
+            "lineHeight": "36px",
+            "letterSpacing": "-0.01em",
+            "fontWeight": "700"
+          }
+        ],
+        "label-telemetry-md": [
+          "16px",
+          {
+            "lineHeight": "22px",
+            "letterSpacing": "-0.02em",
+            "fontWeight": "500"
+          }
+        ],
+        "headline-xl": [
+          "36px",
+          {
+            "lineHeight": "44px",
+            "letterSpacing": "-0.02em",
+            "fontWeight": "700"
+          }
+        ],
+        "label-telemetry-lg": [
+          "28px",
+          {
+            "lineHeight": "34px",
+            "letterSpacing": "-0.03em",
+            "fontWeight": "600"
+          }
+        ]
+      }
+    }
+  }
+}</script></head><body class="bg-surface font-body-md text-on-surface antialiased"><aside class="fixed left-0 top-0 h-full w-72 bg-surface-container-low/95 backdrop-blur-xl z-50 flex flex-col shadow-[6px_0_16px_rgba(9,35,40,0.04)]"><div class="h-16 px-gutter-md flex items-center justify-between bg-surface-container-lowest shadow-[-6px_-6px_14px_rgba(255,255,255,0.95),6px_6px_16px_rgba(9,35,40,0.06)]"><div class="flex items-center gap-gutter-sm"><div class="w-2 h-2 rounded-full bg-secondary animate-pulse shadow-[0_0_8px_#82d8ae]"></div><span class="font-label-tactile text-label-tactile uppercase text-primary tracking-wider">EDGE AI ACTIVE</span></div><span class="px-gutter-xs py-0.5 rounded bg-surface-container font-label-telemetry-sm text-label-telemetry-sm text-on-surface-variant">QoS-1</span></div><div class="flex-1 overflow-y-auto px-gutter-sm py-gutter-md"><div class="mb-gutter-lg"><div class="px-pad-bezel-sm mb-gutter-xs flex items-center gap-gutter-xs"><span class="material-symbols-outlined text-primary text-[16px]">vital_signs</span><span class="font-label-tactile text-label-tactile uppercase text-primary tracking-wider">Triage &amp; Monitoring</span></div><nav class="space-y-1" data-active-classes="bg-primary-container text-on-primary-container font-bold rounded-lg shadow-[inset_2px_2px_5px_rgba(9,35,40,0.15)]"><a class="flex items-center gap-gutter-sm px-pad-bezel-sm py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-highest hover:text-on-surface transition-all font-body-sm text-body-sm" data-path="p02-ringkasan" href="#"><span class="font-label-telemetry-sm text-label-telemetry-sm text-primary">P02</span><span class="truncate">Ringkasan Triage</span></a><a class="flex items-center gap-gutter-sm px-pad-bezel-sm py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-highest hover:text-on-surface transition-all font-body-sm text-body-sm" data-path="p03-monitor-real-time" href="#"><span class="font-label-telemetry-sm text-label-telemetry-sm text-primary">P03</span><span class="truncate">Monitor Real-Time</span></a><a class="flex items-center gap-gutter-sm px-pad-bezel-sm py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-highest hover:text-on-surface transition-all font-body-sm text-body-sm" data-path="p04-tren-historis" href="#"><span class="font-label-telemetry-sm text-label-telemetry-sm text-primary">P04</span><span class="truncate">Tren Historis</span></a><a class="flex items-center gap-gutter-sm px-pad-bezel-sm py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-highest hover:text-on-surface transition-all font-body-sm text-body-sm" data-path="p05-notifikasi-krisis" href="#"><span class="font-label-telemetry-sm text-label-telemetry-sm text-primary">P05</span><span class="truncate">Notifikasi Krisis</span></a><a class="flex items-center gap-gutter-sm px-pad-bezel-sm py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-highest hover:text-on-surface transition-all font-body-sm text-body-sm" data-path="p06-perangkat-status" href="#"><span class="font-label-telemetry-sm text-label-telemetry-sm text-primary">P06</span><span class="truncate">Perangkat &amp; Status</span></a></nav></div><div class="mb-gutter-lg"><div class="px-pad-bezel-sm mb-gutter-xs flex items-center gap-gutter-xs"><span class="material-symbols-outlined text-primary text-[16px]">shield_lock</span><span class="font-label-tactile text-label-tactile uppercase text-primary tracking-wider">Tata Kelola &amp; Akses</span></div><nav class="space-y-1" data-active-classes="bg-primary-container text-on-primary-container font-bold rounded-lg shadow-[inset_2px_2px_5px_rgba(9,35,40,0.15)]"><a class="flex items-center gap-gutter-sm px-pad-bezel-sm py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-highest hover:text-on-surface transition-all font-body-sm text-body-sm" data-path="p07-pengaturan-akses" href="#"><span class="font-label-telemetry-sm text-label-telemetry-sm text-primary">P07</span><span class="truncate">Pengaturan &amp; Akses</span></a><a class="flex items-center gap-gutter-sm px-pad-bezel-sm py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-highest hover:text-on-surface transition-all font-body-sm text-body-sm" data-path="p08-pengguna-penugasan" href="#"><span class="font-label-telemetry-sm text-label-telemetry-sm text-primary">P08</span><span class="truncate">Pengguna &amp; Penugasan</span></a><a aria-current="page" class="flex items-center gap-gutter-sm px-pad-bezel-sm py-2 transition-all bg-primary-container text-on-primary-container font-bold rounded-lg shadow-[inset_2px_2px_5px_rgba(9,35,40,0.15)]" data-path="p09-provisioning-perangkat" href="#"><span class="font-label-telemetry-sm text-label-telemetry-sm text-primary">P09</span><span class="truncate">Provisioning Perangkat</span></a><a class="flex items-center gap-gutter-sm px-pad-bezel-sm py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-highest hover:text-on-surface transition-all font-body-sm text-body-sm" data-path="p10-consent-legalitas" href="#"><span class="font-label-telemetry-sm text-label-telemetry-sm text-primary">P10</span><span class="truncate">Consent &amp; Legalitas</span></a><a class="flex items-center gap-gutter-sm px-pad-bezel-sm py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-highest hover:text-on-surface transition-all font-body-sm text-body-sm" data-path="p11-data-riset-anonim" href="#"><span class="font-label-telemetry-sm text-label-telemetry-sm text-primary">P11</span><span class="truncate">Data Riset Anonim</span></a><a class="flex items-center gap-gutter-sm px-pad-bezel-sm py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-highest hover:text-on-surface transition-all font-body-sm text-body-sm" data-path="p12-audit-log-kriptografis" href="#"><span class="font-label-telemetry-sm text-label-telemetry-sm text-primary">P12</span><span class="truncate">Audit Log Kriptografis</span></a><a class="flex items-center gap-gutter-sm px-pad-bezel-sm py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-highest hover:text-on-surface transition-all font-body-sm text-body-sm" data-path="p13-akses-darurat" href="#"><span class="font-label-telemetry-sm text-label-telemetry-sm text-primary">P13</span><span class="truncate">Akses Darurat</span></a><a class="flex items-center gap-gutter-sm px-pad-bezel-sm py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-highest hover:text-on-surface transition-all font-body-sm text-body-sm" data-path="p14-profil-aksesibilitas" href="#"><span class="font-label-telemetry-sm text-label-telemetry-sm text-primary">P14</span><span class="truncate">Profil &amp; Aksesibilitas</span></a><a class="flex items-center gap-gutter-sm px-pad-bezel-sm py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-highest hover:text-on-surface transition-all font-body-sm text-body-sm" data-path="p15-status-keamanan-akses" href="#"><span class="font-label-telemetry-sm text-label-telemetry-sm text-primary">P15</span><span class="truncate">Status Keamanan Akses</span></a></nav></div></div><div class="p-gutter-sm bg-surface-container-lowest/80 shadow-[inset_3px_3px_7px_rgba(9,35,40,0.05)]"><div class="flex items-center gap-gutter-sm"><div class="w-8 h-8 rounded bg-primary-container flex items-center justify-center text-on-primary-container shadow-[-2px_-2px_6px_rgba(255,255,255,0.9),2px_2px_6px_rgba(9,35,40,0.1)]"><span class="material-symbols-outlined text-[18px]">terminal</span></div><div class="flex flex-col min-w-0"><span class="font-label-tactile text-label-tactile text-on-surface uppercase truncate">SUAKA Node #04</span><span class="font-label-telemetry-sm text-label-telemetry-sm text-on-surface-variant truncate">192.168.10.42 • TLS v1.3</span></div></div></div></aside><div class="pl-72 flex flex-col min-h-screen"><header class="fixed top-0 left-72 right-0 h-16 bg-surface/90 backdrop-blur-xl shadow-[0_4px_14px_rgba(9,35,40,0.04)] z-40 flex items-center justify-between px-gutter-lg"><div class="flex items-center gap-gutter-lg"><div class="flex items-center gap-gutter-sm"><img alt="Brand logo. - Primary color: #12544f
+- Font: inter
+- Mode: light
+- Roundness: rounded-md
+" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida/AEtjO1UcA-0qX6oUL_mNcVrpV4hfjJM6uWUJlYN7usOj3QtfVzPeEjryulsZuYrJEVv5G68TLxAAUnVjX6rcXJdMjvsBs2Weyr6aPu9TISxQPggpkHr2YjYfXb-Y5pehiQ66Yrs4adFZKBnWk46XkmcEAcSLN68BXA3N2n8xBaH6RlpZwNsAKESE_rUbQZIdIcJ3wHFTyYx_OzYZ2nNNyb_h8rSPvB7pNEYwjIeMU8N8Gzbg4HefwQ3YIj_5yvg"/><div class="flex flex-col"><span class="font-headline-md text-headline-md text-primary tracking-tight leading-none">SUAKA</span><span class="font-label-telemetry-sm text-label-telemetry-sm text-on-surface-variant leading-none mt-0.5">Tactile Telemetry Console</span></div></div><div class="hidden xl:flex items-center gap-gutter-xs px-pad-bezel-sm py-1.5 rounded-lg bg-surface-container-lowest shadow-[inset_2px_2px_5px_rgba(9,35,40,0.06),inset_-2px_-2px_5px_rgba(255,255,255,0.9)] text-on-surface"><span class="material-symbols-outlined text-primary text-[18px]">location_on</span><span class="font-body-sm text-body-sm font-medium truncate max-w-xs">Pusat Rehabilitasi Merapi / Sektor Barat - Posko 3</span><span class="material-symbols-outlined text-on-surface-variant text-[16px]">expand_more</span></div></div><div class="flex items-center gap-gutter-md"><div class="hidden md:flex items-center gap-gutter-xs px-pad-bezel-sm py-1 rounded-full bg-surface-container-lowest shadow-[-3px_-3px_8px_rgba(255,255,255,1),3px_3px_8px_rgba(9,35,40,0.08)]"><div class="w-2 h-2 rounded-full bg-secondary shadow-[0_0_6px_#82d8ae]"></div><span class="font-label-telemetry-sm text-label-telemetry-sm text-secondary font-semibold">Online • MQTT TLS 8883</span></div><button aria-label="Notifications" class="relative p-2 rounded-lg bg-surface-container-lowest text-on-surface-variant hover:text-on-surface shadow-[-3px_-3px_8px_rgba(255,255,255,1),3px_3px_8px_rgba(9,35,40,0.08)] active:shadow-[inset_2px_2px_5px_rgba(9,35,40,0.15)] transition-all"><span class="material-symbols-outlined text-[20px]">notifications</span><span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-error ring-2 ring-surface-container-lowest"></span></button><div class="flex items-center gap-gutter-sm pl-gutter-xs"><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center shadow-[-2px_-2px_6px_rgba(255,255,255,1),2px_2px_6px_rgba(9,35,40,0.15)]"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div><div class="hidden sm:flex flex-col text-left"><span class="font-body-sm text-body-sm font-semibold text-on-surface leading-snug">Dr. Aris Munandar</span><span class="font-label-telemetry-sm text-label-telemetry-sm text-on-surface-variant leading-none">Pendamping Sp.KJ</span></div></div></div></header><main class="relative pt-16 flex-1 bg-surface px-gutter-lg py-gutter-md"><div class="flex flex-col w-full space-y-gutter-lg pb-gutter-xl">
+<div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-gutter-md">
+<div class="space-y-1">
+<div class="flex items-center gap-gutter-xs">
+<span class="px-pad-bezel-sm py-0.5 rounded-full bg-surface-container-highest text-primary font-label-tactile text-label-tactile uppercase">SOP-ENG-09</span>
+<span class="text-outline text-body-sm font-label-telemetry-sm">• PROVISIONING WIZARD</span>
+</div>
+<h1 class="font-headline-lg text-headline-lg text-primary tracking-tight">Provisioning &amp; Pemasangan Wearable</h1>
+<p class="font-body-md text-body-md text-on-surface-variant max-w-2xl">
+        Panduan 5 tahap registrasi node baru, pengetesan pipa sensorik, dan pairing ke subjek pantau lapangan pasca-bencana.
+      </p>
+</div>
+<div class="flex items-center gap-gutter-sm self-start lg:self-center">
+<div class="flex items-center gap-gutter-xs px-pad-bezel-md py-2 rounded-xl bg-surface-container-lowest shadow-[-3px_-3px_8px_rgba(255,255,255,1),3px_3px_10px_rgba(9,35,40,0.06)]">
+<span class="material-symbols-outlined text-secondary text-[20px]">badge</span>
+<div class="flex flex-col text-left">
+<span class="font-label-tactile text-label-tactile uppercase text-on-surface-variant leading-none">Operator Lapangan</span>
+<span class="font-label-telemetry-sm text-label-telemetry-sm text-primary font-semibold leading-tight">Teknisi Sdr. Bagas P.</span>
+</div>
+</div>
+<div class="flex items-center gap-gutter-xs px-pad-bezel-md py-2 rounded-xl bg-surface-container-lowest shadow-[-3px_-3px_8px_rgba(255,255,255,1),3px_3px_10px_rgba(9,35,40,0.06)]">
+<span class="material-symbols-outlined text-primary text-[20px]">memory</span>
+<div class="flex flex-col text-left">
+<span class="font-label-tactile text-label-tactile uppercase text-on-surface-variant leading-none">Target Node</span>
+<span class="font-label-telemetry-sm text-label-telemetry-sm text-primary font-semibold leading-tight">SUAKA-W-0428</span>
+</div>
+</div>
+</div>
+</div>
+<section aria-label="Tahapan Wizard" class="w-full">
+<div class="p-gutter-md rounded-2xl bg-surface-container-lowest shadow-[-6px_-6px_16px_rgba(255,255,255,0.95),6px_6px_18px_rgba(9,35,40,0.06)]">
+<div class="grid grid-cols-1 md:grid-cols-5 gap-gutter-sm">
+<div class="flex items-center md:flex-col md:items-start p-pad-bezel-sm rounded-xl bg-surface-container-low/50 shadow-[inset_1px_1px_3px_rgba(9,35,40,0.04)] transition-all">
+<div class="flex items-center justify-between w-full mb-1">
+<div class="flex items-center gap-gutter-xs">
+<div class="w-6 h-6 rounded-full bg-secondary text-on-secondary flex items-center justify-center shadow-[-1px_-1px_3px_rgba(255,255,255,1),1px_1px_4px_rgba(9,35,40,0.2)]">
+<span class="material-symbols-outlined text-[15px]" style="font-variation-settings: 'wght' 700;">check</span>
+</div>
+<span class="font-label-telemetry-sm text-label-telemetry-sm text-secondary font-bold">TAHAP 1</span>
+</div>
+<span class="hidden md:inline text-secondary font-label-tactile text-label-tactile uppercase">TERSIMPAN</span>
+</div>
+<div class="ml-gutter-md md:ml-0">
+<p class="font-body-sm text-body-sm font-semibold text-on-surface truncate">Registrasi &amp; Pindai ID</p>
+<p class="font-label-telemetry-sm text-label-telemetry-sm text-on-surface-variant truncate">QR Node Terverifikasi</p>
+</div>
+</div>
+<div class="flex items-center md:flex-col md:items-start p-pad-bezel-sm rounded-xl bg-surface-container-low/50 shadow-[inset_1px_1px_3px_rgba(9,35,40,0.04)] transition-all">
+<div class="flex items-center justify-between w-full mb-1">
+<div class="flex items-center gap-gutter-xs">
+<div class="w-6 h-6 rounded-full bg-secondary text-on-secondary flex items-center justify-center shadow-[-1px_-1px_3px_rgba(255,255,255,1),1px_1px_4px_rgba(9,35,40,0.2)]">
+<span class="material-symbols-outlined text-[15px]" style="font-variation-settings: 'wght' 700;">check</span>
+</div>
+<span class="font-label-telemetry-sm text-label-telemetry-sm text-secondary font-bold">TAHAP 2</span>
+</div>
+<span class="hidden md:inline text-secondary font-label-tactile text-label-tactile uppercase">TERPETAKAN</span>
+</div>
+<div class="ml-gutter-md md:ml-0">
+<p class="font-body-sm text-body-sm font-semibold text-on-surface truncate">Pilih Subjek &amp; Lokasi</p>
+<p class="font-label-telemetry-sm text-label-telemetry-sm text-on-surface-variant truncate">Subjek #R-089 (Posko 3)</p>
+</div>
+</div>
+<div class="flex items-center md:flex-col md:items-start p-pad-bezel-sm rounded-xl bg-primary-container text-on-primary-container shadow-[-3px_-3px_8px_rgba(255,255,255,0.9),4px_4px_12px_rgba(18,84,79,0.3)] ring-offset-2">
+<div class="flex items-center justify-between w-full mb-1">
+<div class="flex items-center gap-gutter-xs">
+<div class="w-6 h-6 rounded-full bg-on-primary-container text-primary-container flex items-center justify-center font-label-telemetry-sm font-bold text-label-telemetry-sm shadow-[inset_1px_1px_2px_rgba(9,35,40,0.3)]">
+                3
+              </div>
+<span class="font-label-telemetry-sm text-label-telemetry-sm text-on-primary font-bold">TAHAP 3</span>
+</div>
+<span class="flex items-center gap-1 font-label-tactile text-label-tactile text-secondary-container">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary-container animate-ping"></span>
+              AKTIF
+            </span>
+</div>
+<div class="ml-gutter-md md:ml-0">
+<p class="font-body-sm text-body-sm font-bold text-on-primary truncate">Uji Koneksi &amp; Sensor</p>
+<p class="font-label-telemetry-sm text-label-telemetry-sm text-on-primary-container truncate">Diagnostik Pipa Aktif</p>
+</div>
+</div>
+<div class="flex items-center md:flex-col md:items-start p-pad-bezel-sm rounded-xl bg-surface-container opacity-70">
+<div class="flex items-center justify-between w-full mb-1">
+<div class="flex items-center gap-gutter-xs">
+<div class="w-6 h-6 rounded-full bg-surface-container-highest text-on-surface-variant flex items-center justify-center font-label-telemetry-sm font-bold text-label-telemetry-sm shadow-[inset_1px_1px_2px_rgba(9,35,40,0.1)]">
+                4
+              </div>
+<span class="font-label-telemetry-sm text-label-telemetry-sm text-on-surface-variant">TAHAP 4</span>
+</div>
+<span class="hidden md:inline font-label-tactile text-label-tactile text-on-surface-variant uppercase">ANTREAN</span>
+</div>
+<div class="ml-gutter-md md:ml-0">
+<p class="font-body-sm text-body-sm font-semibold text-on-surface truncate">Safety Interlock 40°C</p>
+<p class="font-label-telemetry-sm text-label-telemetry-sm text-on-surface-variant truncate">Proteksi Termal</p>
+</div>
+</div>
+<div class="flex items-center md:flex-col md:items-start p-pad-bezel-sm rounded-xl bg-surface-container opacity-70">
+<div class="flex items-center justify-between w-full mb-1">
+<div class="flex items-center gap-gutter-xs">
+<div class="w-6 h-6 rounded-full bg-surface-container-highest text-on-surface-variant flex items-center justify-center font-label-telemetry-sm font-bold text-label-telemetry-sm shadow-[inset_1px_1px_2px_rgba(9,35,40,0.1)]">
+                5
+              </div>
+<span class="font-label-telemetry-sm text-label-telemetry-sm text-on-surface-variant">TAHAP 5</span>
+</div>
+<span class="hidden md:inline font-label-tactile text-label-tactile text-on-surface-variant uppercase">FINAL</span>
+</div>
+<div class="ml-gutter-md md:ml-0">
+<p class="font-body-sm text-body-sm font-semibold text-on-surface truncate">Konfirmasi &amp; Aktivasi</p>
+<p class="font-label-telemetry-sm text-label-telemetry-sm text-on-surface-variant truncate">Streaming Live</p>
+</div>
+</div>
+</div>
+</div>
+</section>
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+<div class="lg:col-span-8 space-y-gutter-lg">
+<div class="p-pad-bezel-md rounded-2xl bg-surface-container-lowest shadow-[-6px_-6px_14px_rgba(255,255,255,0.95),6px_6px_16px_rgba(9,35,40,0.06)] space-y-gutter-md">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between pb-gutter-xs gap-gutter-xs">
+<div class="flex items-center gap-gutter-xs">
+<span class="material-symbols-outlined text-primary text-[22px]">wifi_tethering</span>
+<h2 class="font-headline-md text-headline-md text-primary">Infrastruktur Pipa &amp; Telemetri Edge</h2>
+</div>
+<span class="px-pad-bezel-sm py-1 rounded-full bg-secondary-container text-on-secondary-container font-label-tactile text-label-tactile uppercase tracking-wider flex items-center gap-1 w-fit">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span> LINK PROTOKOL TERVALIDASI
+          </span>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+<div class="p-pad-bezel-sm rounded-xl bg-surface-container-low shadow-[inset_2px_2px_5px_rgba(9,35,40,0.06),inset_-2px_-2px_5px_rgba(255,255,255,0.8)]">
+<div class="flex items-center justify-between mb-1">
+<span class="font-label-tactile text-label-tactile uppercase text-on-surface-variant">SSID / Radio Lapangan</span>
+<span class="material-symbols-outlined text-secondary text-[18px]">network_wifi_3_bar</span>
+</div>
+<div class="font-headline-md text-headline-md text-primary font-bold truncate">SUAKA-FIELD-NET-03</div>
+<div class="mt-2 flex items-center justify-between text-on-surface-variant font-label-telemetry-sm text-label-telemetry-sm">
+<span>RSSI: -54 dBm (Sangat Baik)</span>
+<span class="text-secondary font-medium">Kanal 6 (2.4 GHz)</span>
+</div>
+</div>
+<div class="p-pad-bezel-sm rounded-xl bg-surface-container-low shadow-[inset_2px_2px_5px_rgba(9,35,40,0.06),inset_-2px_-2px_5px_rgba(255,255,255,0.8)]">
+<div class="flex items-center justify-between mb-1">
+<span class="font-label-tactile text-label-tactile uppercase text-on-surface-variant">Broker MQTT TLS 1.3</span>
+<span class="material-symbols-outlined text-primary text-[18px]">lock</span>
+</div>
+<div class="font-headline-md text-headline-md text-primary font-bold truncate">Port 8883 / QoS-1</div>
+<div class="mt-2 flex items-center justify-between text-on-surface-variant font-label-telemetry-sm text-label-telemetry-sm">
+<span>ECDHE-RSA-AES128-GCM</span>
+<span class="text-secondary font-medium">Jitter &lt; 4ms</span>
+</div>
+</div>
+</div>
+</div>
+<div class="space-y-gutter-sm">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-gutter-xs">
+<span class="material-symbols-outlined text-primary text-[20px]">developer_board</span>
+<h3 class="font-headline-md text-headline-md text-primary">Diagnostik Sensor Real-Time (4 Bus Terintegrasi)</h3>
+</div>
+<span class="font-label-telemetry-sm text-label-telemetry-sm text-on-surface-variant">I2C BUS @ 400kHz</span>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+<div class="p-gutter-md rounded-2xl bg-surface-container-lowest shadow-[-5px_-5px_12px_rgba(255,255,255,0.95),5px_5px_14px_rgba(9,35,40,0.06)] flex flex-col justify-between space-y-gutter-sm">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-gutter-xs">
+<div class="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center text-primary shadow-[inset_1px_1px_3px_rgba(9,35,40,0.08)]">
+<span class="material-symbols-outlined text-[18px]">monitor_heart</span>
+</div>
+<div>
+<h4 class="font-body-md text-body-md font-bold text-on-surface leading-tight">PPG Optik</h4>
+<span class="font-label-telemetry-sm text-label-telemetry-sm text-on-surface-variant">MAX30102 • Dual LED</span>
+</div>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label-tactile text-label-tactile">LULUS</span>
+</div>
+<div class="p-pad-bezel-sm rounded-xl bg-surface-container-low shadow-[inset_2px_2px_6px_rgba(9,35,40,0.07),inset_-2px_-2px_5px_rgba(255,255,255,0.9)]">
+<div class="flex items-baseline justify-between">
+<div class="flex items-baseline gap-1">
+<span class="font-label-telemetry-lg text-label-telemetry-lg text-primary font-bold" id="ppg-val">74</span>
+<span class="font-label-telemetry-sm text-label-telemetry-sm text-on-surface-variant">BPM</span>
+</div>
+<span class="font-label-telemetry-sm text-label-telemetry-sm text-secondary font-semibold">100 Hz Sample</span>
+</div>
+<div class="mt-2 h-7 w-full overflow-hidden flex items-end">
+<svg class="w-full h-6 text-secondary" fill="none" preserveaspectratio="none" stroke="currentColor" stroke-width="1.8" viewbox="0 0 200 24">
+<path d="M 0 12 L 20 12 L 28 8 L 34 16 L 40 2 L 48 22 L 54 12 L 70 12 L 80 12 L 88 8 L 94 16 L 100 2 L 108 22 L 114 12 L 130 12 L 140 12 L 148 8 L 154 16 L 160 2 L 168 22 L 174 12 L 200 12"></path>
+</svg>
+</div>
+</div>
+<div class="flex items-center justify-between text-on-surface-variant font-body-sm text-body-sm pt-1">
+<span>Kalibrasi IR/RED: Seimbang</span>
+<span class="font-label-telemetry-sm text-label-telemetry-sm text-primary">SNR: 24.2 dB</span>
+</div>
+</div>
+<div class="p-gutter-md rounded-2xl bg-surface-container-lowest shadow-[-5px_-5px_12px_rgba(255,255,255,0.95),5px_5px_14px_rgba(9,35,40,0.06)] flex flex-col justify-between space-y-gutter-sm">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-gutter-xs">
+<div class="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center text-primary shadow-[inset_1px_1px_3px_rgba(9,35,40,0.08)]">
+<span class="material-symbols-outlined text-[18px]">waves</span>
+</div>
+<div>
+<h4 class="font-body-md text-body-md font-bold text-on-surface leading-tight">Konduktansi EDA/GSR</h4>
+<span class="font-label-telemetry-sm text-label-telemetry-sm text-on-surface-variant">ADS1115 • 16-Bit ADC</span>
+</div>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label-tactile text-label-tactile">LULUS</span>
+</div>
+<div class="p-pad-bezel-sm rounded-xl bg-surface-container-low shadow-[inset_2px_2px_6px_rgba(9,35,40,0.07),inset_-2px_-2px_5px_rgba(255,255,255,0.9)]">
+<div class="flex items-baseline justify-between">
+<div class="flex items-baseline gap-1">
+<span class="font-label-telemetry-lg text-label-telemetry-lg text-primary font-bold" id="eda-val">3.8</span>
+<span class="font-label-telemetry-sm text-label-telemetry-sm text-on-surface-variant">µS (Mikrosiemens)</span>
+</div>
+<span class="font-label-telemetry-sm text-label-telemetry-sm text-secondary font-semibold">20 Hz Filtered</span>
+</div>
+<div class="mt-2 h-7 w-full overflow-hidden flex items-center">
+<svg class="w-full h-5 text-secondary" fill="none" preserveaspectratio="none" stroke="currentColor" stroke-width="1.8" viewbox="0 0 200 20">
+<path d="M 0 10 Q 30 5, 60 10 T 120 10 T 180 8 T 200 10"></path>
+</svg>
+</div>
+</div>
+<div class="flex items-center justify-between text-on-surface-variant font-body-sm text-body-sm pt-1">
+<span>Impedansi Elektroda: Kontak Baik</span>
+<span class="font-label-telemetry-sm text-label-telemetry-sm text-primary">V_ref: 3.30V</span>
+</div>
+</div>
+<div class="p-gutter-md rounded-2xl bg-surface-container-lowest shadow-[-5px_-5px_12px_rgba(255,255,255,0.95),5px_5px_14px_rgba(9,35,40,0.06)] flex flex-col justify-between space-y-gutter-sm">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-gutter-xs">
+<div class="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center text-primary shadow-[inset_1px_1px_3px_rgba(9,35,40,0.08)]">
+<span class="material-symbols-outlined text-[18px]">device_thermostat</span>
+</div>
+<div>
+<h4 class="font-body-md text-body-md font-bold text-on-surface leading-tight">Termometer Kulit</h4>
+<span class="font-label-telemetry-sm text-label-telemetry-sm text-on-surface-variant">MLX90614 • FIR Medis</span>
+</div>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label-tactile text-label-tactile">LULUS</span>
+</div>
+<div class="p-pad-bezel-sm rounded-xl bg-surface-container-low shadow-[inset_2px_2px_6px_rgba(9,35,40,0.07),inset_-2px_-2px_5px_rgba(255,255,255,0.9)]">
+<div class="flex items-baseline justify-between">
+<div class="flex items-baseline gap-1">
+<span class="font-label-telemetry-lg text-label-telemetry-lg text-primary font-bold">36.2</span>
+<span class="font-label-telemetry-sm text-label-telemetry-sm text-on-surface-variant">°C</span>
+</div>
+<span class="font-label-telemetry-sm text-label-telemetry-sm text-secondary font-semibold">T_amb: 28.4°C</span>
+</div>
+<div class="mt-2 w-full bg-surface-variant h-2 rounded-full overflow-hidden shadow-[inset_1px_1px_3px_rgba(9,35,40,0.15)]">
+<div class="bg-secondary h-full rounded-full" style="width: 48%;"></div>
+</div>
+</div>
+<div class="flex items-center justify-between text-on-surface-variant font-body-sm text-body-sm pt-1">
+<span>Resolusi: 0.02 °C</span>
+<span class="font-label-telemetry-sm text-label-telemetry-sm text-primary">Non-kontak Terkalibrasi</span>
+</div>
+</div>
+<div class="p-gutter-md rounded-2xl bg-surface-container-lowest shadow-[-5px_-5px_12px_rgba(255,255,255,0.95),5px_5px_14px_rgba(9,35,40,0.06)] flex flex-col justify-between space-y-gutter-sm">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-gutter-xs">
+<div class="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center text-primary shadow-[inset_1px_1px_3px_rgba(9,35,40,0.08)]">
+<span class="material-symbols-outlined text-[18px]">screen_rotation</span>
+</div>
+<div>
+<h4 class="font-body-md text-body-md font-bold text-on-surface leading-tight">IMU 6-Axis Inersia</h4>
+<span class="font-label-telemetry-sm text-label-telemetry-sm text-on-surface-variant">MPU-6050 • Akselerometer</span>
+</div>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label-tactile text-label-tactile">LULUS</span>
+</div>
+<div class="p-pad-bezel-sm rounded-xl bg-surface-container-low shadow-[inset_2px_2px_6px_rgba(9,35,40,0.07),inset_-2px_-2px_5px_rgba(255,255,255,0.9)]">
+<div class="flex items-baseline justify-between">
+<div class="flex items-baseline gap-1">
+<span class="font-label-telemetry-lg text-label-telemetry-lg text-primary font-bold">0.05</span>
+<span class="font-label-telemetry-sm text-label-telemetry-sm text-on-surface-variant">g RMS</span>
+</div>
+<span class="font-label-telemetry-sm text-label-telemetry-sm text-secondary font-semibold">Sensor Tenang</span>
+</div>
+<div class="mt-2 grid grid-cols-3 gap-1 font-label-telemetry-sm text-label-telemetry-sm text-center">
+<div class="bg-surface rounded py-0.5 shadow-[inset_1px_1px_2px_rgba(9,35,40,0.05)] text-on-surface-variant">X: 0.01</div>
+<div class="bg-surface rounded py-0.5 shadow-[inset_1px_1px_2px_rgba(9,35,40,0.05)] text-on-surface-variant">Y: -0.02</div>
+<div class="bg-surface rounded py-0.5 shadow-[inset_1px_1px_2px_rgba(9,35,40,0.05)] text-on-surface-variant">Z: 0.98</div>
+</div>
+</div>
+<div class="flex items-center justify-between text-on-surface-variant font-body-sm text-body-sm pt-1">
+<span>DMP Engine: Aktif</span>
+<span class="font-label-telemetry-sm text-label-telemetry-sm text-primary">Drift: 0.001 rad/s</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="lg:col-span-4 space-y-gutter-lg">
+<div class="p-pad-bezel-md rounded-2xl bg-surface-container-lowest shadow-[-6px_-6px_14px_rgba(255,255,255,0.95),6px_6px_16px_rgba(9,35,40,0.06)] space-y-gutter-md">
+<div class="flex items-center justify-between pb-gutter-xs">
+<div class="flex items-center gap-gutter-xs">
+<span class="material-symbols-outlined text-primary text-[20px]">battery_charging_90</span>
+<h3 class="font-headline-md text-headline-md text-primary">Status Daya &amp; PMIC</h3>
+</div>
+<span class="font-label-tactile text-label-tactile uppercase px-2 py-0.5 rounded bg-surface-container text-on-surface-variant">BQ24074</span>
+</div>
+<div class="p-pad-bezel-md rounded-xl bg-surface-container-low shadow-[inset_3px_3px_7px_rgba(9,35,40,0.08),inset_-2px_-2px_5px_rgba(255,255,255,0.9)] flex items-center gap-gutter-md">
+<div class="relative w-16 h-16 flex-shrink-0 flex items-center justify-center">
+<svg class="w-16 h-16 transform -rotate-90" viewbox="0 0 36 36">
+<path class="text-surface-variant" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="currentColor" stroke-width="3.5"></path>
+<path class="text-secondary" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="currentColor" stroke-dasharray="98, 100" stroke-linecap="round" stroke-width="3.5"></path>
+</svg>
+<span class="absolute font-label-telemetry-md text-label-telemetry-md text-primary font-bold">98%</span>
+</div>
+<div class="min-w-0">
+<span class="font-label-tactile text-label-tactile uppercase text-on-surface-variant">Baterai Li-Po Wearable</span>
+<div class="font-headline-md text-headline-md text-on-surface font-bold">3.7V • 1200 mAh</div>
+<span class="font-label-telemetry-sm text-label-telemetry-sm text-secondary font-semibold">Estimasi: 38 Jam Operasi</span>
+</div>
+</div>
+<div class="space-y-2 text-body-sm font-body-sm text-on-surface-variant">
+<div class="flex items-center justify-between py-1 bg-surface rounded-lg px-pad-bezel-sm">
+<span>Suhu Paket Baterai:</span>
+<span class="font-label-telemetry-sm text-label-telemetry-sm text-on-surface font-bold">29.1 °C (Aman)</span>
+</div>
+<div class="flex items-center justify-between py-1 bg-surface rounded-lg px-pad-bezel-sm">
+<span>Tegangan Terminal:</span>
+<span class="font-label-telemetry-sm text-label-telemetry-sm text-on-surface font-bold">4.18 V DC</span>
+</div>
+<div class="flex items-center justify-between py-1 bg-surface rounded-lg px-pad-bezel-sm">
+<span>Konsumsi Arus Pasif:</span>
+<span class="font-label-telemetry-sm text-label-telemetry-sm text-on-surface font-bold">18.4 mA (QoS-1)</span>
+</div>
+</div>
+</div>
+<div class="p-pad-bezel-md rounded-2xl bg-surface-container-lowest shadow-[-6px_-6px_14px_rgba(255,255,255,0.95),6px_6px_16px_rgba(9,35,40,0.06)] space-y-gutter-sm">
+<div class="flex items-center gap-gutter-xs">
+<span class="material-symbols-outlined text-primary text-[20px]">verified</span>
+<h3 class="font-headline-md text-headline-md text-primary">Instruksi Pemasangan Fisik</h3>
+</div>
+<div class="w-full h-36 rounded-xl overflow-hidden relative shadow-[inset_2px_2px_5px_rgba(9,35,40,0.08)] bg-surface-container">
+<img class="w-full h-full object-cover" data-alt="A close up photo of a medical technician's hands carefully securing a slim biocompatible soft teal wrist strap telemetry node onto a subject's wrist inside a field tent with soft natural daylight and clinical equipment in the blurred background, tactile and clean aesthetics" src="https://lh3.googleusercontent.com/aida-public/AB6AXuB_iSYkfRiWUCWo7bgbQEkAhI29XXpc9ujjmQ8hCVBoEeb5L3Xrd1xDcHUofWlae-Lw3n7jRZCSnxN9vHcwvyxFOU49KBPmOJtN2qq4kkKf0i6r6fKLgjC6HrWrf883tN4cIRkia84sfMV36tz0Nr3uVWR5RkaN_NUIY61ew6c80pejZEdUu3Ky7Jra5N9AGII5wBe1xyeS7k7AALkJKrr_U68E53hK_r4Sk-9UNBbw40fLyo3VvbRu"/>
+<div class="absolute bottom-2 left-2 px-2 py-1 rounded bg-surface/90 backdrop-blur-md text-primary font-label-tactile text-label-tactile">
+            POSISI: PERGELANGAN TANGAN NON-DOMINAN
+          </div>
+</div>
+<ul class="space-y-1.5 text-body-sm font-body-sm text-on-surface-variant pt-1">
+<li class="flex items-start gap-1.5">
+<span class="material-symbols-outlined text-secondary text-[16px] mt-0.5">check_circle</span>
+<span>Pastikan jendela optik PPG berkontak rapat dengan dermis tanpa menekan sirkulasi nadi.</span>
+</li>
+<li class="flex items-start gap-1.5">
+<span class="material-symbols-outlined text-secondary text-[16px] mt-0.5">check_circle</span>
+<span>Permukaan elektroda EDA kering dan bersih dari debu material abu vulkanik.</span>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="sticky bottom-4 z-30 p-gutter-md rounded-2xl bg-surface-container-lowest/95 backdrop-blur-xl shadow-[-6px_-6px_18px_rgba(255,255,255,1),6px_6px_20px_rgba(9,35,40,0.12)] flex flex-col sm:flex-row items-center justify-between gap-gutter-md">
+<div class="flex items-center gap-gutter-sm w-full sm:w-auto">
+<button class="px-gutter-md py-3 rounded-xl bg-surface-container text-on-surface-variant hover:text-on-surface shadow-[-3px_-3px_8px_rgba(255,255,255,1),3px_3px_8px_rgba(9,35,40,0.08)] active:shadow-[inset_2px_2px_5px_rgba(9,35,40,0.15)] font-body-md text-body-md font-semibold transition-all flex items-center justify-center gap-1" type="button">
+<span class="material-symbols-outlined text-[18px]">arrow_back</span>
+        Kembali: Subjek &amp; Lokasi
+      </button>
+<button class="px-gutter-md py-3 rounded-xl bg-surface-container-lowest text-primary hover:bg-surface-container-low shadow-[-3px_-3px_8px_rgba(255,255,255,1),3px_3px_8px_rgba(9,35,40,0.08)] active:shadow-[inset_2px_2px_5px_rgba(9,35,40,0.15)] font-body-md text-body-md font-semibold transition-all flex items-center justify-center gap-1.5" id="btn-retest" type="button">
+<span class="material-symbols-outlined text-[18px]" id="retest-icon">restart_alt</span>
+<span id="retest-text">Tes Ulang Sensor</span>
+</button>
+</div>
+<div class="flex items-center gap-gutter-md w-full sm:w-auto justify-end">
+<div class="hidden md:flex flex-col text-right">
+<span class="font-label-tactile text-label-tactile uppercase text-secondary">SELURUH SISTEM SIAP</span>
+<span class="font-label-telemetry-sm text-label-telemetry-sm text-on-surface-variant">Langkah 3 dari 5 Selesai</span>
+</div>
+<button class="w-full sm:w-auto px-gutter-xl py-3.5 rounded-xl bg-primary-container text-on-primary shadow-[-3px_-3px_10px_rgba(255,255,255,0.9),0_8px_18px_rgba(18,84,79,0.35)] active:shadow-[inset_3px_3px_6px_rgba(9,35,40,0.4)] transition-all font-body-md text-body-md font-bold flex items-center justify-center gap-gutter-xs" type="button">
+<span>Lanjut: Verifikasi Interlock Keselamatan</span>
+<span class="material-symbols-outlined text-[20px]">arrow_forward</span>
+</button>
+</div>
+</div>
+<script>
+    (function() {
+      const retestBtn = document.getElementById('btn-retest');
+      const retestIcon = document.getElementById('retest-icon');
+      const retestText = document.getElementById('retest-text');
+      const ppgVal = document.getElementById('ppg-val');
+      const edaVal = document.getElementById('eda-val');
+
+      if (retestBtn) {
+        retestBtn.addEventListener('click', function() {
+          retestIcon.classList.add('animate-spin');
+          retestText.textContent = 'Mengalibrasi...';
+          retestBtn.disabled = true;
+
+          setTimeout(function() {
+            retestIcon.classList.remove('animate-spin');
+            retestText.textContent = 'Tes Ulang Sensor';
+            retestBtn.disabled = false;
+            if (ppgVal) ppgVal.textContent = (72 + Math.floor(Math.random() * 6)).toString();
+            if (edaVal) edaVal.textContent = (3.6 + (Math.random() * 0.4)).toFixed(1);
+          }, 1200);
+        });
+      }
+    })();
+  </script>
+</div></main><footer class="w-full bg-surface-container-lowest/90 backdrop-blur-md shadow-[0_-4px_12px_rgba(9,35,40,0.03)] py-gutter-sm px-gutter-lg flex flex-col md:flex-row items-center justify-between gap-gutter-xs"><div class="flex items-center gap-gutter-xs text-on-surface-variant"><span class="material-symbols-outlined text-secondary text-[16px]">verified_user</span><p class="font-body-sm text-body-sm">Sistem monitoring fisiologis non-medis pendampingan pasca-bencana DTE FTUI 2026 • Standar Etika &amp; UU PDP</p></div><div class="flex items-center gap-gutter-md"><span class="font-label-telemetry-sm text-label-telemetry-sm text-on-surface-variant">LATENCY: 18ms</span><span class="font-label-telemetry-sm text-label-telemetry-sm text-primary font-medium">CALIBRATED</span></div></footer></div></body></html>

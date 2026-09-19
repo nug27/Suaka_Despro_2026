@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+
+<html lang="id"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;600&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = {
+  darkMode: "class",
+  theme: {
+    extend: {
+      "colors": {
+        "secondary-container": "#9bf1c6",
+        "on-primary-fixed-variant": "#0a504b",
+        "error": "#ba1a1a",
+        "tertiary-container": "#285433",
+        "tertiary-fixed-dim": "#a1d2a8",
+        "primary-fixed-dim": "#96d2cb",
+        "on-tertiary-container": "#96c79d",
+        "on-secondary": "#ffffff",
+        "secondary-fixed-dim": "#82d8ae",
+        "tertiary-fixed": "#bdefc3",
+        "primary-container": "#12544f",
+        "on-secondary-fixed-variant": "#005237",
+        "surface-dim": "#c4dfe5",
+        "secondary-fixed": "#9df4c9",
+        "on-primary-fixed": "#00201e",
+        "on-secondary-fixed": "#002114",
+        "inverse-on-surface": "#dbf5fc",
+        "surface-tint": "#2b6862",
+        "surface-container-low": "#def8ff",
+        "surface-container": "#d8f3f9",
+        "inverse-primary": "#96d2cb",
+        "on-surface": "#051f24",
+        "secondary": "#026c4a",
+        "primary-fixed": "#b1eee7",
+        "primary": "#003c38",
+        "on-primary": "#ffffff",
+        "surface-container-lowest": "#ffffff",
+        "on-error-container": "#93000a",
+        "on-tertiary-fixed": "#00210b",
+        "on-tertiary": "#ffffff",
+        "surface-variant": "#cde7ee",
+        "inverse-surface": "#1c3439",
+        "on-secondary-container": "#0d704e",
+        "tertiary": "#0e3d1e",
+        "outline": "#707977",
+        "surface-container-high": "#d2edf3",
+        "surface-bright": "#effcff",
+        "surface": "#effcff",
+        "on-tertiary-fixed-variant": "#23502f",
+        "outline-variant": "#bfc8c6",
+        "background": "#effcff",
+        "error-container": "#ffdad6",
+        "on-primary-container": "#8bc6c0",
+        "on-error": "#ffffff",
+        "on-surface-variant": "#3f4947",
+        "on-background": "#051f24",
+        "surface-container-highest": "#cde7ee"
+      },
+      "borderRadius": {
+        "DEFAULT": "0.25rem",
+        "lg": "0.5rem",
+        "xl": "0.75rem",
+        "full": "9999px"
+      },
+      "spacing": {
+        "gutter-md": "1rem",
+        "gutter-sm": "0.5rem",
+        "margin-page": "1.5rem",
+        "pad-bezel-sm": "0.75rem",
+        "gutter-xl": "2rem",
+        "gutter-lg": "1.5rem",
+        "pad-bezel-lg": "2rem",
+        "pad-bezel-md": "1.25rem",
+        "gutter-xs": "0.25rem"
+      },
+      "fontFamily": {
+        "headline-md": [
+          "Inter"
+        ],
+        "label-telemetry-sm": [
+          "JetBrains Mono"
+        ],
+        "body-md": [
+          "Inter"
+        ],
+        "body-sm": [
+          "Inter"
+        ],
+        "label-tactile": [
+          "Inter"
+        ],
+        "body-lg": [
+          "Inter"
+        ],
+        "headline-lg": [
+          "Inter"
+        ],
+        "headline-xl-mobile": [
+          "Inter"
+        ],
+        "label-telemetry-md": [
+          "JetBrains Mono"
+        ],
+        "headline-xl": [
+          "Inter"
+        ],
+        "label-telemetry-lg": [
+          "JetBrains Mono"
+        ]
+      },
+      "fontSize": {
+        "headline-md": [
+          "20px",
+          {
+            "lineHeight": "28px",
+            "fontWeight": "600"
+          }
+        ],
+        "label-telemetry-sm": [
+          "12px",
+          {
+            "lineHeight": "16px",
+            "letterSpacing": "0.04em",
+            "fontWeight": "500"
+          }
+        ],
+        "body-md": [
+          "14px",
+          {
+            "lineHeight": "20px",
+            "fontWeight": "400"
+          }
+        ],
+        "body-sm": [
+          "12px",
+          {
+            "lineHeight": "16px",
+            "fontWeight": "400"
+          }
+        ],
+        "label-tactile": [
+          "11px",
+          {
+            "lineHeight": "14px",
+            "letterSpacing": "0.06em",
+            "fontWeight": "700"
+          }
+        ],
+        "body-lg": [
+          "16px",
+          {
+            "lineHeight": "24px",
+            "fontWeight": "400"
+          }
+        ],
+        "headline-lg": [
+          "24px",
+          {
+            "lineHeight": "32px",
+            "letterSpacing": "-0.015em",
+            "fontWeight": "600"
+          }
+        ],
+        "headline-xl-mobile": [
+          "28px",
+          {
+            "lineHeight": "36px",
+            "letterSpacing": "-0.01em",
+            "fontWeight": "700"
+          }
+        ],
+        "label-telemetry-md": [
+          "16px",
+          {
+            "lineHeight": "22px",
+            "letterSpacing": "-0.02em",
+            "fontWeight": "500"
+          }
+        ],
+        "headline-xl": [
+          "36px",
+          {
+            "lineHeight": "44px",
+            "letterSpacing": "-0.02em",
+            "fontWeight": "700"
+          }
+        ],
+        "label-telemetry-lg": [
+          "28px",
+          {
+            "lineHeight": "34px",
+            "letterSpacing": "-0.03em",
+            "fontWeight": "600"
+          }
+        ]
+      }
+    }
+  }
+}</script></head><body class="bg-surface font-body-md text-on-surface antialiased"><aside class="fixed left-0 top-0 h-full w-72 bg-surface-container-low/95 backdrop-blur-xl z-50 flex flex-col shadow-[6px_0_16px_rgba(9,35,40,0.04)]"><div class="h-16 px-gutter-md flex items-center justify-between bg-surface-container-lowest shadow-[-6px_-6px_14px_rgba(255,255,255,0.95),6px_6px_16px_rgba(9,35,40,0.06)]"><div class="flex items-center gap-gutter-sm"><div class="w-2 h-2 rounded-full bg-secondary animate-pulse shadow-[0_0_8px_#82d8ae]"></div><span class="font-label-tactile text-label-tactile uppercase text-primary tracking-wider">EDGE AI ACTIVE</span></div><span class="px-gutter-xs py-0.5 rounded bg-surface-container font-label-telemetry-sm text-label-telemetry-sm text-on-surface-variant">QoS-1</span></div><div class="flex-1 overflow-y-auto px-gutter-sm py-gutter-md"><div class="mb-gutter-lg"><div class="px-pad-bezel-sm mb-gutter-xs flex items-center gap-gutter-xs"><span class="material-symbols-outlined text-primary text-[16px]">vital_signs</span><span class="font-label-tactile text-label-tactile uppercase text-primary tracking-wider">Triage &amp; Monitoring</span></div><nav class="space-y-1" data-active-classes="bg-primary-container text-on-primary-container font-bold rounded-lg shadow-[inset_2px_2px_5px_rgba(9,35,40,0.15)]"><a class="flex items-center gap-gutter-sm px-pad-bezel-sm py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-highest hover:text-on-surface transition-all font-body-sm text-body-sm" data-path="p02-ringkasan" href="#"><span class="font-label-telemetry-sm text-label-telemetry-sm text-primary">P02</span><span class="truncate">Ringkasan Triage</span></a><a class="flex items-center gap-gutter-sm px-pad-bezel-sm py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-highest hover:text-on-surface transition-all font-body-sm text-body-sm" data-path="p03-monitor-real-time" href="#"><span class="font-label-telemetry-sm text-label-telemetry-sm text-primary">P03</span><span class="truncate">Monitor Real-Time</span></a><a class="flex items-center gap-gutter-sm px-pad-bezel-sm py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-highest hover:text-on-surface transition-all font-body-sm text-body-sm" data-path="p04-tren-historis" href="#"><span class="font-label-telemetry-sm text-label-telemetry-sm text-primary">P04</span><span class="truncate">Tren Historis</span></a><a class="flex items-center gap-gutter-sm px-pad-bezel-sm py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-highest hover:text-on-surface transition-all font-body-sm text-body-sm" data-path="p05-notifikasi-krisis" href="#"><span class="font-label-telemetry-sm text-label-telemetry-sm text-primary">P05</span><span class="truncate">Notifikasi Krisis</span></a><a class="flex items-center gap-gutter-sm px-pad-bezel-sm py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-highest hover:text-on-surface transition-all font-body-sm text-body-sm" data-path="p06-perangkat-status" href="#"><span class="font-label-telemetry-sm text-label-telemetry-sm text-primary">P06</span><span class="truncate">Perangkat &amp; Status</span></a></nav></div><div class="mb-gutter-lg"><div class="px-pad-bezel-sm mb-gutter-xs flex items-center gap-gutter-xs"><span class="material-symbols-outlined text-primary text-[16px]">shield_lock</span><span class="font-label-tactile text-label-tactile uppercase text-primary tracking-wider">Tata Kelola &amp; Akses</span></div><nav class="space-y-1" data-active-classes="bg-primary-container text-on-primary-container font-bold rounded-lg shadow-[inset_2px_2px_5px_rgba(9,35,40,0.15)]"><a class="flex items-center gap-gutter-sm px-pad-bezel-sm py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-highest hover:text-on-surface transition-all font-body-sm text-body-sm" data-path="p07-pengaturan-akses" href="#"><span class="font-label-telemetry-sm text-label-telemetry-sm text-primary">P07</span><span class="truncate">Pengaturan &amp; Akses</span></a><a class="flex items-center gap-gutter-sm px-pad-bezel-sm py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-highest hover:text-on-surface transition-all font-body-sm text-body-sm" data-path="p08-pengguna-penugasan" href="#"><span class="font-label-telemetry-sm text-label-telemetry-sm text-primary">P08</span><span class="truncate">Pengguna &amp; Penugasan</span></a><a class="flex items-center gap-gutter-sm px-pad-bezel-sm py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-highest hover:text-on-surface transition-all font-body-sm text-body-sm" data-path="p09-provisioning-perangkat" href="#"><span class="font-label-telemetry-sm text-label-telemetry-sm text-primary">P09</span><span class="truncate">Provisioning Perangkat</span></a><a class="flex items-center gap-gutter-sm px-pad-bezel-sm py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-highest hover:text-on-surface transition-all font-body-sm text-body-sm" data-path="p10-consent-legalitas" href="#"><span class="font-label-telemetry-sm text-label-telemetry-sm text-primary">P10</span><span class="truncate">Consent &amp; Legalitas</span></a><a class="flex items-center gap-gutter-sm px-pad-bezel-sm py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-highest hover:text-on-surface transition-all font-body-sm text-body-sm" data-path="p11-data-riset-anonim" href="#"><span class="font-label-telemetry-sm text-label-telemetry-sm text-primary">P11</span><span class="truncate">Data Riset Anonim</span></a><a class="flex items-center gap-gutter-sm px-pad-bezel-sm py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-highest hover:text-on-surface transition-all font-body-sm text-body-sm" data-path="p12-audit-log-kriptografis" href="#"><span class="font-label-telemetry-sm text-label-telemetry-sm text-primary">P12</span><span class="truncate">Audit Log Kriptografis</span></a><a aria-current="page" class="flex items-center gap-gutter-sm px-pad-bezel-sm py-2 transition-all bg-primary-container text-on-primary-container font-bold rounded-lg shadow-[inset_2px_2px_5px_rgba(9,35,40,0.15)]" data-path="p13-akses-darurat" href="#"><span class="font-label-telemetry-sm text-label-telemetry-sm text-primary">P13</span><span class="truncate">Akses Darurat</span></a><a class="flex items-center gap-gutter-sm px-pad-bezel-sm py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-highest hover:text-on-surface transition-all font-body-sm text-body-sm" data-path="p14-profil-aksesibilitas" href="#"><span class="font-label-telemetry-sm text-label-telemetry-sm text-primary">P14</span><span class="truncate">Profil &amp; Aksesibilitas</span></a><a class="flex items-center gap-gutter-sm px-pad-bezel-sm py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-highest hover:text-on-surface transition-all font-body-sm text-body-sm" data-path="p15-status-keamanan-akses" href="#"><span class="font-label-telemetry-sm text-label-telemetry-sm text-primary">P15</span><span class="truncate">Status Keamanan Akses</span></a></nav></div></div><div class="p-gutter-sm bg-surface-container-lowest/80 shadow-[inset_3px_3px_7px_rgba(9,35,40,0.05)]"><div class="flex items-center gap-gutter-sm"><div class="w-8 h-8 rounded bg-primary-container flex items-center justify-center text-on-primary-container shadow-[-2px_-2px_6px_rgba(255,255,255,0.9),2px_2px_6px_rgba(9,35,40,0.1)]"><span class="material-symbols-outlined text-[18px]">terminal</span></div><div class="flex flex-col min-w-0"><span class="font-label-tactile text-label-tactile text-on-surface uppercase truncate">SUAKA Node #04</span><span class="font-label-telemetry-sm text-label-telemetry-sm text-on-surface-variant truncate">192.168.10.42 • TLS v1.3</span></div></div></div></aside><div class="pl-72 flex flex-col min-h-screen"><header class="fixed top-0 left-72 right-0 h-16 bg-surface/90 backdrop-blur-xl shadow-[0_4px_14px_rgba(9,35,40,0.04)] z-40 flex items-center justify-between px-gutter-lg"><div class="flex items-center gap-gutter-lg"><div class="flex items-center gap-gutter-sm"><img alt="Brand logo. - Primary color: #12544f
+- Font: inter
+- Mode: light
+- Roundness: rounded-md
+" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida/AEtjO1UcA-0qX6oUL_mNcVrpV4hfjJM6uWUJlYN7usOj3QtfVzPeEjryulsZuYrJEVv5G68TLxAAUnVjX6rcXJdMjvsBs2Weyr6aPu9TISxQPggpkHr2YjYfXb-Y5pehiQ66Yrs4adFZKBnWk46XkmcEAcSLN68BXA3N2n8xBaH6RlpZwNsAKESE_rUbQZIdIcJ3wHFTyYx_OzYZ2nNNyb_h8rSPvB7pNEYwjIeMU8N8Gzbg4HefwQ3YIj_5yvg"/><div class="flex flex-col"><span class="font-headline-md text-headline-md text-primary tracking-tight leading-none">SUAKA</span><span class="font-label-telemetry-sm text-label-telemetry-sm text-on-surface-variant leading-none mt-0.5">Tactile Telemetry Console</span></div></div><div class="hidden xl:flex items-center gap-gutter-xs px-pad-bezel-sm py-1.5 rounded-lg bg-surface-container-lowest shadow-[inset_2px_2px_5px_rgba(9,35,40,0.06),inset_-2px_-2px_5px_rgba(255,255,255,0.9)] text-on-surface"><span class="material-symbols-outlined text-primary text-[18px]">location_on</span><span class="font-body-sm text-body-sm font-medium truncate max-w-xs">Pusat Rehabilitasi Merapi / Sektor Barat - Posko 3</span><span class="material-symbols-outlined text-on-surface-variant text-[16px]">expand_more</span></div></div><div class="flex items-center gap-gutter-md"><div class="hidden md:flex items-center gap-gutter-xs px-pad-bezel-sm py-1 rounded-full bg-surface-container-lowest shadow-[-3px_-3px_8px_rgba(255,255,255,1),3px_3px_8px_rgba(9,35,40,0.08)]"><div class="w-2 h-2 rounded-full bg-secondary shadow-[0_0_6px_#82d8ae]"></div><span class="font-label-telemetry-sm text-label-telemetry-sm text-secondary font-semibold">Online • MQTT TLS 8883</span></div><button aria-label="Notifications" class="relative p-2 rounded-lg bg-surface-container-lowest text-on-surface-variant hover:text-on-surface shadow-[-3px_-3px_8px_rgba(255,255,255,1),3px_3px_8px_rgba(9,35,40,0.08)] active:shadow-[inset_2px_2px_5px_rgba(9,35,40,0.15)] transition-all"><span class="material-symbols-outlined text-[20px]">notifications</span><span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-error ring-2 ring-surface-container-lowest"></span></button><div class="flex items-center gap-gutter-sm pl-gutter-xs"><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center shadow-[-2px_-2px_6px_rgba(255,255,255,1),2px_2px_6px_rgba(9,35,40,0.15)]"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div><div class="hidden sm:flex flex-col text-left"><span class="font-body-sm text-body-sm font-semibold text-on-surface leading-snug">Dr. Aris Munandar</span><span class="font-label-telemetry-sm text-label-telemetry-sm text-on-surface-variant leading-none">Pendamping Sp.KJ</span></div></div></div></header><main class="relative pt-16 flex-1 bg-surface px-gutter-lg py-gutter-md"><div class="flex flex-col w-full">
+<!-- Top Telemetry Micro-Bar -->
+<div class="flex flex-wrap items-center justify-between gap-gutter-sm mb-gutter-lg">
+<div class="flex items-center gap-gutter-sm">
+<div class="w-3 h-3 rounded-full bg-error animate-pulse shadow-[0_0_10px_#ba1a1a]"></div>
+<span class="font-label-telemetry-sm text-label-telemetry-sm uppercase tracking-widest text-on-surface-variant">SEC-LEVEL 4 // FORENSIC BREAK-GLASS STANDBY</span>
+<span class="text-on-surface-variant font-label-telemetry-sm">•</span>
+<span class="font-label-telemetry-sm text-label-telemetry-sm text-primary font-semibold">POLICY ID: ETH-EMERG-2026-V2</span>
+</div>
+<div class="flex items-center gap-gutter-md">
+<div class="flex items-center gap-gutter-xs bg-surface-container-lowest px-pad-bezel-sm py-1 rounded-full shadow-[-3px_-3px_7px_rgba(255,255,255,0.9),3px_3px_8px_rgba(9,35,40,0.06)]">
+<span class="material-symbols-outlined text-secondary text-[16px]">verified</span>
+<span class="font-label-telemetry-sm text-label-telemetry-sm text-on-surface">Kolektif Etik Terhubung</span>
+</div>
+<div class="flex items-center gap-gutter-xs bg-surface-container-lowest px-pad-bezel-sm py-1 rounded-full shadow-[-3px_-3px_7px_rgba(255,255,255,0.9),3px_3px_8px_rgba(9,35,40,0.06)]">
+<span class="material-symbols-outlined text-error text-[16px]">lock_clock</span>
+<span class="font-label-telemetry-sm text-label-telemetry-sm text-error font-medium">TTL Maksimum: 60m</span>
+</div>
+</div>
+</div>
+<!-- Page Header Hierarchy -->
+<div class="relative mb-gutter-xl">
+<div class="flex flex-col lg:flex-row lg:items-end justify-between gap-gutter-md">
+<div>
+<div class="flex items-center gap-gutter-xs mb-1">
+<span class="font-label-tactile text-label-tactile text-error uppercase tracking-wider bg-error-container/60 text-on-error-container px-2 py-0.5 rounded-full">Prosedur Pengecualian Kritis</span>
+<span class="font-label-telemetry-sm text-label-telemetry-sm text-on-surface-variant">MODUL P13</span>
+</div>
+<h1 class="font-headline-xl text-headline-xl text-primary tracking-tight font-bold">
+          Konsol Akses Darurat (Break-Glass Protocol)
+        </h1>
+<p class="font-body-lg text-body-lg text-on-surface-variant max-w-3xl mt-1 leading-relaxed">
+          Otorisasi pembukaan telemetri vital sementara saat situasi darurat keselamatan jiwa ketika penugasan reguler tidak mencukupi di lapangan.
+        </p>
+</div>
+<!-- Quick Action Counter Badge -->
+<div class="bg-surface-container-lowest p-pad-bezel-md rounded-xl shadow-[-6px_-6px_14px_rgba(255,255,255,0.95),6px_6px_16px_rgba(9,35,40,0.07)] flex items-center gap-gutter-md min-w-[240px]">
+<div class="w-12 h-12 rounded-lg bg-surface-container flex items-center justify-center text-primary shadow-[inset_2px_2px_4px_rgba(9,35,40,0.08),inset_-2px_-2px_4px_rgba(255,255,255,0.9)]">
+<span class="material-symbols-outlined text-[26px]">fmd_bad</span>
+</div>
+<div>
+<span class="font-label-tactile text-label-tactile uppercase text-on-surface-variant block">Status Wilayah Posko</span>
+<span class="font-headline-md text-headline-md text-on-surface font-semibold">1 Sesi Berjalan</span>
+<span class="font-label-telemetry-sm text-label-telemetry-sm text-secondary block">Audit Log: AKTIF</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Safety Assurance Banner (Tactile Extruded Well) -->
+<div class="relative bg-surface-container-lowest p-gutter-lg rounded-xl mb-gutter-xl shadow-[-6px_-6px_14px_rgba(255,255,255,0.95),6px_6px_18px_rgba(9,35,40,0.07)] overflow-hidden">
+<div class="absolute left-0 top-0 bottom-0 w-2 bg-error"></div>
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-gutter-md pl-gutter-xs">
+<div class="flex items-start gap-gutter-md">
+<div class="w-10 h-10 rounded-full bg-error-container flex items-center justify-center text-on-error-container shrink-0 mt-0.5 shadow-[-2px_-2px_6px_rgba(255,255,255,1),2px_2px_6px_rgba(147,0,10,0.18)]">
+<span class="material-symbols-outlined text-[22px]">policy</span>
+</div>
+<div>
+<h2 class="font-headline-md text-headline-md text-on-surface font-bold">Protokol Keselamatan Terpandu &amp; Kepatuhan Regulasi</h2>
+<p class="font-body-md text-body-md text-on-surface-variant mt-0.5 leading-relaxed max-w-4xl">
+            Protokol darurat ini dibatasi waktu secara ketat (<span class="font-semibold text-on-surface">time-boxed</span>) dan setiap tindakan dicatat ke dalam audit log forensik yang diawasi komite etik independen serta tunduk pada Undang-Undang Perlindungan Data Pribadi (UU PDP).
+          </p>
+</div>
+</div>
+<div class="flex items-center gap-gutter-sm shrink-0 self-start md:self-center">
+<div class="px-pad-bezel-sm py-1.5 rounded-lg bg-surface-container shadow-[inset_2px_2px_4px_rgba(9,35,40,0.06),inset_-2px_-2px_4px_rgba(255,255,255,0.85)] flex items-center gap-gutter-xs">
+<span class="material-symbols-outlined text-primary text-[18px]">verified_user</span>
+<span class="font-label-telemetry-sm text-label-telemetry-sm text-primary font-semibold">UU PDP PSL. 15 (DARURAT)</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Primary Tactical Grid: Form (Left 7-col) & Active Live Session (Right 5-col) -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+<!-- LEFT PANEL: Form Permintaan Akses Darurat Baru -->
+<div class="lg:col-span-7 bg-surface-container-lowest p-gutter-lg rounded-xl shadow-[-6px_-6px_16px_rgba(255,255,255,0.95),6px_6px_20px_rgba(9,35,40,0.07)]">
+<div class="flex items-center justify-between pb-gutter-md border-b border-surface-container-high mb-gutter-lg">
+<div class="flex items-center gap-gutter-sm">
+<div class="w-9 h-9 rounded-lg bg-primary-container flex items-center justify-center text-on-primary-container shadow-[-2px_-2px_5px_rgba(255,255,255,0.9),2px_2px_6px_rgba(9,35,40,0.12)]">
+<span class="material-symbols-outlined text-[20px]">e911_emergency</span>
+</div>
+<div>
+<h3 class="font-headline-md text-headline-md text-on-surface font-semibold">Formulir Otorisasi Akses Darurat</h3>
+<span class="font-label-telemetry-sm text-label-telemetry-sm text-on-surface-variant">Lengkapi parameter klinis lapangan secara akurat</span>
+</div>
+</div>
+<span class="px-2.5 py-1 rounded bg-surface-container font-label-telemetry-sm text-label-telemetry-sm text-on-surface-variant">STEP 01 OF 01</span>
+</div>
+<form class="space-y-gutter-lg" id="emergencyForm" onsubmit="event.preventDefault(); triggerBreakGlass();">
+<!-- Field 1: Pilih Subjek Pantau -->
+<div>
+<label class="block font-label-tactile text-label-tactile uppercase text-primary mb-gutter-xs tracking-wider">
+            1. Pilih Subjek Pantau di Posko Saat Ini
+          </label>
+<div class="relative">
+<div class="bg-surface-container rounded-lg p-pad-bezel-sm shadow-[inset_3px_3px_7px_rgba(9,35,40,0.08),inset_-2px_-2px_5px_rgba(255,255,255,0.9)] flex items-center justify-between cursor-pointer focus-within:shadow-[inset_3px_3px_7px_rgba(9,35,40,0.12),0_0_0_1.5px_#12544f]">
+<select class="w-full bg-transparent font-body-md text-body-md text-on-surface outline-none appearance-none pr-8 cursor-pointer font-medium" id="subjectSelect">
+<option value="SK-041">Siti Aminah (Node SK-041 • Tenda Pengungsian Zona B-2)</option>
+<option value="SK-042">Rahmat Hidayat (Node SK-042 • Barak Isolasi Mandiri)</option>
+<option value="SK-043">Dewi Sartika (Node SK-043 • Ruang Rawat Sementara Posko 3)</option>
+<option value="SK-044">Ahmad Fauzi (Node SK-044 • Dapur Umum / Relawan)</option>
+</select>
+<span class="material-symbols-outlined text-primary absolute right-3 pointer-events-none text-[20px]">expand_more</span>
+</div>
+</div>
+<div class="flex items-center gap-gutter-xs mt-1.5 px-1">
+<span class="material-symbols-outlined text-secondary text-[15px]">info</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Menampilkan subjek tanpa penugasan primer pada dokter jaga aktif saat ini.</span>
+</div>
+</div>
+<!-- Field 2: Alasan Darurat Lapangan (Radio Buttons) -->
+<div>
+<label class="block font-label-tactile text-label-tactile uppercase text-primary mb-gutter-xs tracking-wider">
+            2. Indikasi &amp; Alasan Kritis Lapangan (Pilih Salah Satu)
+          </label>
+<div class="grid grid-cols-1 gap-gutter-sm">
+<!-- Option A -->
+<label class="group relative flex items-start gap-gutter-md p-pad-bezel-md rounded-xl bg-surface-container-lowest shadow-[-4px_-4px_10px_rgba(255,255,255,1),4px_4px_12px_rgba(9,35,40,0.06)] cursor-pointer hover:shadow-[-5px_-5px_12px_rgba(255,255,255,1),6px_6px_14px_rgba(9,35,40,0.09)] transition-all">
+<input checked="" class="mt-1 accent-error cursor-pointer w-4 h-4 shrink-0" name="emergency_reason" type="radio" value="pingsan"/>
+<div class="flex-1">
+<div class="flex items-center justify-between">
+<span class="font-body-md text-body-md font-semibold text-on-surface">Subjek Tidak Sadarkan Diri / Pingsan</span>
+<span class="font-label-telemetry-sm text-label-telemetry-sm text-error bg-error-container/60 px-2 py-0.5 rounded font-semibold">URGENT</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Penurunan kesadaran mendadak di posko tanpa riwayat trauma langsung.</p>
+</div>
+</label>
+<!-- Option B -->
+<label class="group relative flex items-start gap-gutter-md p-pad-bezel-md rounded-xl bg-surface-container-lowest shadow-[-4px_-4px_10px_rgba(255,255,255,1),4px_4px_12px_rgba(9,35,40,0.06)] cursor-pointer hover:shadow-[-5px_-5px_12px_rgba(255,255,255,1),6px_6px_14px_rgba(9,35,40,0.09)] transition-all">
+<input class="mt-1 accent-error cursor-pointer w-4 h-4 shrink-0" name="emergency_reason" type="radio" value="denyut_ekstrem"/>
+<div class="flex-1">
+<div class="flex items-center justify-between">
+<span class="font-body-md text-body-md font-semibold text-on-surface">Lonjakan Denyut Ekstrem &gt;140 BPM Mendadak</span>
+<span class="font-label-telemetry-sm text-label-telemetry-sm text-error bg-error-container/60 px-2 py-0.5 rounded font-semibold">TAKIKARDIA</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Anomali ritme jantung atau sinkronisasi vagal tidak stabil melampaui ambang aman.</p>
+</div>
+</label>
+<!-- Option C -->
+<label class="group relative flex items-start gap-gutter-md p-pad-bezel-md rounded-xl bg-surface-container-lowest shadow-[-4px_-4px_10px_rgba(255,255,255,1),4px_4px_12px_rgba(9,35,40,0.06)] cursor-pointer hover:shadow-[-5px_-5px_12px_rgba(255,255,255,1),6px_6px_14px_rgba(9,35,40,0.09)] transition-all">
+<input class="mt-1 accent-error cursor-pointer w-4 h-4 shrink-0" name="emergency_reason" type="radio" value="evakuasi"/>
+<div class="flex-1">
+<div class="flex items-center justify-between">
+<span class="font-body-md text-body-md font-semibold text-on-surface">Evakuasi Lapangan Cepat</span>
+<span class="font-label-telemetry-sm text-label-telemetry-sm text-primary bg-primary-fixed px-2 py-0.5 rounded font-semibold">LOGISTIK</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Pemindahan ambulans taktis ke RS Rujukan Sektor Merapi Barat.</p>
+</div>
+</label>
+</div>
+</div>
+<!-- Field 3: Estimasi Durasi Akses Sementara -->
+<div>
+<div class="flex items-center justify-between mb-gutter-xs">
+<label class="font-label-tactile text-label-tactile uppercase text-primary tracking-wider">
+              3. Batas Durasi Sesi Sementara (Auto-Revoke)
+            </label>
+<span class="font-label-telemetry-sm text-label-telemetry-sm text-on-surface-variant">Maksimal 60 Menit Sesuai SOP</span>
+</div>
+<div class="grid grid-cols-3 gap-gutter-md">
+<label class="relative cursor-pointer">
+<input checked="" class="peer sr-only" name="emergency_duration" type="radio" value="15"/>
+<div class="p-pad-bezel-md rounded-xl bg-surface-container-lowest text-center shadow-[-4px_-4px_10px_rgba(255,255,255,1),4px_4px_12px_rgba(9,35,40,0.07)] peer-checked:shadow-[inset_3px_3px_7px_rgba(9,35,40,0.15),inset_-3px_-3px_7px_rgba(255,255,255,0.9)] peer-checked:bg-surface-container peer-checked:text-primary transition-all">
+<span class="font-headline-md text-headline-md block font-bold">15</span>
+<span class="font-label-tactile text-label-tactile uppercase text-on-surface-variant block mt-0.5">Menit</span>
+</div>
+</label>
+<label class="relative cursor-pointer">
+<input class="peer sr-only" name="emergency_duration" type="radio" value="30"/>
+<div class="p-pad-bezel-md rounded-xl bg-surface-container-lowest text-center shadow-[-4px_-4px_10px_rgba(255,255,255,1),4px_4px_12px_rgba(9,35,40,0.07)] peer-checked:shadow-[inset_3px_3px_7px_rgba(9,35,40,0.15),inset_-3px_-3px_7px_rgba(255,255,255,0.9)] peer-checked:bg-surface-container peer-checked:text-primary transition-all">
+<span class="font-headline-md text-headline-md block font-bold">30</span>
+<span class="font-label-tactile text-label-tactile uppercase text-on-surface-variant block mt-0.5">Menit</span>
+</div>
+</label>
+<label class="relative cursor-pointer">
+<input class="peer sr-only" name="emergency_duration" type="radio" value="60"/>
+<div class="p-pad-bezel-md rounded-xl bg-surface-container-lowest text-center shadow-[-4px_-4px_10px_rgba(255,255,255,1),4px_4px_12px_rgba(9,35,40,0.07)] peer-checked:shadow-[inset_3px_3px_7px_rgba(9,35,40,0.15),inset_-3px_-3px_7px_rgba(255,255,255,0.9)] peer-checked:bg-surface-container peer-checked:text-primary transition-all">
+<span class="font-headline-md text-headline-md block font-bold">1 Jam</span>
+<span class="font-label-tactile text-label-tactile uppercase text-on-surface-variant block mt-0.5">Maksimal</span>
+</div>
+</label>
+</div>
+</div>
+<!-- Field 4: Catatan Singkat Triase -->
+<div>
+<label class="block font-label-tactile text-label-tactile uppercase text-primary mb-gutter-xs tracking-wider">
+            4. Catatan Verifikasi Singkat (Opsional)
+          </label>
+<div class="bg-surface-container rounded-lg p-pad-bezel-sm shadow-[inset_3px_3px_7px_rgba(9,35,40,0.08),inset_-2px_-2px_5px_rgba(255,255,255,0.9)]">
+<input class="w-full bg-transparent font-body-md text-body-md text-on-surface placeholder:text-outline outline-none" placeholder="Contoh: Ditemukan lemas di tenda pengungsi oleh tim patroli Banser." type="text"/>
+</div>
+</div>
+<!-- Warning Agreement Box -->
+<div class="p-pad-bezel-md rounded-lg bg-surface-container-high/60 flex items-start gap-gutter-sm">
+<input class="mt-1 accent-primary cursor-pointer w-4 h-4 shrink-0" id="affirmation" required="" type="checkbox"/>
+<label class="font-body-sm text-body-sm text-on-surface-variant cursor-pointer select-none" for="affirmation">
+            Saya mengonfirmasi bahwa tindakan ini dilakukan semata-mata demi keselamatan jiwa subjek pantau di lapangan dan siap mempertanggungjawabkan pembukaan data ini kepada Dewan Etik Forensik SUAKA DTE FTUI.
+          </label>
+</div>
+<!-- Submit Button: Embossed Red-Teal Dual Tone -->
+<div class="pt-gutter-xs">
+<button class="w-full relative group overflow-hidden py-3.5 px-gutter-lg rounded-xl bg-gradient-to-r from-primary-container via-primary to-primary-container text-on-primary font-headline-md text-headline-md font-semibold tracking-wide shadow-[-4px_-4px_12px_rgba(255,255,255,1),0_10px_24px_rgba(18,84,79,0.35)] active:shadow-[inset_3px_3px_8px_rgba(0,0,0,0.4)] active:translate-y-0.5 transition-all flex items-center justify-center gap-gutter-md" type="submit">
+<div class="w-7 h-7 rounded-full bg-error flex items-center justify-center text-on-error shadow-[0_0_10px_#ba1a1a]">
+<span class="material-symbols-outlined text-[18px]">lock_open</span>
+</div>
+<span>Aktifkan Sesi Akses Darurat</span>
+<span class="material-symbols-outlined text-[20px] group-hover:translate-x-1 transition-transform">arrow_forward</span>
+</button>
+<div class="text-center mt-2">
+<span class="font-label-telemetry-sm text-label-telemetry-sm text-on-surface-variant">Signature Kriptografi: SHA256-HMAC • Token Jaga: MED-993-WEST</span>
+</div>
+</div>
+</form>
+</div>
+<!-- RIGHT PANEL: Sesi Darurat Aktif Saat Ini -->
+<div class="lg:col-span-5 flex flex-col gap-gutter-lg">
+<!-- Tactile Card with Soft Red Ambient Rim & Lighting -->
+<div class="relative bg-surface-container-lowest p-gutter-lg rounded-xl shadow-[-6px_-6px_16px_rgba(255,255,255,0.95),6px_6px_20px_rgba(9,35,40,0.07)] overflow-hidden ring-1 ring-error/20">
+<!-- Ambient Top Accent Gradient -->
+<div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-error via-error-container to-secondary"></div>
+<!-- Session Header & Indicator -->
+<div class="flex items-center justify-between mb-gutter-md">
+<div class="flex items-center gap-gutter-xs">
+<span class="w-3 h-3 rounded-full bg-error animate-ping"></span>
+<span class="font-label-tactile text-label-tactile uppercase text-error tracking-wider font-bold">SESI AKTIF BERJALAN</span>
+</div>
+<span class="px-2 py-0.5 rounded bg-error-container font-label-telemetry-sm text-label-telemetry-sm text-on-error-container font-semibold">SESI #EMG-8821</span>
+</div>
+<!-- Big Tactile Countdown Display (Debossed Digital Well) -->
+<div class="bg-surface-container rounded-xl p-gutter-md mb-gutter-lg shadow-[inset_3px_3px_8px_rgba(9,35,40,0.1),inset_-3px_-3px_8px_rgba(255,255,255,0.95)] text-center">
+<span class="font-label-tactile text-label-tactile uppercase text-on-surface-variant tracking-wider block mb-1">
+            Sisa Waktu Akses Telemetri Sementara
+          </span>
+<div class="flex items-center justify-center gap-gutter-xs font-label-telemetry-lg text-label-telemetry-lg text-error font-bold tracking-tight">
+<span id="countdownMinutes">24</span>
+<span>:</span>
+<span id="countdownSeconds">12</span>
+</div>
+<div class="w-full bg-surface-container-highest rounded-full h-2 mt-3 overflow-hidden shadow-[inset_1px_1px_3px_rgba(9,35,40,0.15)]">
+<div class="bg-error h-full rounded-full transition-all duration-1000" style="width: 40.3%;"></div>
+</div>
+<div class="flex justify-between items-center mt-1.5 font-label-telemetry-sm text-label-telemetry-sm text-on-surface-variant">
+<span>Dimulai: 14:18 WIB</span>
+<span>Kedaluwarsa Otomatis: 14:42 WIB</span>
+</div>
+</div>
+<!-- Identity Matrix Grid -->
+<div class="space-y-gutter-sm mb-gutter-lg">
+<div class="flex items-center justify-between p-pad-bezel-sm rounded-lg bg-surface-container/60 shadow-[inset_1px_1px_3px_rgba(9,35,40,0.04)]">
+<div class="flex items-center gap-gutter-xs">
+<span class="material-symbols-outlined text-primary text-[18px]">person</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Subjek Pantau:</span>
+</div>
+<div class="text-right">
+<span class="font-body-md text-body-md font-bold text-on-surface">Budi Raharjo</span>
+<span class="font-label-telemetry-sm text-label-telemetry-sm text-primary block">Node SK-040</span>
+</div>
+</div>
+<div class="flex items-center justify-between p-pad-bezel-sm rounded-lg bg-surface-container/60 shadow-[inset_1px_1px_3px_rgba(9,35,40,0.04)]">
+<div class="flex items-center gap-gutter-xs">
+<span class="material-symbols-outlined text-primary text-[18px]">medical_services</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Petugas Pengakses:</span>
+</div>
+<div class="text-right">
+<span class="font-body-md text-body-md font-semibold text-on-surface">dr. Aris Munandar</span>
+<span class="font-label-telemetry-sm text-label-telemetry-sm text-on-surface-variant block">Pendamping Sp.KJ (ID: MED-993)</span>
+</div>
+</div>
+<div class="flex items-center justify-between p-pad-bezel-sm rounded-lg bg-surface-container/60 shadow-[inset_1px_1px_3px_rgba(9,35,40,0.04)]">
+<div class="flex items-center gap-gutter-xs">
+<span class="material-symbols-outlined text-error text-[18px]">emergency</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Alasan Pemicu:</span>
+</div>
+<span class="font-body-sm text-body-sm font-semibold text-error text-right">Lonjakan Denyut Ekstrem (&gt;140 BPM)</span>
+</div>
+</div>
+<!-- Live Vitals Telemetry Mini-Deck (Simulated Real-time Data Stream) -->
+<div class="mb-gutter-lg">
+<div class="flex items-center justify-between mb-gutter-xs">
+<span class="font-label-tactile text-label-tactile uppercase text-primary tracking-wider">Telemetri Vital Aktif (Real-Time)</span>
+<div class="flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary animate-pulse"></span>
+<span class="font-label-telemetry-sm text-label-telemetry-sm text-secondary">BLE 5.2 STREAM</span>
+</div>
+</div>
+<div class="grid grid-cols-2 gap-gutter-sm">
+<div class="p-pad-bezel-sm rounded-xl bg-surface-container text-left shadow-[inset_2px_2px_5px_rgba(9,35,40,0.07),inset_-2px_-2px_5px_rgba(255,255,255,0.9)]">
+<span class="font-label-telemetry-sm text-label-telemetry-sm text-on-surface-variant uppercase block">Denyut Nadi</span>
+<div class="flex items-baseline gap-1 mt-0.5">
+<span class="font-label-telemetry-lg text-label-telemetry-lg font-bold text-error">144</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">BPM</span>
+</div>
+<span class="font-label-telemetry-sm text-label-telemetry-sm text-error block mt-0.5 font-medium">▲ Takikardia Kritis</span>
+</div>
+<div class="p-pad-bezel-sm rounded-xl bg-surface-container text-left shadow-[inset_2px_2px_5px_rgba(9,35,40,0.07),inset_-2px_-2px_5px_rgba(255,255,255,0.9)]">
+<span class="font-label-telemetry-sm text-label-telemetry-sm text-on-surface-variant uppercase block">SpO2 Saturasi</span>
+<div class="flex items-baseline gap-1 mt-0.5">
+<span class="font-label-telemetry-lg text-label-telemetry-lg font-bold text-secondary">96</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">%</span>
+</div>
+<span class="font-label-telemetry-sm text-label-telemetry-sm text-secondary block mt-0.5 font-medium">● Cukup Stabil</span>
+</div>
+</div>
+<!-- Micro Pulse Waveform SVG -->
+<div class="mt-gutter-sm p-2 rounded-lg bg-surface-container shadow-[inset_2px_2px_5px_rgba(9,35,40,0.06)] overflow-hidden">
+<svg class="w-full h-10 text-error" fill="none" viewbox="0 0 300 40" xmlns="http://www.w3.org/2000/svg">
+<path d="M0 20 L50 20 L60 8 L70 32 L80 12 L90 24 L100 20 L160 20 L170 5 L180 35 L190 10 L200 25 L210 20 L300 20" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</div>
+</div>
+<!-- Strict Boundary Lock Note (Pembatasan Data) -->
+<div class="bg-surface-container-high/60 p-pad-bezel-sm rounded-lg mb-gutter-lg flex items-start gap-gutter-sm">
+<span class="material-symbols-outlined text-primary text-[20px] shrink-0 mt-0.5">lock</span>
+<div class="text-left">
+<span class="font-label-tactile text-label-tactile uppercase text-primary block">Pembatasan Akses Enkripsi:</span>
+<p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
+              Telemetri vital saat ini ditampilkan untuk asistensi triase langsung. Unduhan riwayat masa lalu, rekaman data komprehensif, serta konfigurasi sistem tetap <span class="font-semibold text-on-surface">dikunci aman</span>.
+            </p>
+</div>
+</div>
+<!-- Revoke Action Button -->
+<button class="w-full py-3 px-gutter-md rounded-xl bg-surface-container-lowest text-error font-body-md text-body-md font-bold shadow-[-4px_-4px_10px_rgba(255,255,255,1),4px_4px_12px_rgba(9,35,40,0.12)] hover:bg-error-container/40 active:shadow-[inset_2px_2px_5px_rgba(186,26,26,0.25)] transition-all flex items-center justify-center gap-gutter-xs" onclick="revokeSession()" type="button">
+<span class="material-symbols-outlined text-[20px]">cancel</span>
+<span>Akhiri Sesi Darurat Sekarang (Revoke)</span>
+</button>
+</div>
+<!-- Quick Info / Field Protocol Notes Card -->
+<div class="bg-surface-container-lowest p-gutter-md rounded-xl shadow-[-4px_-4px_10px_rgba(255,255,255,0.9),4px_4px_12px_rgba(9,35,40,0.05)]">
+<div class="flex items-center gap-gutter-xs mb-gutter-xs">
+<span class="material-symbols-outlined text-secondary text-[18px]">gavel</span>
+<span class="font-label-tactile text-label-tactile uppercase text-primary tracking-wider">Integritas Audit Forensik</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
+          Setiap detik pembukaan kanal direkam pada ledger tamper-proof lokal dan disinkronkan ke server induk DTE FTUI segera setelah jaringan seluler atau satelit terhubung.
+        </p>
+</div>
+</div>
+</div>
+<!-- Recent Break-Glass Logs Table Section (Taktil Extruded Table) -->
+<div class="mt-gutter-xl bg-surface-container-lowest p-gutter-lg rounded-xl shadow-[-6px_-6px_16px_rgba(255,255,255,0.95),6px_6px_20px_rgba(9,35,40,0.07)]">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm pb-gutter-md border-b border-surface-container-high mb-gutter-md">
+<div>
+<h3 class="font-headline-md text-headline-md text-on-surface font-semibold">Riwayat Otorisasi Akses Darurat Posko (24 Jam Terakhir)</h3>
+<span class="font-label-telemetry-sm text-label-telemetry-sm text-on-surface-variant">Log kriptografis lokal tersertifikasi</span>
+</div>
+<div class="flex items-center gap-gutter-xs">
+<button class="px-pad-bezel-sm py-1.5 rounded-lg bg-surface-container-lowest text-on-surface-variant hover:text-on-surface shadow-[-3px_-3px_8px_rgba(255,255,255,1),3px_3px_8px_rgba(9,35,40,0.08)] active:shadow-[inset_2px_2px_4px_rgba(9,35,40,0.12)] font-body-sm text-body-sm font-medium flex items-center gap-1 transition-all">
+<span class="material-symbols-outlined text-[16px]">file_download</span>
+<span>Unduh Log Forensik</span>
+</button>
+</div>
+</div>
+<!-- Table Container -->
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="font-label-tactile text-label-tactile uppercase text-on-surface-variant">
+<th class="py-2.5 px-pad-bezel-sm">ID Sesi</th>
+<th class="py-2.5 px-pad-bezel-sm">Waktu Kejadian</th>
+<th class="py-2.5 px-pad-bezel-sm">Subjek Pantau</th>
+<th class="py-2.5 px-pad-bezel-sm">Petugas Eksekusi</th>
+<th class="py-2.5 px-pad-bezel-sm">Alasan Triase</th>
+<th class="py-2.5 px-pad-bezel-sm">Durasi Terpakai</th>
+<th class="py-2.5 px-pad-bezel-sm text-right">Status Akhir</th>
+</tr>
+</thead>
+<tbody class="font-body-sm text-body-sm divide-y divide-surface-container-high">
+<tr class="hover:bg-surface-container-low transition-colors">
+<td class="py-3 px-pad-bezel-sm font-label-telemetry-sm text-label-telemetry-sm text-primary font-semibold">#EMG-8821</td>
+<td class="py-3 px-pad-bezel-sm font-label-telemetry-sm text-label-telemetry-sm text-on-surface">14:18 WIB</td>
+<td class="py-3 px-pad-bezel-sm font-semibold text-on-surface">Budi Raharjo (SK-040)</td>
+<td class="py-3 px-pad-bezel-sm text-on-surface-variant">dr. Aris Munandar</td>
+<td class="py-3 px-pad-bezel-sm text-error font-medium">Lonjakan Denyut Ekstrem</td>
+<td class="py-3 px-pad-bezel-sm font-label-telemetry-sm text-label-telemetry-sm text-error">24m 12s (Berjalan)</td>
+<td class="py-3 px-pad-bezel-sm text-right">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-error-container text-on-error-container font-label-telemetry-sm text-label-telemetry-sm font-bold">
+<span class="w-1.5 h-1.5 rounded-full bg-error animate-pulse"></span>
+                ACTIVE
+              </span>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-low transition-colors">
+<td class="py-3 px-pad-bezel-sm font-label-telemetry-sm text-label-telemetry-sm text-on-surface-variant">#EMG-8819</td>
+<td class="py-3 px-pad-bezel-sm font-label-telemetry-sm text-label-telemetry-sm text-on-surface">09:40 WIB</td>
+<td class="py-3 px-pad-bezel-sm font-semibold text-on-surface">Kusuma Wardani (SK-012)</td>
+<td class="py-3 px-pad-bezel-sm text-on-surface-variant">Ns. Dian Lestari</td>
+<td class="py-3 px-pad-bezel-sm text-on-surface-variant">Evakuasi Lapangan Cepat</td>
+<td class="py-3 px-pad-bezel-sm font-label-telemetry-sm text-label-telemetry-sm text-on-surface">15m 00s (Selesai Penuh)</td>
+<td class="py-3 px-pad-bezel-sm text-right">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label-telemetry-sm text-label-telemetry-sm">
+                EXPIRED
+              </span>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-low transition-colors">
+<td class="py-3 px-pad-bezel-sm font-label-telemetry-sm text-label-telemetry-sm text-on-surface-variant">#EMG-8814</td>
+<td class="py-3 px-pad-bezel-sm font-label-telemetry-sm text-label-telemetry-sm text-on-surface">04:15 WIB</td>
+<td class="py-3 px-pad-bezel-sm font-semibold text-on-surface">Hendro P. (SK-034)</td>
+<td class="py-3 px-pad-bezel-sm text-on-surface-variant">dr. Aris Munandar</td>
+<td class="py-3 px-pad-bezel-sm text-on-surface-variant">Subjek Tidak Sadarkan Diri</td>
+<td class="py-3 px-pad-bezel-sm font-label-telemetry-sm text-label-telemetry-sm text-secondary">08m 42s (Diakhiri Petugas)</td>
+<td class="py-3 px-pad-bezel-sm text-right">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label-telemetry-sm text-label-telemetry-sm font-medium">
+                REVOKED
+              </span>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- Toast / Notification container -->
+<div class="fixed bottom-12 right-12 z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none" id="toastAlert">
+<div class="bg-surface-container-lowest p-gutter-md rounded-xl shadow-[-6px_-6px_14px_rgba(255,255,255,1),6px_6px_20px_rgba(9,35,40,0.18)] flex items-center gap-gutter-md border-l-4 border-error">
+<span class="material-symbols-outlined text-error text-[28px]">lock_reset</span>
+<div>
+<h4 class="font-headline-md text-headline-md text-on-surface font-bold" id="toastTitle">Protokol Diperbarui</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant" id="toastMessage">Sesi darurat berhasil disesuaikan dengan integritas log audit.</p>
+</div>
+</div>
+</div>
+</div>
+<script>
+  // Simple interactive countdown timer for Break-Glass demo
+  (function() {
+    let minutes = 24;
+    let seconds = 12;
+    const minEl = document.getElementById('countdownMinutes');
+    const secEl = document.getElementById('countdownSeconds');
+
+    const timer = setInterval(() => {
+      if (seconds > 0) {
+        seconds--;
+      } else {
+        if (minutes > 0) {
+          minutes--;
+          seconds = 59;
+        } else {
+          clearInterval(timer);
+        }
+      }
+      if (minEl && secEl) {
+        minEl.textContent = minutes < 10 ? '0' + minutes : minutes;
+        secEl.textContent = seconds < 10 ? '0' + seconds : seconds;
+      }
+    }, 1000);
+  })();
+
+  function showToast(title, message) {
+    const toast = document.getElementById('toastAlert');
+    const titleEl = document.getElementById('toastTitle');
+    const msgEl = document.getElementById('toastMessage');
+    if (!toast) return;
+
+    titleEl.textContent = title;
+    msgEl.textContent = message;
+
+    toast.classList.remove('translate-y-24', 'opacity-0');
+    toast.classList.add('translate-y-0', 'opacity-100');
+
+    setTimeout(() => {
+      toast.classList.add('translate-y-24', 'opacity-0');
+      toast.classList.remove('translate-y-0', 'opacity-100');
+    }, 4000);
+  }
+
+  function triggerBreakGlass() {
+    const sel = document.getElementById('subjectSelect');
+    const selectedName = sel.options[sel.selectedIndex].text.split('(')[0].trim();
+    showToast('Akses Darurat Dibuka', 'Sesi darurat untuk ' + selectedName + ' telah aktif. Terkunci maksimal sesuai durasi terpilih.');
+  }
+
+  function revokeSession() {
+    if (confirm('Konfirmasi: Anda yakin ingin mengakhiri sesi darurat Budi Raharjo (SK-040) sekarang? Akses telemetri akan langsung ditutup kembali.')) {
+      showToast('Sesi Berhasil Dicabut', 'Akses darurat untuk Node SK-040 telah dicabut. Log forensik telah ditutup dan ditandatangani.');
+      const minEl = document.getElementById('countdownMinutes');
+      const secEl = document.getElementById('countdownSeconds');
+      if (minEl && secEl) {
+        minEl.textContent = '00';
+        secEl.textContent = '00';
+      }
+    }
+  }
+</script></main><footer class="w-full bg-surface-container-lowest/90 backdrop-blur-md shadow-[0_-4px_12px_rgba(9,35,40,0.03)] py-gutter-sm px-gutter-lg flex flex-col md:flex-row items-center justify-between gap-gutter-xs"><div class="flex items-center gap-gutter-xs text-on-surface-variant"><span class="material-symbols-outlined text-secondary text-[16px]">verified_user</span><p class="font-body-sm text-body-sm">Sistem monitoring fisiologis non-medis pendampingan pasca-bencana DTE FTUI 2026 • Standar Etika &amp; UU PDP</p></div><div class="flex items-center gap-gutter-md"><span class="font-label-telemetry-sm text-label-telemetry-sm text-on-surface-variant">LATENCY: 18ms</span><span class="font-label-telemetry-sm text-label-telemetry-sm text-primary font-medium">CALIBRATED</span></div></footer></div></body></html>

@@ -1,0 +1,19 @@
+@import "tailwindcss";
+
+:root {
+  --background: #ffffff;
+  --foreground: #1d2939;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-kumbh);
+  --font-mono: var(--font-kumbh);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-kumbh), Arial, sans-serif;
+}

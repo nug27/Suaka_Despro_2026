@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import type { PageDefinition } from "@/src/domain/pageCatalog";
 import { pageCatalog } from "@/src/domain/pageCatalog";
+import { LiveDashboard } from "@/src/presentation/LiveDashboard";
 
 const panel = "rounded-xl border border-white bg-white shadow-[5px_7px_15px_rgba(22,71,74,0.08),-3px_-3px_8px_rgba(255,255,255,0.67)]";
 const button = "rounded-lg px-3.5 py-2.5 text-xs font-bold shadow-[3px_4px_9px_#16474a16] transition active:translate-y-px";
@@ -28,7 +29,7 @@ function Shell({ page, children }: { page: PageDefinition; children: React.React
       <div className="mt-auto rounded-lg bg-[#d9f1f6] p-2.5 text-[var(--ink)]"><span className="block text-[11px] text-[var(--muted)]">PENYINTAS AKTIF</span><strong className="my-1 block text-xs">Siti A. <small className="font-mono text-[9px]">(K-039)</small></strong><small className="block text-[10px] text-[var(--red)]">Anomali · data terbaru</small></div>
     </aside>
     <main className="min-w-0 flex-1 px-4 sm:px-6 lg:px-[34px]">
-      <header className="flex min-h-16 items-center gap-3 border-b border-[var(--line)] lg:min-h-[76px]"><button className="text-xl lg:hidden" aria-label="Buka menu">☰</button><div><span className="font-mono text-[10px] font-bold uppercase tracking-[.12em] text-[var(--muted)]">{page.code} / {page.shortTitle.toUpperCase()}</span><h1 className="mt-1 text-[17px]">Pusat Rehabilitasi Merapi</h1></div><div className="ml-auto flex items-center gap-4"><span className="hidden rounded-full bg-[#d9f1f6] px-3 py-2 font-mono text-[10px] text-[var(--mint)] sm:inline">● Online · MQTT TLS 8883</span><span className="text-xl">♢</span><div className="grid size-9 place-items-center rounded-full bg-[var(--teal)] text-[11px] font-bold text-white">AM</div></div></header>
+      <header className="flex min-h-16 items-center gap-3 border-b border-[var(--line)] lg:min-h-[76px]"><button className="text-xl lg:hidden" aria-label="Buka menu">☰</button><div><span className="font-mono text-[10px] font-bold uppercase tracking-[.12em] text-[var(--muted)]">{page.code} / {page.shortTitle.toUpperCase()}</span><h1 className="mt-1 text-[17px]">Pusat Rehabilitasi Merapi</h1></div><div className="ml-auto flex items-center gap-4"><span className="hidden rounded-full bg-[#d9f1f6] px-3 py-2 font-mono text-[10px] text-[var(--mint)] sm:inline">● MQTT WebSocket</span><span className="text-xl">♢</span><div className="grid size-9 place-items-center rounded-full bg-[var(--teal)] text-[11px] font-bold text-white">AM</div></div></header>
       <div className="animate-fade-up py-6">{children}</div>
       <footer className="flex flex-col gap-2 border-t border-[var(--line)] py-4 text-[10px] text-[var(--muted)] sm:flex-row sm:justify-between"><span>ⓘ Indikasi fisiologis, bukan diagnosis. Perlu tinjauan langsung Nakes.</span><span>Firmware v2.4.1 · ESP32-S3 Node · AES-GCM-256</span></footer>
     </main>
@@ -61,7 +62,8 @@ function Metric({ label, value, detail, tone = "teal" }: { label: string; value:
 }
 
 function DashboardContent() {
-  return <>
+  return <LiveDashboard />;
+  /* return <>
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
       <Metric label="Total Penyintas" value="12" detail="Terdaftar di posko aktif" tone="teal" />
       <Metric label="Anomali" value="2" detail="Indikasi beban kognitif tinggi" tone="red" />
@@ -72,7 +74,7 @@ function DashboardContent() {
     </div>
     <div className={`${panel} my-4 flex flex-wrap gap-3 p-4`}><input className="min-w-[220px] flex-1 rounded-lg bg-[#dff5fa] px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-[var(--teal)]" placeholder="Cari nama kode atau lokasi kamp..." /><select className="rounded-lg bg-[#dff5fa] px-3 py-2.5 text-sm outline-none"><option>Semua status</option><option>Anomali</option><option>Normal</option><option>Kalibrasi</option><option>Offline</option></select><span className="self-center font-mono text-[10px] text-[var(--muted)]">Live sync · 2.1 detik</span></div>
     <DataPage title="Daftar Penyintas" cards={[]} rows={["Siti A. · Kamp Merapi Barat · ANOMALI · Baterai 76% · 10:42:18", "Budi R. · Kamp Merapi Selatan · OFFLINE · Baterai 31% · 10:30:00", "Citra M. · Kamp Merapi Barat · NORMAL · Baterai 92% · 10:42:15", "Dewi K. · Kamp Merapi Utara · KALIBRASI · Baterai 84% · 10:41:57", "Ahmad F. · Kamp Merapi Timur · KONTAK SENSOR BERMASALAH · Baterai 65% · 10:40:02"]} rowHref="/p3" />
-  </>;
+  </>; */
 }
 
 function SurvivorDetailContent() {

@@ -1,123 +1,152 @@
-import { Edit, Eye, Search, Funnel, Trash } from "lucide-react";
-import { Button } from "@/src/components/ui/button";
-import { InputField } from "@/src/components/ui/input-field";
-import { Pagination } from "@/src/components/ui/pagination";
-import { StatusBadge } from "@/src/components/ui/status-badge";
-import {
-  Table,
-  TableActionCell,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/src/components/ui/table";
+"use client";
 
-const survivorRows = [
-  {
-    no: 1,
-    name: "Rina Sari",
-    posko: "Posko Utara",
-    deviceStatus: "Aktif",
-    physiologicStatus: "Normal",
-    updatedAt: "2026-10-02 08:15",
-  },
-  {
-    no: 2,
-    name: "Budi Hartono",
-    posko: "Posko Selatan",
-    deviceStatus: "Tidak Aktif",
-    physiologicStatus: "Stress",
-    updatedAt: "2026-10-02 07:40",
-  },
-  {
-    no: 3,
-    name: "Nina Pratiwi",
-    posko: "Posko Tengah",
-    deviceStatus: "Aktif",
-    physiologicStatus: "Normal",
-    updatedAt: "2026-10-02 06:10",
-  },
-];
+import Link from "next/link";
+import { useCallback, useMemo, useState } from "react";
+import { ConfirmationModal } from "@/src/components/ui/confirmation-modal";
+import { Pagination } from "@/src/components/ui/pagination";
+import { Button } from "@/src/components/ui/button";
+import {
+  dashboardMockSurvivors,
+  getDeviceStatus,
+  getPhysiologicalStatus,
+  isWithinDataRange,
+} from "@/src/data/dashboard-mock-data";
+import {
+  DashboardFilters,
+  type DashboardFilterValues,
+} from "@/src/components/features/dashboard/dashboard-filters";
+import {
+  SurvivorTable,
+  type SurvivorTableRow,
+} from "@/src/components/features/penyintas/survivor-table";
+
+const ITEMS_PER_PAGE = 8;
+const initialFilters: DashboardFilterValues = {
+  query: "",
+  posko: "all",
+  deviceStatus: "all",
+  physiologicalStatus: "all",
+  dataRange: "all",
+};
 
 export default function PenyintasPage() {
+  const [filters, setFilters] = useState(initialFilters);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [deleteTarget, setDeleteTarget] = useState<SurvivorTableRow | null>(
+    null,
+  );
+
+  const rows = useMemo(
+    () =>
+      dashboardMockSurvivors.map((survivor) => ({
+        id: survivor.id,
+        name: survivor.name,
+        posko: survivor.posko,
+        deviceStatus: getDeviceStatus(survivor.deviceSystemStatus),
+        physiologicalStatus: getPhysiologicalStatus(survivor),
+        lastSyncAt: survivor.lastSyncAt,
+      })),
+    [],
+  );
+  const poskoOptions = useMemo(
+    () => [
+      { value: "all", label: "Semua Posko" },
+      ...Array.from(new Set(rows.map((row) => row.posko))).map((posko) => ({
+        value: posko,
+        label: posko,
+      })),
+    ],
+    [rows],
+  );
+  const filteredRows = useMemo(() => {
+    const query = filters.query.trim().toLocaleLowerCase("id-ID");
+    return rows.filter((row) => {
+      const matchesQuery =
+        !query ||
+        row.name.toLocaleLowerCase("id-ID").includes(query) ||
+        row.posko.toLocaleLowerCase("id-ID").includes(query);
+      return (
+        matchesQuery &&
+        (filters.posko === "all" || row.posko === filters.posko) &&
+        (filters.deviceStatus === "all" ||
+          row.deviceStatus === filters.deviceStatus) &&
+        (filters.physiologicalStatus === "all" ||
+          row.physiologicalStatus === filters.physiologicalStatus) &&
+        isWithinDataRange(
+          row.lastSyncAt,
+          filters.dataRange as "all" | "1h" | "24h",
+        )
+      );
+    });
+  }, [filters, rows]);
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredRows.length / ITEMS_PER_PAGE),
+  );
+  const safePage = Math.min(currentPage, totalPages);
+  const startItem =
+    filteredRows.length === 0 ? 0 : (safePage - 1) * ITEMS_PER_PAGE + 1;
+  const endItem = Math.min(safePage * ITEMS_PER_PAGE, filteredRows.length);
+  const visibleRows = filteredRows.slice(startItem - 1, endItem);
+  const handleFiltersChange = useCallback((next: DashboardFilterValues) => {
+    setFilters(next);
+    setCurrentPage(1);
+  }, []);
+  const resetFilters = useCallback(() => {
+    setFilters(initialFilters);
+    setCurrentPage(1);
+  }, []);
+
   return (
-    <div className="min-h-screen bg-[#F5F7FA]">
-      <div className="space-y-6">
-        <h1 className="text-4xl font-bold text-[#1D2939]">
-          Manajemen Penyintas SUAKA
+    <div className="space-y-6">
+      <header className="flex flex-col gap-4 py-1 sm:flex-row sm:items-start sm:justify-between sm:py-2">
+        <h1 className="font-display text-4xl font-bold tracking-[-0.02em] text-suaka-text-main">
+          Manajemen Penyintas
         </h1>
-
-        <section className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          <div className="max-w-md flex-1">
-            <div className="relative">
-              <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7A7A7A]" />
-              <InputField
-                aria-label="Cari penyintas"
-                placeholder="Cari penyintas..."
-                className="pl-11"
-              />
-            </div>
-          </div>
-          <div className="flex flex-col gap-2 md:flex-row md:items-center md:gap-4">
-            <Button variant="outline" className="flex items-center gap-2 px-4">
-              <Funnel className="h-4 w-4" />
-              Filter
-            </Button>
-            <Button variant="secondary">Tambah +</Button>
-          </div>
-        </section>
-
-        <section className="overflow-hidden rounded-xl border border-[#D0D5DD] bg-white">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>No.</TableHead>
-                <TableHead>Nama Penyintas</TableHead>
-                <TableHead>Posko</TableHead>
-                <TableHead>Status Perangkat</TableHead>
-                <TableHead>Status Fisiologis</TableHead>
-                <TableHead>Last Updated</TableHead>
-                <TableHead className="text-center">Aksi</TableHead>
-              </TableRow>
-            </TableHeader>
-
-            <TableBody>
-              {survivorRows.map((row) => (
-                <TableRow key={row.no}>
-                  <TableCell>{row.no}</TableCell>
-                  <TableCell>{row.name}</TableCell>
-                  <TableCell>{row.posko}</TableCell>
-                  <TableCell>
-                    <StatusBadge status={row.deviceStatus} />
-                  </TableCell>
-                  <TableCell>
-                    <StatusBadge status={row.physiologicStatus} />
-                  </TableCell>
-                  <TableCell>{row.updatedAt}</TableCell>
-                  <TableActionCell>
-                    <button
-                      type="button"
-                      aria-label={`Edit ${row.name}`}
-                      className="text-[#1D2939] transition-colors hover:text-[#4CAF4F]"
-                    >
-                      <Edit className="h-5 w-5" />
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={`Hapus ${row.name}`}
-                      className="text-[#1D2939] transition-colors hover:text-[#E53835]"
-                    >
-                      <Trash className="h-5 w-5" />
-                    </button>
-                  </TableActionCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-          <Pagination currentPage={1} totalPages={10} />
-        </section>
-      </div>
+        <Link href="/penyintas/form">
+          <Button className="w-full sm:w-auto">Tambah Penyintas</Button>
+        </Link>
+      </header>
+      <DashboardFilters
+        values={filters}
+        poskoOptions={poskoOptions}
+        onChange={handleFiltersChange}
+        onReset={resetFilters}
+      />
+      <SurvivorTable
+        rows={visibleRows}
+        totalRows={filteredRows.length}
+        startItem={startItem}
+        endItem={endItem}
+        managementActions
+        onDelete={setDeleteTarget}
+        footer={
+          totalPages > 1 ? (
+            <Pagination
+              currentPage={safePage}
+              totalPages={totalPages}
+              onPageChange={setCurrentPage}
+              onPrev={() => setCurrentPage((page) => Math.max(1, page - 1))}
+              onNext={() =>
+                setCurrentPage((page) => Math.min(totalPages, page + 1))
+              }
+            />
+          ) : null
+        }
+      />
+      <ConfirmationModal
+        open={deleteTarget !== null}
+        title="Hapus Penyintas?"
+        description={
+          deleteTarget
+            ? `Anda yakin ingin menghapus data ${deleteTarget.name}? Tindakan ini tidak dapat dibatalkan.`
+            : ""
+        }
+        confirmLabel="Hapus"
+        variant="danger"
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }

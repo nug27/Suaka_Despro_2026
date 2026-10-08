@@ -8,6 +8,8 @@ type BadgeStatus =
   | "Normal"
   | "Stress"
   | "Tidak Aktif"
+  | "No Data"
+  | "Belum tersedia"
   | "active"
   | "normal"
   | "stress"
@@ -16,6 +18,7 @@ type BadgeStatus =
 export interface StatusBadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
   status: BadgeStatus | string;
   showDot?: boolean;
+  variant?: "badge" | "inline";
 }
 
 const statusStyles: Record<string, { badge: string; dot: string }> = {
@@ -25,11 +28,14 @@ const statusStyles: Record<string, { badge: string; dot: string }> = {
   stress: { badge: "bg-[#FF7C79] text-[#1D2939]", dot: "bg-[#E53835]" },
   "tidak aktif": { badge: "bg-[#F5F7FA] text-[#1D2939]", dot: "bg-[#98A2B3]" },
   inactive: { badge: "bg-[#F5F7FA] text-[#1D2939]", dot: "bg-[#98A2B3]" },
+  "no data": { badge: "bg-[#F5F7FA] text-[#1D2939]", dot: "bg-[#98A2B3]" },
+  "belum tersedia": { badge: "bg-[#F5F7FA] text-[#1D2939]", dot: "bg-[#98A2B3]" },
 };
 
 export function StatusBadge({
   status,
-  showDot = false,
+  showDot = true,
+  variant = "badge",
   className,
   ...props
 }: StatusBadgeProps) {
@@ -42,9 +48,11 @@ export function StatusBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center justify-center gap-2 rounded-full px-3 py-1 text-xs font-semibold leading-none w-fit",
-        "font-[family-name:var(--font-kumbh)]",
-        matchedStyle.badge,
+        "inline-flex w-fit items-center gap-2 text-xs font-medium leading-none",
+        variant === "badge"
+          ? "justify-center rounded-full px-3 py-1"
+          : "justify-start px-0 py-0 text-[#1D2939]",
+        variant === "badge" ? matchedStyle.badge : "bg-transparent",
         className,
       )}
       {...props}

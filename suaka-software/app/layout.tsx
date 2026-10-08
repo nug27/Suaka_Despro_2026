@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
-import { Inter, Kumbh_Sans } from "next/font/google";
 import "./globals.css";
+import localFont from "next/font/local";
 
-const kumbhSans = Kumbh_Sans({
-  variable: "--font-kumbh",
-  subsets: ["latin"],
+const generalSans = localFont({
+  src: "../src/app/font/GeneralSans-Variable.woff2",
+  variable: "--font-general-sans",
 });
 
-const inter = Inter({
-  variable: "--font-inter",
-  subsets: ["latin"],
+const cabinetGrotesk = localFont({
+  src: "../src/app/font/CabinetGrotesk-Variable.woff2",
+  variable: "--font-cabinet-grotesk",
 });
 
 export const metadata: Metadata = {
@@ -21,9 +21,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="id"
-      className={`${kumbhSans.variable} ${inter.variable} h-full antialiased`}
+      className={`${generalSans.variable} ${cabinetGrotesk.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-white text-[#1D2939]">
+      <body className="font-sans min-h-full flex flex-col bg-suaka-background text-[#1D2939]">
         {children}
       </body>
     </html>

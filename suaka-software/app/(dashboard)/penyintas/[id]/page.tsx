@@ -1,26 +1,30 @@
 "use client";
 
-import { useState } from "react";
-import {
-  BatteryCharging,
-  ShieldCheck,
-  ChevronLeft,
-  ChevronRight,
-} from "lucide-react";
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { useMemo, useState } from "react";
+import { ArrowLeft, BatteryCharging, ShieldCheck } from "lucide-react";
 
-import { StatusBadge } from "@/src/components/ui/status-badge";
 import { Button } from "@/src/components/ui/button";
-import { SensorChartCard } from "@/src/components/features/penyintas/SensorChartCard";
+import { ConfirmationModal } from "@/src/components/ui/confirmation-modal";
+import { StatusBadge } from "@/src/components/ui/status-badge";
+import { TelemetryFilters } from "@/src/components/features/penyintas/telemetry-filters";
+import { TelemetryTable } from "@/src/components/features/penyintas/table-telemetry";
+import { GrafikHrEda } from "@/src/components/features/penyintas/grafik-hr-eda";
+import { PhysiologicalCharts } from "@/src/components/features/penyintas/physiological-charts";
+import {
+  DASHBOARD_MOCK_REFERENCE_TIME,
+  dashboardMockSurvivors,
+  getDeviceStatus,
+} from "@/src/data/dashboard-mock-data";
 
 const profileFields = [
-  { label: "Nama Lengkap", value: "Rina Sari" },
   { label: "Jenis Kelamin", value: "Perempuan" },
   { label: "Tanggal Lahir", value: "19 Mei 1990" },
   {
     label: "Alamat Tinggal Saat Ini",
     value: "Jl. Merpati No. 12, Kota Bandung",
   },
-  { label: "Posko", value: "Posko Utara" },
   { label: "Nakes Terkait", value: "Dr. Ayu Saputra" },
 ];
 
@@ -30,291 +34,458 @@ const emergencyContactFields = [
   { label: "Hubungan", value: "Saudara" },
 ];
 
-const deviceMetrics = [
-  { label: "Status Perangkat", value: "Aktif", tone: "Aktif" },
-  { label: "Status Prediksi", value: "Stress", tone: "Stress" },
+interface TelemetryLog {
+  id: string;
+  deviceId: string;
+  recordedAt: string;
+  avgHrBpm: number;
+  avgEdaUs: number;
+  avgTempC: number;
+  stressPrediction: 0 | 1;
+}
+
+interface HapticEvent {
+  id: string;
+  triggeredAt: string;
+  telemetryLogId: string;
+}
+
+const telemetryLogs: TelemetryLog[] = [
   {
-    label: "Haptic Events (24 jam terakhir)",
-    value: "5 kali",
-    tone: "neutral",
+    id: "log-1933",
+    deviceId: "device-1",
+    recordedAt: "2026-10-07T19:33:00+07:00",
+    avgHrBpm: 84,
+    avgEdaUs: 2.8,
+    avgTempC: 36.6,
+    stressPrediction: 0,
   },
-  { label: "Last Sync", value: "2 menit lalu", tone: "neutral" },
+  {
+    id: "log-1932",
+    deviceId: "device-1",
+    recordedAt: "2026-10-07T19:32:00+07:00",
+    avgHrBpm: 115,
+    avgEdaUs: 7.1,
+    avgTempC: 36.8,
+    stressPrediction: 1,
+  },
+  {
+    id: "log-1931",
+    deviceId: "device-1",
+    recordedAt: "2026-10-07T19:31:00+07:00",
+    avgHrBpm: 118,
+    avgEdaUs: 7.4,
+    avgTempC: 36.8,
+    stressPrediction: 1,
+  },
+  {
+    id: "log-1930",
+    deviceId: "device-1",
+    recordedAt: "2026-10-07T19:30:00+07:00",
+    avgHrBpm: 82,
+    avgEdaUs: 2.4,
+    avgTempC: 36.5,
+    stressPrediction: 0,
+  },
+  {
+    id: "log-1820",
+    deviceId: "device-1",
+    recordedAt: "2026-10-07T18:20:00+07:00",
+    avgHrBpm: 79,
+    avgEdaUs: 2.2,
+    avgTempC: 36.4,
+    stressPrediction: 0,
+  },
+  {
+    id: "log-1510",
+    deviceId: "device-1",
+    recordedAt: "2026-10-07T15:10:00+07:00",
+    avgHrBpm: 110,
+    avgEdaUs: 6.8,
+    avgTempC: 36.9,
+    stressPrediction: 1,
+  },
 ];
 
-const hapticHistoryRows = [
-  { timestamp: "12/10/2026 14:30", hrAvg: 82, edaAvg: 54, tempAvg: 36.5 },
-  { timestamp: "12/10/2026 11:15", hrAvg: 78, edaAvg: 48, tempAvg: 36.2 },
-  { timestamp: "12/10/2026 09:00", hrAvg: 85, edaAvg: 60, tempAvg: 36.8 },
-  { timestamp: "11/10/2026 20:45", hrAvg: 80, edaAvg: 51, tempAvg: 36.4 },
-  { timestamp: "11/10/2026 16:20", hrAvg: 88, edaAvg: 65, tempAvg: 37.0 },
+const hapticEvents: HapticEvent[] = [
+  {
+    id: "haptic-1931",
+    triggeredAt: "2026-10-07T19:31:08+07:00",
+    telemetryLogId: "log-1931",
+  },
+  {
+    id: "haptic-1510",
+    triggeredAt: "2026-10-07T15:10:12+07:00",
+    telemetryLogId: "log-1510",
+  },
 ];
+
+const telemetry = {
+  hr: [
+    { timestamp: "15:10", value: 52 },
+    { timestamp: "18:20", value: 60 },
+    { timestamp: "19:30", value: 82 },
+    { timestamp: "19:31", value: 118 },
+    { timestamp: "19:32", value: 115 },
+    { timestamp: "19:33", value: 84 },
+  ],
+  eda: [
+    { timestamp: "15:10", value: 3.1 },
+    { timestamp: "18:20", value: 2.2 },
+    { timestamp: "19:30", value: 2.4 },
+    { timestamp: "19:31", value: 7.4 },
+    { timestamp: "19:32", value: 7.1 },
+    { timestamp: "19:33", value: 2.8 },
+  ],
+  temperature: [
+    { timestamp: "15:10", value: 36.9 },
+    { timestamp: "18:20", value: 36.4 },
+    { timestamp: "19:30", value: 36.5 },
+    { timestamp: "19:31", value: 36.8 },
+    { timestamp: "19:32", value: 36.8 },
+    { timestamp: "19:33", value: 36.6 },
+  ],
+};
+
+function formatLastConnected(lastSyncAt: string | null) {
+  if (!lastSyncAt) return { time: "Belum tersedia", relative: "" };
+  const date = new Date(lastSyncAt);
+  const age = Math.max(
+    0,
+    Math.round((DASHBOARD_MOCK_REFERENCE_TIME - date.getTime()) / 60000),
+  );
+  const relative =
+    age < 60 ? `${age} menit lalu` : `${Math.floor(age / 60)} jam lalu`;
+  return {
+    time: date.toLocaleTimeString("id-ID", {
+      hour: "2-digit",
+      minute: "2-digit",
+    }),
+    relative,
+  };
+}
 
 export default function PenyintasDetailPage() {
-  // State untuk filter waktu & pilihan metrik grafik di bawah
-  const [mainHrRange, setMainHrRange] = useState<"1 Jam" | "6 Jam" | "24 Jam">(
+  const params = useParams<{ id: string }>();
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [hrRange, setHrRange] = useState<"1 Jam" | "6 Jam" | "24 Jam">(
     "24 Jam",
   );
-  const [mainEdaRange, setMainEdaRange] = useState<
-    "1 Jam" | "6 Jam" | "24 Jam"
-  >("24 Jam");
-
-  const [bottomMetric, setBottomMetric] = useState<"HR" | "EDA" | "Suhu">(
-    "Suhu",
+  const [edaRange, setEdaRange] = useState<"1 Jam" | "6 Jam" | "24 Jam">(
+    "24 Jam",
   );
-  const [bottomTimeRange, setBottomTimeRange] = useState<
+  const [temperatureRange, setTemperatureRange] = useState<
+    "1 Jam" | "6 Jam" | "24 Jam"
+  >("24 Jam");
+  const [telemetryRange, setTelemetryRange] = useState<
+    "1 Jam" | "6 Jam" | "24 Jam"
+  >("24 Jam");
+  const [physiologicalFilter, setPhysiologicalFilter] = useState("all");
+  const [hapticFilter, setHapticFilter] = useState("all");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [correlationRange, setCorrelationRange] = useState<
     "1 Jam" | "6 Jam" | "24 Jam"
   >("24 Jam");
 
-  const [currentPage, setCurrentPage] = useState(1);
-
-  // Dummy Data untuk Chart Utama (Tanpa Suhu)
-  const hrData = [
-    { timestamp: "00:00", value: 52 },
-    { timestamp: "04:00", value: 60 },
-    { timestamp: "08:00", value: 58 },
-    { timestamp: "12:00", value: 70 },
-    { timestamp: "16:00", value: 76 },
-    { timestamp: "20:00", value: 82 },
-    { timestamp: "24:00", value: 68 },
-  ];
-
-  const edaData = [
-    { timestamp: "00:00", value: 26 },
-    { timestamp: "04:00", value: 38 },
-    { timestamp: "08:00", value: 32 },
-    { timestamp: "12:00", value: 46 },
-    { timestamp: "16:00", value: 52 },
-    { timestamp: "20:00", value: 60 },
-    { timestamp: "24:00", value: 50 },
-  ];
-
-  const tempData = [
-    { timestamp: "00:00", value: 36 },
-    { timestamp: "04:00", value: 37 },
-    { timestamp: "08:00", value: 36.5 },
-    { timestamp: "12:00", value: 38 },
-    { timestamp: "16:00", value: 37.5 },
-    { timestamp: "20:00", value: 38.2 },
-    { timestamp: "24:00", value: 36.8 },
-  ];
-
-  const hapticTriggerTimestamps = ["12:00", "20:00"];
-
-  // Helper untuk menentukan data chart di bagian bawah berdasarkan checkbox/pilihan metrik
-  const getBottomChartData = () => {
-    if (bottomMetric === "HR")
-      return { title: "Riwayat Heart Rate (bpm)", unit: "bpm", values: hrData };
-    if (bottomMetric === "EDA")
-      return { title: "Riwayat EDA (μS)", unit: "μS", values: edaData };
-    return { title: "Riwayat Suhu (°C)", unit: "°C", values: tempData };
-  };
-
-  const bottomChartInfo = getBottomChartData();
+  const survivor = useMemo(
+    () =>
+      dashboardMockSurvivors.find((item) => item.id === params.id) ??
+      dashboardMockSurvivors[0],
+    [params.id],
+  );
+  const deviceStatus = getDeviceStatus(survivor.deviceSystemStatus);
+  const lastConnected = formatLastConnected(survivor.lastSyncAt);
+  const selectedDeviceId =
+    survivor.id === "1" ? "device-1" : `device-${survivor.id}`;
+  const rows = useMemo(
+    () =>
+      telemetryLogs
+        .filter((row) => row.deviceId === selectedDeviceId)
+        .map((row) => ({
+          ...row,
+          haptic: hapticEvents.find((event) => event.telemetryLogId === row.id),
+        })),
+    [selectedDeviceId],
+  );
+  const latestTelemetry = rows[0];
+  const physiologicalStatus = latestTelemetry
+    ? latestTelemetry.stressPrediction === 1
+      ? "Stress"
+      : "Normal"
+    : "No Data";
+  const hasTelemetry = rows.length > 0;
+  const filteredRows = useMemo(() => {
+    const rangeMinutes =
+      telemetryRange === "1 Jam" ? 60 : telemetryRange === "6 Jam" ? 360 : 1440;
+    const newest = rows[0] ? new Date(rows[0].recordedAt).getTime() : 0;
+    return rows.filter((row) => {
+      const status = row.stressPrediction === 1 ? "Stress" : "Normal";
+      const inRange =
+        newest - new Date(row.recordedAt).getTime() <= rangeMinutes * 60 * 1000;
+      return (
+        inRange &&
+        (physiologicalFilter === "all" || physiologicalFilter === status) &&
+        (hapticFilter === "all" ||
+          (hapticFilter === "occurred" ? Boolean(row.haptic) : !row.haptic))
+      );
+    });
+  }, [hapticFilter, physiologicalFilter, rows, telemetryRange]);
+  const telemetryPageSize = 5;
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredRows.length / telemetryPageSize),
+  );
+  const safePage = Math.min(currentPage, totalPages);
+  const visibleTelemetryRows = filteredRows.slice(
+    (safePage - 1) * telemetryPageSize,
+    safePage * telemetryPageSize,
+  );
+  const hapticMarkerTimes = hapticEvents
+    .filter((event) => event.telemetryLogId.startsWith("log-"))
+    .map((event) =>
+      new Date(event.triggeredAt).toLocaleTimeString("id-ID", {
+        hour: "2-digit",
+        minute: "2-digit",
+      }),
+    );
+  const correlationValues = telemetry.hr.map((point, index) => ({
+    timestamp: point.timestamp,
+    hr: point.value,
+    eda: telemetry.eda[index]?.value ?? 0,
+  }));
+  const hapticCount = hapticEvents.filter((event) =>
+    rows.some((row) => row.id === event.telemetryLogId),
+  ).length;
 
   return (
-    <div className="flex min-h-screen flex-col gap-6 bg-[#F5F7FA] px-8 py-8">
-      <h1 className="text-4xl font-bold text-[#1D2939]">Detail Penyintas</h1>
+    <div className="space-y-6">
+      <header className="flex flex-col gap-4 border-b border-[#EAECF0] pb-5 sm:flex-row sm:items-end sm:justify-between">
+        <div className="space-y-1">
+          <Link
+            href="/penyintas"
+            className="mb-8 inline-flex items-center gap-2 text-sm font-medium text-[#7A7A7A] hover:text-[#1D2939]"
+          >
+            <ArrowLeft className="h-4 w-4" /> Kembali ke Penyintas
+          </Link>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#7A7A7A]">
+            Detail Penyintas
+          </p>
+          <h1 className="font-display text-3xl font-bold tracking-[-0.02em] text-suaka-text-main">
+            {survivor.name}
+          </h1>
+          <p className="mt-1 text-sm text-[#7A7A7A]">
+            {survivor.id === "1"
+              ? "ID Penyintas PS-001"
+              : `ID Penyintas PS-${survivor.id.padStart(3, "0")}`}
+          </p>
+        </div>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <Link href={`/penyintas/${survivor.id}/edit`}>
+            <Button className="w-full sm:w-auto">Edit Penyintas</Button>
+          </Link>
+          <Button
+            variant="outline"
+            className="w-full border-[#E53835] text-[#E53835] hover:border-[#ce2e2b] hover:bg-[#FFF5F5] hover:text-[#ce2e2b] sm:w-auto"
+            onClick={() => setDeleteOpen(true)}
+          >
+            Hapus Penyintas
+          </Button>
+        </div>
+      </header>
 
-      {/* Bagian 1: 3 Kotak Sebaris */}
-      <div className="grid gap-6 xl:grid-cols-[1.6fr_1fr_1fr] w-full items-start">
-        <section className="rounded-xl border border-[#D0D5DC] bg-white p-6 flex flex-col h-full shadow-sm">
-          <div className="mb-6 flex items-center justify-between gap-4">
-            <h2 className="text-lg font-semibold text-[#1D2939]">
-              Profil Penyintas
-            </h2>
-            <Button variant="primary">Edit Data</Button>
-          </div>
-          <div className="grid gap-x-8 gap-y-6 md:grid-cols-2">
-            {profileFields.map((field) => (
-              <div key={field.label} className="space-y-2">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[#7A7A7A]">
-                  {field.label}
-                </p>
-                <p className="text-base font-normal text-[#1D293D]">
-                  {field.value}
-                </p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <section className="rounded-xl border border-[#D0D5DC] bg-white p-6 flex flex-col h-full shadow-sm">
-          <div className="mb-6 flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-[#1D2939]">
-              Kontak Darurat
-            </h2>
-          </div>
-          <div className="grid gap-x-8 gap-y-6">
-            {emergencyContactFields.map((field) => (
-              <div key={field.label} className="space-y-2">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[#7A7A7A]">
-                  {field.label}
-                </p>
-                <p className="text-base font-normal text-[#1D293D]">
-                  {field.value}
-                </p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <section className="rounded-xl border border-[#D0D5DC] bg-white p-6 flex flex-col h-full shadow-sm">
-          <div className="mb-6 flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-[#1D2939]">
-              Kondisi Alat
-            </h2>
-            <ShieldCheck className="h-5 w-5 text-[#4CAF4F]" />
-          </div>
-          <div className="space-y-5">
-            {deviceMetrics.map((item) => (
-              <div
-                key={item.label}
-                className="flex items-center justify-between gap-4"
-              >
-                <p className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[#7A7A7A]">
-                  {item.label}
-                </p>
-                {item.tone === "Aktif" ? (
-                  <StatusBadge status={item.value} />
-                ) : item.tone === "Stress" ? (
-                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">
-                    {item.value}
-                  </span>
-                ) : (
-                  <span className="text-sm font-medium text-[#1D2939]">
-                    {item.value}
-                  </span>
-                )}
-              </div>
-            ))}
-
-            <div className="space-y-3 pt-2">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-[#1D2939]">
-                  <BatteryCharging className="h-4 w-4 text-[#34C759]" />
-                  <span className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[#7A7A7A]">
-                    Baterai
-                  </span>
+      <section className="grid gap-6 xl:grid-cols-3">
+        <section className="rounded-xl border border-[#EAECF0] bg-white p-5">
+          <h2 className="mb-5 font-display text-lg font-semibold text-[#1D2939]">
+            Profil Penyintas
+          </h2>
+          <div className="grid gap-5 grid-cols-2 ">
+            {[...profileFields, { label: "Posko", value: survivor.posko }].map(
+              (field) => (
+                <div key={field.label}>
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#7A7A7A]">
+                    {field.label}
+                  </p>
+                  <p className="mt-1 text-sm text-[#1D2939]">{field.value}</p>
                 </div>
-                <span className="text-sm font-medium text-[#1D2939]">78%</span>
+              ),
+            )}
+          </div>
+        </section>
+        <section className="rounded-xl border border-[#EAECF0] bg-white p-5">
+          <h2 className="mb-5 font-display text-lg font-semibold text-[#1D2939]">
+            Kontak Darurat
+          </h2>
+          <div className="space-y-5 grid-cols-2">
+            {emergencyContactFields.map((field) => (
+              <div key={field.label}>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#7A7A7A]">
+                  {field.label}
+                </p>
+                <p className="mt-1 text-sm text-[#1D2939]">{field.value}</p>
               </div>
-              <div className="h-2 w-full overflow-hidden rounded-full bg-[#EAECF0]">
-                <div
-                  className="h-full rounded-full bg-[#34C759]"
-                  style={{ width: "78%" }}
-                />
-              </div>
+            ))}
+          </div>
+        </section>
+        <section className="rounded-xl border border-[#EAECF0] bg-white p-5">
+          <h2 className="mb-5 font-display text-lg font-semibold text-[#1D2939]">
+            Kondisi Perangkat
+          </h2>
+          <div className="grid gap-5 grid-cols-2 pb-4">
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#7A7A7A]">
+                Status Perangkat
+              </p>
+              <StatusBadge status={deviceStatus} className="mt-2" />
+            </div>
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#7A7A7A]">
+                Status Fisiologis
+              </p>
+              <StatusBadge status={physiologicalStatus} className="mt-2" />
+            </div>
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#7A7A7A]">
+                Terakhir Terhubung
+              </p>
+              <p className="mt-2 text-sm font-medium text-[#1D2939]">
+                {lastConnected.time}
+              </p>
+              {lastConnected.relative && (
+                <p className="text-xs text-[#7A7A7A]">
+                  {lastConnected.relative}
+                </p>
+              )}
+            </div>
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#7A7A7A]">
+                Haptic Events (24 jam)
+              </p>
+              <p className="mt-2 text-sm font-medium text-[#1D2939]">
+                {hapticCount} kali
+              </p>
             </div>
           </div>
-        </section>
-      </div>
 
-      {/* Bagian 2: 2 Chart Sensor Utama (Heart Rate & EDA) */}
-      <section className="grid gap-6 xl:grid-cols-2">
-        <SensorChartCard
-          title="Riwayat Heart Rate"
-          unit="bpm"
-          values={hrData}
-          hapticTimestamps={hapticTriggerTimestamps}
-          activeTimeRange={mainHrRange}
-          onTimeRangeChange={setMainHrRange}
-        />
-        <SensorChartCard
-          title="Riwayat EDA"
-          unit="μS"
-          values={edaData}
-          hapticTimestamps={hapticTriggerTimestamps}
-          activeTimeRange={mainEdaRange}
-          onTimeRangeChange={setMainEdaRange}
-        />
+          <div className="border-t border-[#EAECF0] pt-4">
+            <div className="flex items-center justify-between">
+              <span className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#7A7A7A]">
+                <BatteryCharging className="h-4 w-4 text-[#4CAF4F]" /> Battery
+              </span>
+              <span className="text-sm font-medium text-[#1D2939]">78%</span>
+            </div>
+            <div className="mt-2 h-2 overflow-hidden rounded-full bg-[#EAECF0]">
+              <div
+                className="h-full rounded-full bg-[#4CAF4F]"
+                style={{ width: "78%" }}
+              />
+            </div>
+          </div>
+
+          {!hasTelemetry && (
+            <div className="mt-5 flex items-start gap-3 border-t border-[#EAECF0] pt-4 text-sm text-[#7A7A7A]">
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#98A2B3]" />
+              <p>
+                <span className="font-semibold text-[#1D2939]">No Data.</span>{" "}
+                Belum ada telemetry dalam 30 menit terakhir.
+                {deviceStatus === "Tidak Aktif" &&
+                  " Perangkat tidak aktif; data fisiologis terakhir tidak dianggap sebagai telemetry terbaru."}
+              </p>
+            </div>
+          )}
+        </section>
       </section>
 
-      {/* Bagian 3: Tabel Riwayat Haptic Grounding Cue & Chart Sampingnya */}
-      <section className="mt-4 flex flex-col gap-4">
-        <h2 className="text-2xl font-bold text-[#1D2939]">
-          Riwayat Haptic Grounding Cue
-        </h2>
-
-        <div className="grid gap-6 xl:grid-cols-2 items-start">
-          {/* Tabel Log Telemetry */}
-          <div className="rounded-xl border border-[#D0D5DC] bg-white p-5 shadow-sm flex flex-col justify-between">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="border-b border-[#EAECF0] text-xs font-semibold text-[#7A7A7A] uppercase tracking-wider">
-                    <th className="py-3 px-4">Waktu Pemicu</th>
-                    <th className="py-3 px-4 text-center">HR (bpm)</th>
-                    <th className="py-3 px-4 text-center">EDA (μS)</th>
-                    <th className="py-3 px-4 text-center">Suhu (°C)</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#EAECF0]">
-                  {hapticHistoryRows.map((row, idx) => (
-                    <tr
-                      key={idx}
-                      className="text-sm text-[#1D2939] hover:bg-gray-50"
-                    >
-                      <td className="py-3 px-4 font-medium">{row.timestamp}</td>
-                      <td className="py-3 px-4 text-center">{row.hrAvg}</td>
-                      <td className="py-3 px-4 text-center">{row.edaAvg}</td>
-                      <td className="py-3 px-4 text-center">{row.tempAvg}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            <div className="mt-4 flex items-center justify-between border-t border-[#EAECF0] pt-4 text-sm text-[#7A7A7A]">
-              <button
-                type="button"
-                disabled={currentPage === 1}
-                onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
-                className="flex items-center gap-1 rounded-lg border border-[#D0D5DC] px-3 py-1.5 text-xs font-medium text-[#1D2939] hover:bg-gray-50 disabled:opacity-50 cursor-pointer"
-              >
-                <ChevronLeft className="h-4 w-4" /> Sebelum
-              </button>
-              <span>Halaman {currentPage} dari 10</span>
-              <button
-                type="button"
-                onClick={() => setCurrentPage((p) => p + 1)}
-                className="flex items-center gap-1 rounded-lg border border-[#D0D5DC] px-3 py-1.5 text-xs font-medium text-[#1D2939] hover:bg-gray-50 cursor-pointer"
-              >
-                Selanjutnya <ChevronRight className="h-4 w-4" />
-              </button>
-            </div>
-          </div>
-
-          {/* Sisi Kanan: Pilihan Checkbox/Tab Metrik + Chart Pendukung dengan Titik Merah Haptic */}
-          <div className="flex flex-col gap-4">
-            <div className="flex items-center gap-6 bg-white border border-[#D0D5DC] p-3 rounded-xl shadow-sm">
-              {(["HR", "EDA", "Suhu"] as const).map((metric) => (
-                <label
-                  key={metric}
-                  className="flex items-center gap-2 text-sm font-medium text-[#1D2939] cursor-pointer"
-                >
-                  <input
-                    type="radio"
-                    name="bottomMetric"
-                    checked={bottomMetric === metric}
-                    onChange={() => setBottomMetric(metric)}
-                    className="accent-[#4CAF4F]"
-                  />
-                  {metric === "HR" ? "HR" : metric === "EDA" ? "EDA" : "Suhu"}
-                </label>
-              ))}
-            </div>
-
-            <SensorChartCard
-              title={bottomChartInfo.title}
-              unit={bottomChartInfo.unit}
-              values={bottomChartInfo.values}
-              hapticTimestamps={hapticTriggerTimestamps}
-              activeTimeRange={bottomTimeRange}
-              onTimeRangeChange={setBottomTimeRange}
-            />
+      <section>
+        <div className="mb-5 flex items-center justify-between">
+          <div>
+            <h2 className="font-display text-2xl font-bold text-[#1D2939]">
+              Data Fisiologis
+            </h2>
+            <p className="mt-1 text-sm text-[#7A7A7A]">
+              Telemetry dari perangkat wearable
+            </p>
           </div>
         </div>
+        <PhysiologicalCharts
+          hasTelemetry={hasTelemetry}
+          hr={telemetry.hr}
+          eda={telemetry.eda}
+          temperature={telemetry.temperature}
+          hapticTimestamps={hapticMarkerTimes}
+          hrRange={hrRange}
+          edaRange={edaRange}
+          temperatureRange={temperatureRange}
+          onHrRangeChange={setHrRange}
+          onEdaRangeChange={setEdaRange}
+          onTemperatureRangeChange={setTemperatureRange}
+        />
       </section>
+
+      <div className="grid min-w-0 items-start gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(320px,0.8fr)]">
+        <section className="min-w-0 overflow-hidden rounded-xl border border-[#EAECF0] bg-white">
+          <div className="border-b border-suaka-border px-4 py-4 sm:px-5">
+            <div className="flex min-w-0 flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+              <div className="min-w-0">
+                <h2 className="font-display text-lg font-semibold text-[#1D2939]">
+                  Riwayat Telemetri
+                </h2>
+                <p className="mt-1 text-sm text-[#7A7A7A]">
+                  Data fisiologis yang diterima dari perangkat wearable.
+                </p>
+              </div>
+              <TelemetryFilters
+                range={telemetryRange}
+                physiologicalStatus={physiologicalFilter}
+                haptic={hapticFilter}
+                onRangeChange={(value) => {
+                  setTelemetryRange(value);
+                  setCurrentPage(1);
+                }}
+                onPhysiologicalStatusChange={(value) => {
+                  setPhysiologicalFilter(value);
+                  setCurrentPage(1);
+                }}
+                onHapticChange={(value) => {
+                  setHapticFilter(value);
+                  setCurrentPage(1);
+                }}
+                onReset={() => {
+                  setTelemetryRange("24 Jam");
+                  setPhysiologicalFilter("all");
+                  setHapticFilter("all");
+                  setCurrentPage(1);
+                }}
+              />
+            </div>
+          </div>
+          <TelemetryTable
+            rows={visibleTelemetryRows}
+            currentPage={safePage}
+            totalPages={totalPages}
+            onPageChange={setCurrentPage}
+            onPrev={() => setCurrentPage((page) => Math.max(1, page - 1))}
+            onNext={() =>
+              setCurrentPage((page) => Math.min(totalPages, page + 1))
+            }
+          />
+        </section>
+        <GrafikHrEda
+          values={correlationValues}
+          hapticTimes={hapticMarkerTimes}
+          range={correlationRange}
+          onRangeChange={setCorrelationRange}
+        />
+      </div>
+
+      <ConfirmationModal
+        open={deleteOpen}
+        title="Hapus Penyintas?"
+        description={`Apakah Anda yakin ingin menghapus ${survivor.name}? Data penyintas yang dihapus tidak dapat dikembalikan.`}
+        confirmLabel="Hapus"
+        variant="danger"
+        onCancel={() => setDeleteOpen(false)}
+        onConfirm={() => setDeleteOpen(false)}
+      />
     </div>
   );
 }

@@ -40,15 +40,22 @@ export function TableRow({
   );
 }
 
+type TableHeadProps = React.ThHTMLAttributes<HTMLTableCellElement> & {
+  align?: "left" | "center" | "right";
+};
+
 export function TableHead({
   className,
+  align = "left",
   ...props
-}: React.ThHTMLAttributes<HTMLTableCellElement>) {
+}: TableHeadProps) {
   return (
     <th
       className={cn(
-        "border-b border-[#D0D5DD] bg-white py-4 px-6 text-left font-sm text-[#1D2939]",
-        "font-[family-name:var(--font-kumbh)]",
+        "border-b border-suaka-border bg-suaka-surface px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-suaka-text-muted sm:px-6",
+        align === "left" && "text-left",
+        align === "center" && "text-center",
+        align === "right" && "text-right",
         className,
       )}
       {...props}
@@ -63,8 +70,7 @@ export function TableCell({
   return (
     <td
       className={cn(
-        "border-b border-[#EAECF0] py-4 px-6 text-base font-normal text-[#1D2939]",
-        "font-[family-name:var(--font-kumbh)]",
+        "border-b border-suaka-border px-4 py-4 text-sm font-normal text-suaka-text-main sm:px-6",
         className,
       )}
       {...props}

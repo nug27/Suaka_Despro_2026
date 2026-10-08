@@ -1,19 +1,32 @@
+@import url("https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@400,500,700,800&f[]=general-sans@400,500,600,700&display=swap");
+
 @import "tailwindcss";
+@config "../tailwind.config.ts";
 
-:root {
-  --background: #ffffff;
-  --foreground: #1d2939;
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--color-suaka-background);
+    color: var(--color-suaka-text-main);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    color: var(--color-suaka-text-main);
+  }
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-kumbh);
-  --font-mono: var(--font-kumbh);
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-kumbh), Arial, sans-serif;
+@theme {
+  --color-suaka-background: #f8fafc;
+  --color-suaka-text-main: #0f172a;
+  --font-sans: var(--font-general-sans), sans-serif;
+  --font-display: var(--font-cabinet-grotesk), sans-serif;
 }

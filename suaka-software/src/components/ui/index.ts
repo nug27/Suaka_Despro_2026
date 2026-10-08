@@ -6,3 +6,4 @@ export { SelectField } from "./select-field";
 export type { SelectFieldProps } from "./select-field";
 export { StatusBadge } from "./status-badge";
 export type { StatusBadgeProps } from "./status-badge";
+export { ConfirmationModal } from "./confirmation-modal";

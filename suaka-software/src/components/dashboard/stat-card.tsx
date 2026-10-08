@@ -1,4 +1,5 @@
 import * as React from "react";
+import Link from "next/link";
 
 const cn = (...classes: Array<string | false | null | undefined>) =>
   classes.filter(Boolean).join(" ");
@@ -6,88 +7,75 @@ const cn = (...classes: Array<string | false | null | undefined>) =>
 export interface StatMiniItem {
   label?: string;
   value: string | number;
-  tone?: "success" | "warning" | "danger";
+  tone?: "success" | "warning" | "danger" | "neutral";
 }
 
 export interface StatCardProps {
   title: string;
   value: string | number;
-  linkLabel?: string;
   miniItems?: StatMiniItem[];
+  actionHref?: string;
+  actionLabel?: string;
   className?: string;
 }
 
 export function StatCard({
   title,
   value,
-  linkLabel = "Lihat Semua",
   miniItems,
+  actionHref,
+  actionLabel = "Lihat Semua",
   className,
 }: StatCardProps) {
   return (
     <div
       className={cn(
-        "flex flex-col gap-6 rounded-xl border border-[#D0D5DD] bg-white p-7",
+        "flex h-auto flex-col rounded-xl border border-suaka-border bg-suaka-surface p-5 shadow-soft",
         className,
       )}
     >
-      <div className="flex items-center justify-between gap-4">
-        <h3
-          className="text-sm font-semibold uppercase tracking-[-0.5px] text-[#7A7A7A]"
-          style={{ fontFamily: "var(--font-inter)" }}
-        >
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-suaka-text-muted">
           {title}
         </h3>
-
-        <a
-          href="#"
-          className="text-sm font-medium text-[#2194F3] hover:underline"
-          style={{ fontFamily: "var(--font-inter)" }}
-        >
-          {linkLabel}
-        </a>
+        {actionHref ? (
+          <Link
+            href={actionHref}
+            className="shrink-0 text-xs font-medium text-suaka-info transition-colors hover:text-[#1877c9] focus:outline-none focus:ring-2 focus:ring-suaka-primary/25"
+          >
+            {actionLabel} →
+          </Link>
+        ) : null}
       </div>
 
-      <div
-        className="text-5xl font-medium tracking-[-2px] text-[#242424]"
-        style={{ fontFamily: "var(--font-inter)" }}
-      >
+      <div className="mt-3 font-display text-4xl font-medium leading-none tracking-[-0.02em] tabular-nums text-suaka-text-main">
         {value}
       </div>
 
       {miniItems && miniItems.length > 0 ? (
-        <div className="flex w-full gap-3">
+        <div className="mt-3 flex w-full flex-wrap gap-x-3 gap-y-2 pt-3">
           {miniItems.map((item, index) => (
             <div
               key={`${item.label ?? "mini"}-${index}`}
-              className="flex w-full flex-col items-start gap-2 rounded-lg border border-[#F2F2F2] p-3"
+              className="flex items-center gap-1.5 text-sm"
             >
-              <div className="flex items-center gap-2">
-                <span
-                  className={cn(
-                    "h-1.5 w-1.5 rounded-full",
-                    item.tone === "danger"
-                      ? "bg-[#E53835]"
-                      : item.tone === "warning"
-                        ? "bg-[#FF7C79]"
-                        : "bg-[#4CAF4F]",
-                  )}
-                  aria-hidden="true"
-                />
-                <span
-                  className="text-sm font-semibold uppercase tracking-[-0.5px] text-[#7A7A7A]"
-                  style={{ fontFamily: "var(--font-inter)" }}
-                >
-                  {item.label}
-                </span>
-              </div>
-
               <span
-                className="text-2xl font-medium text-[#242424]"
-                style={{ fontFamily: "var(--font-inter)" }}
-              >
-                {item.value}
-              </span>
+                className={cn(
+                  "h-2 w-2 shrink-0 rounded-full",
+                  item.tone === "danger"
+                    ? "bg-suaka-error"
+                    : item.tone === "warning"
+                      ? "bg-suaka-badge-red"
+                      : item.tone === "neutral"
+                        ? "border border-suaka-text-muted bg-transparent"
+                        : "bg-suaka-primary",
+                )}
+                aria-hidden="true"
+              />
+
+              <span className="font-medium text-suaka-text">{item.value}</span>
+
+              <span className="text-suaka-text-secondary">{item.label}</span>
             </div>
           ))}
         </div>

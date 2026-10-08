@@ -1,125 +1,243 @@
-import { Eye, Search, Funnel } from "lucide-react";
-import { Button } from "@/src/components/ui/button";
-import { InputField } from "@/src/components/ui/input-field";
-import { StatusBadge } from "@/src/components/ui/status-badge";
-import {
-  Table,
-  TableActionCell,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/src/components/ui/table";
-import { StatCard } from "@/src/components/dashboard/stat-card";
+"use client";
+
+import { useCallback, useMemo, useState } from "react";
 import { Pagination } from "@/src/components/ui/pagination";
+import { StatCard } from "@/src/components/dashboard/stat-card";
+import {
+  dashboardMockMeta,
+  dashboardMockSurvivors,
+  getDeviceStatus,
+  getPhysiologicalStatus,
+  isWithinDataRange,
+  type DeviceStatus,
+  type PhysiologicalStatus,
+  USE_DASHBOARD_MOCK_DATA,
+} from "@/src/data/dashboard-mock-data";
+import {
+  DashboardFilters,
+  type DashboardFilterValues,
+} from "@/src/components/features/dashboard/dashboard-filters";
+import {
+  DashboardTable,
+  type DashboardTableRow,
+} from "@/src/components/features/dashboard/dashboard-table";
 
-const metrics: Array<{
-  title: string;
-  value: string;
-  miniItems?: Array<{
-    label: string;
-    value: number;
-    tone: "success" | "danger";
-  }>;
-}> = [
-  {
-    title: "TOTAL PENYINTAS",
-    value: "1,234",
-  },
-  {
-    title: "TOTAL PERANGKAT",
-    value: "1,234",
-    miniItems: [
-      { label: "Aktif", value: 892, tone: "success" },
-      { label: "Tidak Aktif", value: 224, tone: "danger" },
-    ],
-  },
-  {
-    title: "TOTAL STAFF POSKO",
-    value: "45",
-  },
-  {
-    title: "TOTAL POSKO",
-    value: "12",
-  },
-];
+const ITEMS_PER_PAGE = 10;
 
-const rows = [
-  { name: "Rina Sari", posko: "Posko Utara", status: "Aktif" },
-  { name: "Budi Hartono", posko: "Posko Selatan", status: "Stress" },
-  { name: "Nina Pratiwi", posko: "Posko Tengah", status: "Tidak Aktif" },
-];
+const initialFilters: DashboardFilterValues = {
+  query: "",
+  posko: "all",
+  deviceStatus: "all",
+  physiologicalStatus: "all",
+  dataRange: "all",
+};
 
 export default function DashboardPage() {
+  const [filters, setFilters] = useState<DashboardFilterValues>(initialFilters);
+  const [currentPage, setCurrentPage] = useState(1);
+  // The table owns a skeleton state for a future asynchronous data source. The
+  // isolated mock layer is local and synchronous, so the default review state
+  // intentionally renders all data immediately.
+  const isLoading = false;
+  const dashboardSurvivors = USE_DASHBOARD_MOCK_DATA
+    ? dashboardMockSurvivors
+    : [];
+
+  const rows = useMemo<DashboardTableRow[]>(
+    () =>
+      dashboardSurvivors.map((survivor) => ({
+        ...survivor,
+        deviceStatus: getDeviceStatus(survivor.deviceSystemStatus),
+        physiologicalStatus: getPhysiologicalStatus(survivor),
+      })),
+    [dashboardSurvivors],
+  );
+
+  const poskoOptions = useMemo(
+    () => [
+      { value: "all", label: "Semua Posko" },
+      ...Array.from(new Set(rows.map((row) => row.posko))).map((posko) => ({
+        value: posko,
+        label: posko,
+      })),
+    ],
+    [rows],
+  );
+
+  const filteredRows = useMemo(() => {
+    const normalizedQuery = filters.query.trim().toLocaleLowerCase("id-ID");
+    return rows.filter((row) => {
+      const matchesQuery =
+        !normalizedQuery ||
+        row.name.toLocaleLowerCase("id-ID").includes(normalizedQuery) ||
+        row.posko.toLocaleLowerCase("id-ID").includes(normalizedQuery);
+      const matchesPosko =
+        filters.posko === "all" || row.posko === filters.posko;
+      const matchesDeviceStatus =
+        filters.deviceStatus === "all" ||
+        row.deviceStatus === filters.deviceStatus;
+      const matchesPhysiologicalStatus =
+        filters.physiologicalStatus === "all" ||
+        row.physiologicalStatus === filters.physiologicalStatus;
+      const matchesDataRange = isWithinDataRange(
+        row.lastSyncAt,
+        filters.dataRange as "all" | "1h" | "24h",
+      );
+
+      return (
+        matchesQuery &&
+        matchesPosko &&
+        matchesDeviceStatus &&
+        matchesPhysiologicalStatus &&
+        matchesDataRange
+      );
+    });
+  }, [filters, rows]);
+
+  const kpis = useMemo(() => {
+    const physiologicalCounts = rows.reduce<
+      Record<PhysiologicalStatus, number>
+    >(
+      (counts, row) => {
+        counts[row.physiologicalStatus] += 1;
+        return counts;
+      },
+      { Normal: 0, Stress: 0, "No Data": 0 },
+    );
+    const deviceCounts = rows.reduce<Record<DeviceStatus, number>>(
+      (counts, row) => {
+        counts[row.deviceStatus] += 1;
+        return counts;
+      },
+      { Aktif: 0, "Tidak Aktif": 0 },
+    );
+
+    return [
+      {
+        title: "TOTAL PENYINTAS",
+        value: rows.length,
+        actionHref: "/penyintas",
+        miniItems: [
+          {
+            value: physiologicalCounts.Normal,
+            label: "Normal",
+            tone: "success" as const,
+          },
+          {
+            value: physiologicalCounts.Stress,
+            label: "Stress",
+            tone: "danger" as const,
+          },
+          {
+            value: physiologicalCounts["No Data"],
+            label: "No Data",
+            tone: "neutral" as const,
+          },
+        ],
+      },
+      {
+        title: "TOTAL PERANGKAT",
+        value: rows.length,
+        actionHref: "/perangkat",
+        miniItems: [
+          {
+            value: deviceCounts.Aktif,
+            label: "Aktif",
+            tone: "success" as const,
+          },
+          {
+            value: deviceCounts["Tidak Aktif"],
+            label: "Tidak Aktif",
+            tone: "neutral" as const,
+          },
+        ],
+      },
+      {
+        title: "TOTAL STAFF POSKO",
+        value: dashboardMockMeta.totalStaff,
+        actionHref: "/staff",
+      },
+      {
+        title: "TOTAL POSKO",
+        value: poskoOptions.length - 1,
+        actionHref: "/lokasi",
+      },
+    ];
+  }, [poskoOptions.length, rows]);
+
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredRows.length / ITEMS_PER_PAGE),
+  );
+  const safePage = Math.min(currentPage, totalPages);
+  const startItem =
+    filteredRows.length === 0 ? 0 : (safePage - 1) * ITEMS_PER_PAGE + 1;
+  const endItem = Math.min(safePage * ITEMS_PER_PAGE, filteredRows.length);
+  const visibleRows = filteredRows.slice(startItem - 1, endItem);
+
+  const handleFiltersChange = useCallback(
+    (nextFilters: DashboardFilterValues) => {
+      setFilters(nextFilters);
+      setCurrentPage(1);
+    },
+    [],
+  );
+
+  const resetFilters = useCallback(() => {
+    setFilters(initialFilters);
+    setCurrentPage(1);
+  }, []);
+
   return (
-    <div className="space-y-8">
-      <h1 className="text-4xl font-bold text-[#1D2939]">Dashboard</h1>
-      <section className="grid gap-6 xl:grid-cols-2">
-        {metrics.map((metric) => (
-          <StatCard
-            key={metric.title}
-            title={metric.title}
-            value={metric.value}
-            miniItems={metric.miniItems}
-          />
-        ))}
-      </section>
+    <div className="relative isolate">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-24 right-0 -z-10 h-72 w-72 rounded-full bg-[radial-gradient(circle,rgba(76,175,79,0.07),rgba(33,148,243,0.035)_42%,transparent_70%)] blur-2xl"
+      />
+      <div className="space-y-6">
+        <header className="py-1 sm:py-2">
+          <h1 className="font-display text-4xl font-bold tracking-[-0.02em] text-suaka-text-main">
+            Dashboard
+          </h1>
+        </header>
 
-      <section className="rounded-xl border border-[#D0D5DD] bg-white p-6">
-        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          <div className="max-w-md flex-1">
-            <div className="relative">
-              <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7A7A7A]" />
-              <InputField
-                aria-label="Cari penyintas"
-                placeholder="Cari penyintas..."
-                className="pl-11"
+        <section
+          aria-label="Ringkasan operasional"
+          className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4"
+        >
+          {kpis.map((metric) => (
+            <StatCard key={metric.title} {...metric} />
+          ))}
+        </section>
+
+        <DashboardFilters
+          values={filters}
+          poskoOptions={poskoOptions}
+          onChange={handleFiltersChange}
+          onReset={resetFilters}
+        />
+
+        <DashboardTable
+          rows={visibleRows}
+          totalFilteredRows={filteredRows.length}
+          startItem={startItem}
+          endItem={endItem}
+          isLoading={isLoading}
+          footer={
+            totalPages > 1 ? (
+              <Pagination
+                currentPage={safePage}
+                totalPages={totalPages}
+                onPageChange={setCurrentPage}
+                onPrev={() => setCurrentPage((page) => Math.max(1, page - 1))}
+                onNext={() =>
+                  setCurrentPage((page) => Math.min(totalPages, page + 1))
+                }
               />
-            </div>
-          </div>
-
-          <Button variant="outline" className="flex items-center gap-2 px-4">
-            <Funnel className="h-4 w-4" />
-            Filter
-          </Button>
-        </div>
-      </section>
-
-      <section className="overflow-hidden rounded-xl border border-[#D0D5DD] bg-white">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Nama Penyintas</TableHead>
-              <TableHead>Posko</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="text-center">Aksi</TableHead>
-            </TableRow>
-          </TableHeader>
-
-          <TableBody>
-            {rows.map((row) => (
-              <TableRow key={row.name}>
-                <TableCell>{row.name}</TableCell>
-                <TableCell>{row.posko}</TableCell>
-                <TableCell>
-                  <StatusBadge status={row.status} />
-                </TableCell>
-                <TableActionCell>
-                  <button
-                    type="button"
-                    aria-label={`Lihat ${row.name}`}
-                    className="text-[#1D2939] transition-colors hover:text-[#4CAF4F]"
-                  >
-                    <Eye className="h-5 w-5" />
-                  </button>
-                </TableActionCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-        <Pagination currentPage={1} totalPages={10} />
-      </section>
+            ) : null
+          }
+        />
+      </div>
     </div>
   );
 }

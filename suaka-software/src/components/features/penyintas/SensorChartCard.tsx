@@ -131,8 +131,10 @@ export function SensorChartCard({
       </div>
 
       <div className="mt-3 flex items-center justify-between text-[11px] text-[#7A7A7A]">
-        <span className="font-[family-name:var(--font-inter)]">{unit}</span>
-        <span className="font-[family-name:var(--font-inter)]">
+        <span className="font-[family-name:var(--font-cabinet-grotesk)]">
+          {unit}
+        </span>
+        <span className="font-[family-name:var(--font-cabinet-grotesk)]">
           {activeTimeRange}
         </span>
       </div>

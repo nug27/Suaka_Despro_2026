@@ -1,0 +1,17 @@
+{
+  "name": "suaka-backend",
+  "version": "1.0.0",
+  "description": "Backend API & MQTT Ingestion Service untuk Sistem SUAKA",
+  "main": "src/index.js",
+  "type": "module",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.117.3",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.7",
+    "express": "^5.3.0"
+  }
+}

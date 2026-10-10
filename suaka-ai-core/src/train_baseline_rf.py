@@ -8,11 +8,12 @@ from scipy import signal
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import accuracy_score, classification_report, f1_score
 from sklearn.model_selection import LeaveOneGroupOut
+from sklearn.preprocessing import StandardScaler
 
 # ---------------------------------------------------------------------------
 # CONFIG
 # ---------------------------------------------------------------------------
-WESAD_DIR = "./data/raw"
+WESAD_DIR = "./data"
 SUBJECT_IDS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15, 16, 17]
 SUBJECTS = [f"S{i}.pkl" for i in SUBJECT_IDS]
 
@@ -28,8 +29,8 @@ LABEL_MAP = {1: 0, 2: 1}
 
 FEATURE_COLS = ["hr", "hrv_sdnn", "hrv_rmssd", "scl", "scr_count", "delta_temp"]
 
-N_ESTIMATORS = 15   # dalam range 10-20 (Section 3)
-MAX_DEPTH = 8       # <= 10 (Section 3)
+N_ESTIMATORS = 15   # dalam range 10-20 
+MAX_DEPTH = 8       # <= 10 
 
 
 # ---------------------------------------------------------------------------
@@ -133,42 +134,70 @@ def build_dataset():
             })
     return pd.DataFrame(rows)
 
+# ---------------------------------------------------------------------------
+# NORMALIZATION
+# ---------------------------------------------------------------------------
+def normalize_and_mask_per_subject(df, mask_prob=0.2):
+    X_scaled = np.zeros_like(df[FEATURE_COLS].values)
+    groups = df["subject"].values
+    
+    for subj in df["subject"].unique():
+        mask = (groups == subj)
+        subj_data = df.loc[mask, FEATURE_COLS].values
+        
+        # Normalisasi per-subject
+        scaler = StandardScaler()
+        subj_scaled = scaler.fit_transform(subj_data)
+        
+        # Feature Masking Augmentation
+        n_samples = subj_scaled.shape[0]
+        for i in range(n_samples):
+            if np.random.rand() < mask_prob:
+                # Pilih 1 atau 2 fitur untuk di-mask jadi 0.0 (Z-score mean)
+                num_to_mask = np.random.choice([1, 2])
+                cols_to_mask = np.random.choice(len(FEATURE_COLS), num_to_mask, replace=False)
+                subj_scaled[i, cols_to_mask] = 0.0
+                
+        X_scaled[mask] = subj_scaled
+        
+    return X_scaled
 
 # ---------------------------------------------------------------------------
 # LOSO CV 
 # ---------------------------------------------------------------------------
 def run_loso(df):
-    X = df[FEATURE_COLS].values
+    X = normalize_and_mask_per_subject(df) 
     y = df["label"].values
     groups = df["subject"].values
-
+    
     logo = LeaveOneGroupOut()
     accs, f1s = [], []
     for train_idx, test_idx in logo.split(X, y, groups):
         clf = RandomForestClassifier(n_estimators=N_ESTIMATORS, max_depth=MAX_DEPTH, random_state=42)
-        clf.fit(X[train_idx], y[train_idx])
+        clf.fit(X[train_idx], y[train_idx]) # Latih dengan data Z-score + Masking
         preds = clf.predict(X[test_idx])
+        
         acc = accuracy_score(y[test_idx], preds)
         f1 = f1_score(y[test_idx], preds)
         print(f"[LOSO] held-out={groups[test_idx][0]:>4}  acc={acc:.3f}  f1={f1:.3f}")
         accs.append(acc)
         f1s.append(f1)
+        
+    print(f"\n=== LOSO SUMMARY (WITH PER-SUBJECT Z-SCORE & MASKING) ===")
+    print(f"mean acc={np.mean(accs):.3f} | mean f1={np.mean(f1s):.3f}")
 
-    print(f"\n=== LOSO SUMMARY === mean acc={np.mean(accs):.3f} (+/-{np.std(accs):.3f}) | "
-          f"mean f1={np.mean(f1s):.3f} (+/-{np.std(f1s):.3f})")
-    print("\nCatat angka ini di laporan Section 9 sebagai baseline WESAD sebelum on-device validation.")
-
-
+    
 # ---------------------------------------------------------------------------
 # FINAL MODEL + MICROMLGEN EXPORT
 # ---------------------------------------------------------------------------
 def train_final_and_export(df, out_path="model.h"):
-    X = df[FEATURE_COLS].values
+    X = normalize_and_mask_per_subject(df)
     y = df["label"].values
+
     clf = RandomForestClassifier(n_estimators=N_ESTIMATORS, max_depth=MAX_DEPTH, random_state=42)
     clf.fit(X, y)
 
-    print("\n--- Classification report (in-sample, sanity check saja, BUKAN metrik final) ---")
+    print("\n--- Classification report (in-sample) ---")
     print(classification_report(y, clf.predict(X)))
 
     c_code = port(clf)
@@ -177,14 +206,21 @@ def train_final_and_export(df, out_path="model.h"):
 
     size_kb = os.path.getsize(out_path) / 1024
     print(f"\nExported -> {out_path} ({size_kb:.1f} KB)")
-    print("WAJIB: cek ini muat di flash ESP32-S3 SEBELUM lanjut tuning akurasi (Section 3).")
-    print(f"Fitur & urutan input untuk firmware Malik: {FEATURE_COLS}")
+
+    importances = clf.feature_importances_
+    print("\n=== FEATURE IMPORTANCES (Prioritas Testing Sensor) ===")
+    for col, imp in zip(FEATURE_COLS, importances):
+        print(f"{col:>12}: {imp:.3f}")
 
 
 if __name__ == "__main__":
     df = build_dataset()
     print(f"\nTotal window terkumpul (setelah purity filter >= {PURITY_THRESHOLD}): {len(df)}")
     print(df["label"].value_counts())
+
+    print("\n=== STATISTIK DATASET WESAD ===")
+    print("Mean per fitur:", df[FEATURE_COLS].mean().to_dict())
+    print("Std Dev per fitur:", df[FEATURE_COLS].std().to_dict())
 
     if len(df) == 0:
         raise SystemExit("Dataset kosong - cek path WESAD_DIR dan struktur folder.")

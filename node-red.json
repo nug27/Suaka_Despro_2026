@@ -1,0 +1,234 @@
+[
+  {
+    "id": "suaka-tab",
+    "type": "tab",
+    "label": "SUAKA MQTT",
+    "disabled": false,
+    "info": "Bridge telemetry ESP32 SUAKA ke Supabase REST API dan snapshot HTTP.",
+    "env": [
+      {
+        "name": "SUPABASE_URL",
+        "value": "https://hvsijtjpjfwwwlpfoktw.supabase.co",
+        "type": "str"
+      },
+      {
+        "name": "SUPABASE_ANON_KEY",
+        "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh2c2lqdGpwamZ3d3dscGZva3R3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODg1OTY1ODEsImV4cCI6MjEwNDE3MjU4MX0.MiFxUzGoSVprTc1lNSD_RiakZgn1xJOAqX-I-rAkckM",
+        "type": "str"
+      },
+      {
+        "name": "SUPABASE_SERVICE_ROLE_KEY",
+        "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh2c2lqdGpwamZ3d3dscGZva3R3Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc4ODU5NjU4MSwiZXhwIjoyMTA0MTcyNTgxfQ.HdT0Jq1yVZYY7C-964POW7Nl5K7ZMXj8f37_9FCJkc8z",
+        "type": "str"
+      }
+    ]
+  },
+  {
+    "id": "suaka-broker",
+    "type": "mqtt-broker",
+    "name": "EMQX Public",
+    "broker": "broker.emqx.io",
+    "port": "1883",
+    "clientid": "node-red-suaka",
+    "autoConnect": true,
+    "usetls": false,
+    "protocolVersion": "4",
+    "keepalive": "60",
+    "cleansession": true,
+    "autoUnsubscribe": true,
+    "birthTopic": "",
+    "birthQos": "0",
+    "birthPayload": "",
+    "closeTopic": "",
+    "closeQos": "0",
+    "closePayload": "",
+    "willTopic": "",
+    "willQos": "0",
+    "willPayload": ""
+  },
+  {
+    "id": "suaka-mqtt-in",
+    "type": "mqtt in",
+    "z": "suaka-tab",
+    "name": "ESP32 SUAKA telemetry",
+    "topic": "wokwi/project/esp32-suaka-demo/#",
+    "qos": "0",
+    "datatype": "auto-detect",
+    "broker": "suaka-broker",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 170,
+    "y": 120,
+    "wires": [
+      [
+        "suaka-parse"
+      ]
+    ]
+  },
+  {
+    "id": "suaka-parse",
+    "type": "function",
+    "z": "suaka-tab",
+    "name": "Simpan snapshot dan siapkan Supabase",
+    "func": "let payload;\ntry {\n    payload = typeof msg.payload === 'string' ? JSON.parse(msg.payload) : msg.payload;\n} catch (error) {\n    node.error(`Payload MQTT bukan JSON valid: ${error.message}`, msg);\n    return null;\n}\n\nconst topic = (msg.topic || '').toLowerCase();\nlet key = 'heartbeat';\n\nif (topic.endsWith('/telemetry') || topic === 'telemetry' || topic.endsWith('/telemetry_logs')) {\n    key = 'telemetry';\n} else if (topic.endsWith('/device/status') || topic.endsWith('/devices') || topic.endsWith('/device') || topic.endsWith('/status')) {\n    key = 'device';\n} else if (topic.endsWith('/haptic_events') || topic.endsWith('/haptic_event')) {\n    key = 'haptic_event';\n} else if (topic.endsWith('/survivor/profile') || topic.endsWith('/profile') || topic.endsWith('/survivors')) {\n    key = 'profile';\n} else if (payload && typeof payload === 'object') {\n    if (payload.avg_hr_bpm !== undefined || payload.stress_prediction !== undefined || (payload.sensors && payload.sensors.hr !== undefined)) {\n        key = 'telemetry';\n    } else if (payload.battery_percentage !== undefined || payload.battery_percent !== undefined || payload.current_status !== undefined || payload.device_status !== undefined) {\n        key = 'device';\n    } else if (payload.telemetry_log_id !== undefined || payload.cooldown_applied !== undefined) {\n        key = 'haptic_event';\n    }\n}\n\nconst receivedAt = new Date().toISOString();\nconst snapshot = global.get('suakaSnapshot') || {};\nsnapshot[key] = payload;\nsnapshot.topic = msg.topic;\nsnapshot.received_at = receivedAt;\nglobal.set('suakaSnapshot', snapshot);\n\nmsg.payload = { key, topic: msg.topic, data: payload, received_at: receivedAt };\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 420,
+    "y": 120,
+    "wires": [
+      [
+        "suaka-debug",
+        "suaka-supabase-prepare"
+      ]
+    ]
+  },
+  {
+    "id": "suaka-supabase-prepare",
+    "type": "function",
+    "z": "suaka-tab",
+    "name": "Kirim ke Supabase",
+    "func": "const supabaseUrl = env.get('SUPABASE_URL');\nconst serviceRoleKey = env.get('SUPABASE_SERVICE_ROLE_KEY');\n\nif (!supabaseUrl || !serviceRoleKey) {\n    node.error('SUPABASE_URL dan SUPABASE_SERVICE_ROLE_KEY wajib diatur pada environment Node-RED', msg);\n    return null;\n}\n\nconst { key, data, received_at: receivedAt } = msg.payload || {};\nif (!data || typeof data !== 'object') {\n    return null;\n}\n\nfunction clean(obj) {\n    const out = {};\n    for (const [k, v] of Object.entries(obj)) {\n        if (v !== undefined) {\n            out[k] = v;\n        }\n    }\n    return out;\n}\n\nlet table = '';\nlet row = null;\n\nif (key === 'telemetry') {\n    table = 'telemetry_logs';\n    // Kolom sesuai tabel telemetry_logs (kotak merah):\n    // id, avg_hr_bpm, avg_eda_us, avg_temp_c, stress_prediction\n    // Tambahan relasi foreign key & timestamp wajib: device_id, recorded_at\n    const avgHr = data.avg_hr_bpm !== undefined ? Number(data.avg_hr_bpm) : (data.sensors && data.sensors.hr !== undefined ? Number(data.sensors.hr) : undefined);\n    const avgEda = data.avg_eda_us !== undefined ? Number(data.avg_eda_us) : (data.sensors && data.sensors.gsr_adc !== undefined ? Number(data.sensors.gsr_adc) : undefined);\n    const avgTemp = data.avg_temp_c !== undefined ? Number(data.avg_temp_c) : (data.sensors && data.sensors.temp_c !== undefined ? Number(data.sensors.temp_c) : undefined);\n    const stressPred = data.stress_prediction !== undefined ? Number(data.stress_prediction) : (data.edge_ai && data.edge_ai.prediction !== undefined ? Number(data.edge_ai.prediction) : undefined);\n\n    row = clean({\n        id: data.id || data.telemetry_id || undefined,\n        device_id: data.device_id || undefined,\n        recorded_at: data.recorded_at || receivedAt,\n        avg_hr_bpm: avgHr,\n        avg_eda_us: avgEda,\n        avg_temp_c: avgTemp,\n        stress_prediction: stressPred\n    });\n} else if (key === 'device') {\n    table = 'devices';\n    // Kolom sesuai tabel devices (kotak merah):\n    // id, survivor_id, battery_percentage, is_online, last_sync, current_status\n    const battery = data.battery_percentage !== undefined ? Number(data.battery_percentage) : (data.battery_percent !== undefined ? Number(data.battery_percent) : undefined);\n    const status = data.current_status || data.device_status || data.status;\n\n    row = clean({\n        id: data.id || data.device_id || undefined,\n        survivor_id: data.survivor_id || undefined,\n        battery_percentage: battery,\n        is_online: data.is_online !== undefined ? Boolean(data.is_online) : undefined,\n        last_sync: data.last_sync || receivedAt,\n        current_status: status || undefined,\n        mac_address: data.mac_address || undefined\n    });\n} else if (key === 'haptic_event') {\n    table = 'haptic_events';\n    // Kolom sesuai tabel haptic_events (kotak merah):\n    // id, triggered_at, cooldown_applied, telemetry_log_id\n    row = clean({\n        id: data.id || data.event_id || undefined,\n        triggered_at: data.triggered_at || data.recorded_at || receivedAt,\n        cooldown_applied: data.cooldown_applied !== undefined ? Boolean(data.cooldown_applied) : true,\n        telemetry_log_id: data.telemetry_log_id || data.telemetry_id || undefined\n    });\n} else if (key === 'profile') {\n    table = 'survivors';\n    row = clean({\n        id: data.id || data.survivor_id || undefined,\n        full_name: data.full_name || data.name || undefined,\n        camp_location: data.camp_location || data.location || undefined,\n        gender: data.gender || undefined,\n        date_of_birth: data.date_of_birth || data.birth_date || undefined,\n        current_address: data.current_address || undefined,\n        posko_id: data.posko_id || undefined,\n        assigned_staff_id: data.assigned_staff_id || undefined\n    });\n}\n\nif (!table || !row || Object.keys(row).length === 0) {\n    return null;\n}\n\nconst conflictByKey = {\n    telemetry: 'id',\n    device: 'id',\n    haptic_event: 'id',\n    profile: 'id'\n};\n\nconst baseUrl = supabaseUrl.replace(/\\/rest\\/v1\\/?$/, '').replace(/\\/$/, '');\nconst conflictCol = conflictByKey[key];\nconst hasId = Boolean(row[conflictCol]);\n\nmsg.method = 'POST';\nmsg.url = hasId ? `${baseUrl}/rest/v1/${table}?on_conflict=${conflictCol}` : `${baseUrl}/rest/v1/${table}`;\nmsg.headers = {\n    apikey: serviceRoleKey,\n    Authorization: `Bearer ${serviceRoleKey}`,\n    'Content-Type': 'application/json',\n    Prefer: hasId ? 'resolution=merge-duplicates,return=minimal' : 'return=minimal'\n};\nmsg.payload = row;\nmsg.supabase = { table, key, on_conflict: hasId ? conflictCol : null };\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 430,
+    "y": 160,
+    "wires": [
+      [
+        "suaka-supabase-http"
+      ]
+    ]
+  },
+  {
+    "id": "suaka-supabase-http",
+    "type": "http request",
+    "z": "suaka-tab",
+    "name": "Supabase REST",
+    "method": "use",
+    "ret": "obj",
+    "paytoqs": "ignore",
+    "url": "",
+    "tls": "",
+    "persist": false,
+    "proxy": "",
+    "insecureHTTPParser": false,
+    "authType": "",
+    "senderr": false,
+    "headers": [],
+    "x": 690,
+    "y": 160,
+    "wires": [
+      [
+        "suaka-supabase-log",
+        "suaka-supabase-result"
+      ]
+    ]
+  },
+  {
+    "id": "suaka-supabase-log",
+    "type": "function",
+    "z": "suaka-tab",
+    "name": "Print koneksi dan message Supabase",
+    "func": "const statusCode = Number(msg.statusCode || 0);\nconst connected = statusCode >= 200 && statusCode < 300;\nconst result = {\n    connected,\n    status_code: msg.statusCode,\n    table: msg.supabase && msg.supabase.table,\n    key: msg.supabase && msg.supabase.key,\n    message: msg.payload\n};\nif (connected) {\n    node.log(`Supabase connected: ${JSON.stringify(result)}`);\n} else {\n    node.error(`Supabase request failed: ${JSON.stringify(result)}`, msg);\n}\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 930,
+    "y": 140,
+    "wires": []
+  },
+  {
+    "id": "suaka-supabase-result",
+    "type": "debug",
+    "z": "suaka-tab",
+    "name": "Supabase result",
+    "active": true,
+    "tosidebar": true,
+    "console": true,
+    "tostatus": false,
+    "complete": "true",
+    "targetType": "full",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 920,
+    "y": 160,
+    "wires": []
+  },
+  {
+    "id": "suaka-debug",
+    "type": "debug",
+    "z": "suaka-tab",
+    "name": "SUAKA event",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 690,
+    "y": 100,
+    "wires": []
+  },
+  {
+    "id": "suaka-http-in",
+    "type": "http in",
+    "z": "suaka-tab",
+    "name": "Latest snapshot",
+    "url": "/suaka/telemetry/latest",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 180,
+    "y": 220,
+    "wires": [
+      [
+        "suaka-http-read"
+      ]
+    ]
+  },
+  {
+    "id": "suaka-http-read",
+    "type": "function",
+    "z": "suaka-tab",
+    "name": "Baca snapshot",
+    "func": "msg.headers = { 'content-type': 'application/json; charset=utf-8' };\nmsg.payload = global.get('suakaSnapshot') || { error: 'Belum ada data MQTT' };\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 420,
+    "y": 220,
+    "wires": [
+      [
+        "suaka-http-response"
+      ]
+    ]
+  },
+  {
+    "id": "suaka-http-response",
+    "type": "http response",
+    "z": "suaka-tab",
+    "name": "JSON response",
+    "statusCode": "",
+    "headers": {},
+    "x": 700,
+    "y": 220,
+    "wires": []
+  }
+]

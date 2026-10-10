@@ -1,0 +1,24 @@
+# Environment & Cache
+env/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.vscode/
+
+# Dataset & Data Files (Wajib di-ignore agar GitHub tidak crash)
+data/raw/
+data/interim/
+*.parquet
+*.csv
+*.pkl
+
+# Model output
+models/*.h
+models/*.pkl
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+venv/
+.env

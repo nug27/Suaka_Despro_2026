@@ -1,0 +1,254 @@
+# DOKUMEN RANCANGAN SISTEM (SYSTEM DESIGN DOCUMENT) - SUAKA V3
+
+**Nama Proyek:** SUAKA (_Smart User Autonomic & Kinetic Apparatus_) V3
+
+**Konteks Operasional:** Perangkat _Cloud-IoT wearable_ pasca-bencana.
+
+**Sifat Dokumen:** _Strict & Definitive_ (Konteks AI & Engineering Baseline)
+
+---
+
+## ATURAN FRAMING & TERMINOLOGI (WAJIB DIPATUHI OLEH SEMUA AI)
+
+1. **DILARANG KERAS** menggunakan istilah diagnostik medis, penanganan klinis, atau psikiatri (contoh terlarang: _pasien, terapi, pengobatan, diagnosa, serangan panik, menyembuhkan_).
+2. **ISTILAH WAJIB:** Perangkat ini berfungsi untuk memberikan **"autonomous haptic grounding cue"** saat mendeteksi anomali fisiologis yang mengindikasikan beban kognitif tinggi/stres akut. Pengguna disebut sebagai **"Penyintas"**.
+
+---
+
+## 1. BATASAN PROYEK (PROJECT CONSTRAINTS)
+
+- **Waktu Pengerjaan:** < 3 Bulan.
+- **Anggaran:** < Rp 2.000.000.
+- **Luaran Final:** _Functional Prototype_ berbentuk wearable yang ditaruh di tangan.
+
+---
+
+## 2. ARSITEKTUR SISTEM 3-TIER
+
+### TIER 1: EDGE (Wearable Device)
+
+- **MCU:** ESP32-S3.
+- **Sensor:** MAX30102 (PPG/HRV, I2C, addr 0x57), GSR (Analog/ADC), MLX90614 (Temp, I2C, addr 0x5A), MPU-6050 (IMU/Motion Artifact Removal, I2C, addr 0x68).
+- **Aktuator:** Motor Haptik **ERM** (Vibration Motor) via driver transistor NPN + PWM. **FINAL — LRA dan Peltier DIBUANG** (LRA butuh driver IC khusus/DRV2605L, tidak sepadan untuk scope prototype).
+- **Edge AI:** Random Forest di-transpile ke C murni via `micromlgen`. TFLite **dilarang**.
+- **Hardware Kritis (wajib):**
+  - _External pull-up resistor_ 4.7kΩ pada jalur SDA/SCL (jangan andalkan internal pull-up ESP32).
+  - _Leads-off/contact-check_ wajib dijalankan sebelum inferensi — kalau gagal, device masuk status `error_contact` (lihat Section 5) dan haptic di-disable.
+  - **Power Budget (wajib dihitung sebelum pilih baterai):** estimasi arus total (MAX30102 LED + ESP32-S3 WiFi TX ~200-300mA saat transmit) dikali target runtime demo minimal (misal 4 jam), baru tentukan kapasitas LiPo + BMS. PIC: Rafly.
+  - **Pengukuran baterai:** gunakan voltage divider ke pin ADC ESP32, mapping tegangan LiPo (3.0V-4.2V) ke persentase. PIC: Rafly.
+
+### TIER 2: LOCAL HUB (Posko Komando)
+
+- **Jaringan:** Laptop sebagai WiFi Hotspot untuk ESP32. **Koneksi internet uplink WAJIB pakai jalur terpisah** (Ethernet/USB Tethering HP) — kebanyakan OS tidak bisa jalankan client+AP di satu adapter WiFi yang sama. **Wajib ditest di minggu 1-2**, bukan saat integrasi akhir.
+- **MQTT Broker:** Eclipse Mosquitto. Konfigurasi wajib: `allow_anonymous true` di `mosquitto.conf`, plus _listener_ WebSocket terpisah di port 9001 untuk React frontend (tidak otomatis aktif dari port 1883).
+- **Middleware (Python):** _Subscribe_ MQTT → simpan ke antrean lokal **SQLite** (kolom `synced` boolean untuk _idempotency_, mencegah double-push) → _push_ asinkron ke Supabase via REST API saat online.
+  - **Wajib:** middleware yang melakukan rekonstruksi `recorded_at` untuk data hasil _buffer flush_ (lihat Section 4, poin 6).
+- **Frontend (React):** Dashboard lokal, koneksi ke Mosquitto via WebSocket (port 9001), menampilkan status fisiologis live + `current_status` device (Section 5).
+
+### TIER 3: CLOUD (Pusat Data Backend)
+
+- **BaaS:** Supabase (PostgreSQL).
+- **Security:**
+  - Supabase `anon key` wajib di-_load_ dari file `.env` (`python-dotenv`), jangan hardcode.
+  - **Row Level Security (RLS) — kebijakan eksplisit:** role `anon` **hanya boleh INSERT** ke `telemetry_logs` dan `haptic_events`. **Tidak ada** hak SELECT/UPDATE/DELETE untuk `anon`. Akses baca dashboard/admin pakai role `authenticated` terpisah.
+
+---
+
+## 3. DESAIN MACHINE LEARNING (EDGE AI)
+
+- **Dataset:** WESAD.
+- **Mitigasi Domain Gap:** WESAD direkam pakai Empatica E4 (medis-grade) — beda karakteristik sinyal dari sensor rakitan sendiri. Wajib dilakukan validasi model terhadap data dari hardware asli sebelum dianggap final (lihat Section 6, Validation Plan).
+- **On-Device Calibration (30 detik):** Setiap _booting_, sistem menghitung mean & std dari sensor untuk _z-score normalization_, **disimpan hanya di RAM** (tidak persisten ke Flash/NVS) karena baseline fisiologis sangat kontekstual (posisi sensor, kondisi lingkungan, dan device bisa berpindah antar Penyintas sesuai relasi `devices.survivor_id`).
+- **State Machine Firmware:** `BOOT` → `CALIBRATING` (30s, haptic OFF, kirim payload `device_status: "calibrating"`) → `RUNNING` (inferensi aktif) → `ERROR_CONTACT` (jika leads-off gagal, haptic OFF) → kembali ke `RUNNING` jika kontak pulih.
+- **Pipeline:** Ekstraksi fitur (HR, HRV/SDNN/RMSSD, SCL, SCR, Delta Temp). DSP HRV **wajib pakai library peak-detection yang sudah ada** (contoh: SparkFun MAX30102 library) — jangan tulis dari nol.
+- **Model constraint:** `n_estimators` 10-20, `max_depth` ≤ 10 — cek ukuran hasil compile `micromlgen` dari awal, jangan nunggu akurasi bagus dulu baru dicek muat di flash.
+- **Known limitation (wajib dicatat di laporan):** kalibrasi ulang wajib tiap boot adalah keputusan desain sadar, bukan keterbatasan — karena baseline lama berisiko lebih merusak akurasi daripada tanpa normalization sama sekali.
+
+---
+
+## 4. WORKFLOW SISTEM (Data Flow)
+
+1. **Akuisisi & Quality Check:** ESP32 membaca sensor. _Leads-off detection_ dijalankan setiap siklus; jika gagal, masuk status `error_contact`.
+2. **Fase Kalibrasi (Boot):** 30 detik pertama, ESP32 kumpulkan baseline, haptic OFF, kirim payload `device_status: "calibrating"`.
+3. **DSP & Inference:** Data dibersihkan dari _motion artifact_ (MPU-6050), fitur diekstrak, dinormalisasi dengan z-score baseline RAM, lalu di-inferensi.
+4. **Aktuasi & Debounce:** Jika prediksi = 1, Motor Haptik menyala. Debounce/cooldown 2-3 menit **di level firmware** (bukan cuma dicatat di DB).
+5. **Transmisi:** ESP32 kirim JSON berisi `device_ts_ms` (relative timestamp, `millis()` sejak boot) — **bukan** epoch time, karena ESP32 tidak punya RTC.
+6. **Time Sync & Reconstruction (FIX dari V2):**
+   - Untuk data **live** (koneksi normal): Local Hub catat `recorded_at` = waktu pesan diterima, dan hitung `offset = hub_time - device_ts_ms` setiap pesan masuk.
+   - Untuk data **hasil buffer flush** (setelah reconnect): Local Hub **tidak** pakai waktu terima sebagai `recorded_at` untuk semua sample. Middleware merekonstruksi `recorded_at` per-sample = `last_known_offset + sample.device_ts_ms`, supaya urutan & jarak waktu antar sample selama offline tetap valid.
+7. **Offline Behavior:** Jika koneksi ke Local Hub putus, ESP32 simpan data di **RAM ring buffer** (maks 5 menit, FIFO — data tertua di-_drop_ jika penuh, tanpa SD Card). Haptic actuation **tetap jalan lokal** meski offline (tidak bergantung pada Local Hub).
+8. **Pemantauan Lokal:** React App menampilkan data live + `current_status` per device dari MQTT via WebSocket.
+9. **Sinkronisasi Cloud:** Python Middleware simpan ke SQLite lokal, push ke Supabase REST API begitu ping internet sukses (via jalur uplink terpisah).
+
+---
+
+## 5. SKEMA DATABASE (SUPABASE)
+
+```sql
+-- 1. TABEL STAF POSKO
+CREATE TABLE posko_staff (
+    id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
+    full_name VARCHAR(255) NOT NULL,
+    role VARCHAR(100) NOT NULL,
+    contact_number VARCHAR(20),
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- 2. TABEL PENYINTAS
+-- CATATAN ETIKA: full_name menyimpan data identitas populasi rentan (korban bencana).
+-- Untuk keperluan demo/prototype akademik, disarankan pakai kode/inisial,
+-- bukan nama lengkap asli, kecuali ada proses informed consent yang jelas.
+CREATE TABLE survivors (
+    id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
+    full_name VARCHAR(255) NOT NULL,
+    camp_location VARCHAR(255) NOT NULL,
+    assigned_staff_id UUID REFERENCES posko_staff(id) ON DELETE SET NULL,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- 3. TABEL PERANGKAT
+CREATE TABLE devices (
+    id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
+    mac_address VARCHAR(17) UNIQUE NOT NULL,
+    survivor_id UUID REFERENCES survivors(id) ON DELETE SET NULL,
+    battery_percentage INT CHECK (battery_percentage >= 0 AND battery_percentage <= 100),
+    is_online BOOLEAN DEFAULT FALSE,
+    -- BARU: status granular untuk dashboard operator
+    current_status VARCHAR(20) DEFAULT 'offline'
+        CHECK (current_status IN ('offline', 'calibrating', 'running', 'error_contact')),
+    last_sync TIMESTAMPTZ DEFAULT NOW(),
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- 4. TABEL LOG TELEMETRI
+CREATE TABLE telemetry_logs (
+    id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
+    device_id UUID NOT NULL REFERENCES devices(id) ON DELETE CASCADE,
+    recorded_at TIMESTAMPTZ NOT NULL, -- direkonstruksi via device_ts_ms + offset jika dari buffer flush
+    avg_hr_bpm NUMERIC(5,2),
+    avg_eda_us NUMERIC(8,3),
+    avg_temp_c NUMERIC(5,2),
+    stress_prediction INTEGER CHECK (stress_prediction IN (0, 1) OR stress_prediction IS NULL), -- NULL saat fase kalibrasi
+    model_version VARCHAR(50) DEFAULT 'v1.0',
+    synced_to_cloud_at TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE INDEX idx_telemetry_time_device ON telemetry_logs(recorded_at, device_id);
+
+-- 5. TABEL EVENT HAPTIK
+CREATE TABLE haptic_events (
+    id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
+    device_id UUID NOT NULL REFERENCES devices(id) ON DELETE CASCADE,
+    triggered_at TIMESTAMPTZ NOT NULL,
+    cooldown_applied BOOLEAN DEFAULT TRUE,
+    synced_to_cloud_at TIMESTAMPTZ DEFAULT NOW()
+);
+```
+
+---
+
+## 6. PROTOKOL KOMUNIKASI (Format Data)
+
+### A. MQTT Topics (ESP32 ↔ Local Hub)
+
+- **Topic Telemetri:** `suaka/edge/telemetry`
+- **Topic Status:** `suaka/edge/status`
+
+**Payload JSON — Fase RUNNING:**
+
+```json
+{
+  "device_id": "MAC-AA:BB:CC:DD:EE",
+  "device_ts_ms": 184532,
+  "device_status": "running",
+  "sensors": {
+    "hr": 98,
+    "hrv_rmssd": 25.4,
+    "gsr_adc": 2048,
+    "temp_c": 36.5,
+    "motion": false
+  },
+  "edge_ai": {
+    "prediction": 1,
+    "confidence": 0.85
+  },
+  "actuator": {
+    "haptic_on": true
+  }
+}
+```
+
+**Payload JSON — Fase CALIBRATING:**
+
+```json
+{
+  "device_id": "MAC-AA:BB:CC:DD:EE",
+  "device_ts_ms": 4210,
+  "device_status": "calibrating",
+  "sensors": { "hr": 95, "gsr_adc": 2010, "temp_c": 36.4, "motion": false },
+  "edge_ai": null,
+  "actuator": { "haptic_on": false }
+}
+```
+
+**Catatan implementasi Middleware (Python):** `device_ts_ms` dipakai untuk hitung `offset` per device (disimpan in-memory di script), dipakai ulang untuk rekonstruksi `recorded_at` saat menerima batch hasil buffer flush setelah reconnect.
+
+### B. REST API Endpoint (Middleware ↔ Supabase)
+
+- **URL:** `https://[PROJECT_ID].supabase.co/rest/v1/telemetry_logs`
+- **Method:** `POST`
+- **Headers:** `apikey: [SUPABASE_ANON_KEY]`, `Authorization: Bearer [SUPABASE_ANON_KEY]`, `Content-Type: application/json`
+- **RLS:** key ini hanya diizinkan INSERT (lihat Section 2, Tier 3).
+
+---
+
+## 7. PEMBAGIAN TUGAS (TEAM WBS MAPPING)
+
+1. **Malik (Firmware & DSP):** Kode C/C++ (PlatformIO), FreeRTOS tasks untuk DSP, state machine kalibrasi, leads-off check, header `micromlgen`, PWM Motor Haptik, debounce logic, `device_ts_ms` di payload.
+2. **Rafly (Hardware & PCB):** Pinout MCU, wiring diagram, pengadaan komponen, **power budget & pemilihan kapasitas LiPo + BMS**, **rangkaian pengukuran baterai (voltage divider)**, desain casing, uji kontak kulit sensor.
+3. **Ulil (Software & Frontend):** Local Hub Dashboard (React), koneksi WebSocket/MQTT (port 9001), visualisasi status device (`current_status`), UI polishing untuk pameran.
+4. **Wiellona (Cloud Backend & Edge AI):** Setup Supabase (skema, RLS policy), script Python Middleware (SQLite queue, idempotency, rekonstruksi timestamp), training Random Forest (WESAD, LOSO CV), ekspor `micromlgen`, load test sinkronisasi.
+
+**Sprint tambahan wajib:** integration testing end-to-end (Edge → Hub → Cloud) sebagai sprint kolaboratif penuh, idealnya 2 minggu sebelum deadline — bukan cuma kerja paralel sampai akhir.
+
+---
+
+## 8. STRUKTUR REPOSITORI (GIT ARCHITECTURE)
+
+```text
+SUAKA_V3/
+├── README.md              # Overview proyek, setup instruction
+├── .env.example           # Template environment variable (Supabase key, dll)
+├── /edge_firmware         # [PIC: Malik] Kode ESP32 (C/C++), dependensi sensor
+├── /suaka-ai-core         # [PIC: Wiellona] Jupyter Notebook, WESAD preprocessing, micromlgen script
+├── /hardware              # [PIC: Rafly] Skematik, wiring diagram, file 3D casing
+├── /local_middleware      # [PIC: Wiellona] Script Python, Mosquitto config, SQLite
+└── /suaka-software        # [PIC: Ulil] React web app, UI components
+```
+
+---
+
+## 9. VALIDATION PLAN (BARU)
+
+Karena model dilatih dari WESAD (device berbeda dari hardware sendiri), wajib ada protokol validasi sebelum dianggap final:
+
+1. **Protokol uji sederhana:** rekam data dari 2-3 anggota tim sebagai subjek uji, dengan dua fase:
+   - Fase _rest_ (baseline, duduk tenang 3-5 menit).
+   - Fase _stress-inducing task ringan_ (misal mental arithmetic under time pressure, 3-5 menit) — bukan stimulus klinis, cukup untuk memicu respons fisiologis terukur.
+2. **Target metrik minimal:**
+   - Akurasi/F1 dari LOSO cross-validation (offline, dari WESAD) sebagai baseline.
+   - Akurasi/F1 dari on-device validation (data sendiri) — dibandingkan dengan baseline WESAD untuk kuantifikasi _domain gap_.
+3. **Jika gap besar:** mitigasi cukup lewat kalibrasi baseline per-individu (sudah ada di Section 3), **bukan** retraining ulang model dari nol — di luar scope waktu 3 bulan.
+
+---
+
+## 10. KNOWN LIMITATIONS (Wajib Dicantumkan di Laporan)
+
+- Kalibrasi ulang wajib tiap boot (30 detik) — keputusan desain, bukan bug.
+- Selama restart mendadak (watchdog reset/baterai kedip), ada window ~30 detik tanpa proteksi haptic saat re-kalibrasi.
+- Ring buffer RAM maksimal 5 menit — data lebih dari itu saat offline akan hilang (FIFO drop), tanpa SD Card backup.
+- `recorded_at` untuk data hasil buffer flush adalah hasil rekonstruksi berbasis offset, bukan timestamp presisi tinggi — cukup akurat untuk kebutuhan monitoring prototype, bukan penelitian time-series presisi tinggi.
+
+---
+
+**Catatan untuk AI Model yang membaca dokumen ini:**
+Jika _user_ meminta pembuatan kode (firmware ESP32, script Python middleware, atau ML script), **WAJIB** merujuk pada batasan teknis di dokumen ini (TFLite dilarang, pakai `micromlgen`, Supabase API dengan RLS insert-only, Mosquitto dengan WebSocket listener terpisah, `device_ts_ms` bukan epoch time) untuk memastikan sistem dapat langsung diintegrasikan.

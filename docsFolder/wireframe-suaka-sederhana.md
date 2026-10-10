@@ -14,16 +14,16 @@ Pembeda role disimpan di `posko_staff.role` (`'admin'` / `'nakes'`), login pakai
 
 ## 2. DAFTAR HALAMAN (8 HALAMAN INTI)
 
-| Kode | Nama Halaman | Role |
-|---|---|---|
-| P01 | Login | Semua |
-| P02 | Ringkasan (Dashboard) | Nakes, Admin |
-| P03 | Detail Penyintas | Nakes, Admin |
-| P04 | Manajemen Penyintas | Admin |
-| P05 | Manajemen Perangkat | Admin |
-| P06 | Manajemen Staf | Admin |
-| P07 | Profil & Preferensi | Semua |
-| **P08** | **Manajemen Posko (BARU)** | **Admin** |
+| Kode    | Nama Halaman               | Role         |
+| ------- | -------------------------- | ------------ |
+| P01     | Login                      | Semua        |
+| P02     | Ringkasan (Dashboard)      | Nakes, Admin |
+| P03     | Detail Penyintas           | Nakes, Admin |
+| P04     | Manajemen Penyintas        | Admin        |
+| P05     | Manajemen Perangkat        | Admin        |
+| P06     | Manajemen Staf             | Admin        |
+| P07     | Profil & Preferensi        | Semua        |
+| **P08** | **Manajemen Posko (BARU)** | **Admin**    |
 
 ---
 
@@ -40,6 +40,7 @@ Pembeda role disimpan di `posko_staff.role` (`'admin'` / `'nakes'`), login pakai
 **Tujuan:** Nakes/Admin langsung tahu siapa yang perlu perhatian.
 
 **Isi:**
+
 - Kartu ringkas jumlah: Total Penyintas, Anomali, Normal, Kalibrasi, Kontak bermasalah, Offline.
   - **Untuk Nakes:** angka ini dihitung hanya dari Penyintas yang di-assign ke dia.
   - **Untuk Admin:** angka ini global (bisa difilter per posko — lihat filter baru di bawah).
@@ -48,13 +49,13 @@ Pembeda role disimpan di `posko_staff.role` (`'admin'` / `'nakes'`), login pakai
 
 **Status badge** (dipetakan dari `devices.current_status` + `telemetry_logs.stress_prediction`):
 
-| Badge | Kondisi |
-|---|---|
-| Normal | `current_status='running'` & `stress_prediction=0` |
-| Anomali (indikasi beban kognitif tinggi) | `current_status='running'` & `stress_prediction=1` |
-| Kalibrasi | `current_status='calibrating'` (haptic OFF, prediksi NULL) |
-| Kontak sensor bermasalah | `current_status='error_contact'` |
-| Offline | `is_online=false` atau `current_status='offline'` |
+| Badge                                    | Kondisi                                                    |
+| ---------------------------------------- | ---------------------------------------------------------- |
+| Normal                                   | `current_status='running'` & `stress_prediction=0`         |
+| Anomali (indikasi beban kognitif tinggi) | `current_status='running'` & `stress_prediction=1`         |
+| Kalibrasi                                | `current_status='calibrating'` (haptic OFF, prediksi NULL) |
+| Kontak sensor bermasalah                 | `current_status='error_contact'`                           |
+| Offline                                  | `is_online=false` atau `current_status='offline'`          |
 
 **Aksi:** klik baris → buka P03. Baris berstatus Anomali selalu diurutkan paling atas.
 **Aturan:** jika data terakhir >3 detik padahal seharusnya `running`, tampilkan label "data tertunda", bukan langsung dianggap offline. Data yang ditampilkan ke Nakes wajib sudah difilter di level query (RLS), bukan difilter di frontend saja.
@@ -82,6 +83,7 @@ Pembeda role disimpan di `posko_staff.role` (`'admin'` / `'nakes'`), login pakai
 **Isi:** daftar Penyintas (nama, posko, Nakes terkait, device terpasang).
 
 **Form tambah/edit Penyintas:**
+
 - Nama lengkap
 - Gender (dropdown: Laki-laki / Perempuan)
 - Tanggal lahir (date picker)
@@ -100,6 +102,7 @@ Pembeda role disimpan di `posko_staff.role` (`'admin'` / `'nakes'`), login pakai
 **Isi:** daftar device (MAC address, **posko**, Penyintas terpasang, status, baterai, online).
 
 **BARU — Indikator Ketersediaan:**
+
 - Badge "Tersedia" untuk device dengan `posko_id` terisi tapi `survivor_id` kosong (inventori nganggur di posko tersebut).
 - Ringkasan per posko: total device, terpasang, tersedia — membantu identifikasi posko yang kehabisan alat.
 
@@ -112,6 +115,7 @@ Pembeda role disimpan di `posko_staff.role` (`'admin'` / `'nakes'`), login pakai
 **Isi:** daftar staf posko (nama, role, posko tugas, kontak).
 
 **Form tambah/edit Staf:**
+
 - Nama lengkap
 - Email (untuk login — akan membuat akun Supabase Auth terkait)
 - Role (dropdown fixed: Admin / Nakes)
@@ -138,6 +142,7 @@ Pembeda role disimpan di `posko_staff.role` (`'admin'` / `'nakes'`), login pakai
 **Isi:** daftar posko (nama, alamat, koordinator, hotline), dengan ringkasan per baris: jumlah Nakes bertugas, jumlah Penyintas terdaftar, jumlah device (total/terpasang/tersedia).
 
 **Form tambah/edit Posko:**
+
 - Nama posko
 - Alamat (text area, single field)
 - Koordinator (dropdown dari `posko_staff`)
@@ -150,15 +155,15 @@ Pembeda role disimpan di `posko_staff.role` (`'admin'` / `'nakes'`), login pakai
 
 ## 11. USER ACCESS MATRIX
 
-| Fitur | Nakes | Admin |
-|---|---|---|
-| Lihat profil sendiri | Boleh | Boleh |
+| Fitur                              | Nakes                                  | Admin         |
+| ---------------------------------- | -------------------------------------- | ------------- |
+| Lihat profil sendiri               | Boleh                                  | Boleh         |
 | Lihat Ringkasan & Detail Penyintas | **Boleh, hanya yang di-assign ke dia** | Boleh (semua) |
-| Lihat log haptic events | Boleh (read-only, scoped) | Boleh |
-| Kelola data Penyintas | Tidak | Boleh |
-| Kelola Perangkat | Tidak | Boleh |
-| Kelola Staf | Tidak | Boleh |
-| Kelola Posko | Tidak | Boleh |
+| Lihat log haptic events            | Boleh (read-only, scoped)              | Boleh         |
+| Kelola data Penyintas              | Tidak                                  | Boleh         |
+| Kelola Perangkat                   | Tidak                                  | Boleh         |
+| Kelola Staf                        | Tidak                                  | Boleh         |
+| Kelola Posko                       | Tidak                                  | Boleh         |
 
 ---
 

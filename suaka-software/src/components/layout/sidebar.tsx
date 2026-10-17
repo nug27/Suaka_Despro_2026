@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Activity,
+  Database,
   ChevronLeft,
   ChevronRight,
   LayoutDashboard,
@@ -19,6 +20,7 @@ const navItems = [
   { href: "/perangkat", label: "Perangkat", icon: ShieldCheck },
   { href: "/staff", label: "Staff Posko", icon: Users },
   { href: "/lokasi", label: "Posko", icon: MapPin },
+  { href: "/transfer", label: "Transfer Data", icon: Database },
 ];
 
 interface SidebarProps {

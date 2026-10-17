@@ -8,6 +8,7 @@ import survivorsRouter from "./routes/survivors.js";
 import devicesRouter from "./routes/devices.js";
 import staffRouter from "./routes/staff.js";
 import setupRouter from "./routes/setup.js";
+import transferRouter from "./routes/transfer.js";
 
 // Muat variabel lingkungan
 dotenv.config({ path: ".env.local" });
@@ -27,6 +28,7 @@ app.use("/api/survivors", survivorsRouter);
 app.use("/api/devices", devicesRouter);
 app.use("/api/staff", staffRouter);
 app.use("/api/setup", setupRouter);
+app.use("/api/transfer", transferRouter);
 
 // Health check endpoint
 app.get("/health", (req, res) => {

@@ -1,5 +1,28 @@
 # SUAKA Backend Service
 
+## Transfer PostgreSQL lokal ke Supabase
+
+Buka menu **Transfer Data** (`/transfer`) pada `suaka-software`. Isi email dan password admin lokal, periksa jumlah data, lalu konfirmasi transfer.
+
+Backend membaca PostgreSQL dari `PG_HOST`, `PG_PORT`, `PG_USER`, `PG_PASSWORD`, dan `PG_DATABASE`. Atur tujuan hanya di `suaka-backend/.env.local`:
+
+```env
+SUPABASE_URL=https://hvsijtjpjfwwwlpfoktw.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=<service-role-key>
+```
+
+Restart backend setelah mengubah environment. Anon key tidak diperlukan untuk transfer. Jangan menaruh service key di frontend atau variabel `NEXT_PUBLIC_*`.
+
+Endpoint `POST /api/transfer/preview` dan `POST /api/transfer/run` memerlukan JSON `email` dan `password` admin lokal. Endpoint run juga memerlukan `confirm: true`. Gunakan HTTPS jika frontend/backend diakses melalui jaringan.
+
+Siapkan enam tabel public pada Supabase sesuai `database.sql`: posko, posko_staff, survivors, devices, telemetry_logs, haptic_events. Fitur ini memindahkan data, tidak membuat schema atau akun Supabase Auth. Kolom lokal `password` dan `auth_user_id` pada staff tidak dikirim; identitas cloud yang sudah ada tetap dipertahankan.
+
+Transfer memakai snapshot lokal dan batch 200 baris, upsert berdasarkan ID, lalu memulihkan relasi koordinator setelah staff tersedia. Baris dengan ID sama diperbarui. Data lokal dan baris cloud lain tidak dihapus. Konflik unique email, MAC, atau telemetry_log_id dengan ID berbeda menghentikan proses dan perlu diselesaikan sebelum mencoba ulang.
+
+Transfer cloud tidak atomik: batch yang berhasil tetap tersimpan jika batch berikutnya gagal. Respons menyertakan jumlah baris yang sudah terkirim per tabel; jumlah ini menghitung baris yang diproses, bukan jumlah insert baru. Jalankan ulang setelah memperbaiki error. Hindari perubahan cloud selama transfer. Pengunci transfer berlaku untuk satu proses backend; jalankan hanya satu instance backend untuk operasi ini.
+
+Validasi logika transfer: `node --test src/services/transfer.test.js`.
+
 Backend REST API service untuk ekosistem **SUAKA**, yang berfungsi melayani kebutuhan data aplikasi dashboard frontend (`suaka-software`) sesuai spesifikasi [wireframe-suaka-sederhana.md](../docsFolder/wireframe-suaka-sederhana.md) dan [database.sql](../database.sql).
 
 > **Catatan Alur Data:**

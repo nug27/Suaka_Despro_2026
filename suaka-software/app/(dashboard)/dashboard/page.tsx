@@ -1,14 +1,16 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Pagination } from "@/src/components/ui/pagination";
 import { StatCard } from "@/src/components/dashboard/stat-card";
+import { apiRequest } from "@/src/lib/api";
 import {
   dashboardMockMeta,
   dashboardMockSurvivors,
   getDeviceStatus,
   getPhysiologicalStatus,
   isWithinDataRange,
+  type DashboardSurvivor,
   type DeviceStatus,
   type PhysiologicalStatus,
   USE_DASHBOARD_MOCK_DATA,
@@ -35,13 +37,31 @@ const initialFilters: DashboardFilterValues = {
 export default function DashboardPage() {
   const [filters, setFilters] = useState<DashboardFilterValues>(initialFilters);
   const [currentPage, setCurrentPage] = useState(1);
-  // The table owns a skeleton state for a future asynchronous data source. The
-  // isolated mock layer is local and synchronous, so the default review state
-  // intentionally renders all data immediately.
-  const isLoading = false;
-  const dashboardSurvivors = USE_DASHBOARD_MOCK_DATA
-    ? dashboardMockSurvivors
-    : [];
+  const [dashboardSurvivors, setDashboardSurvivors] = useState<DashboardSurvivor[]>(
+    USE_DASHBOARD_MOCK_DATA ? dashboardMockSurvivors : []
+  );
+  const [isLoading, setIsLoading] = useState(false);
+
+  useEffect(() => {
+    setIsLoading(true);
+    apiRequest("/dashboard")
+      .then((res) => {
+        if (res?.success && Array.isArray(res.data) && res.data.length > 0) {
+          setDashboardSurvivors(
+            res.data.map((item: any) => ({
+              id: item.id,
+              name: item.name,
+              posko: item.posko,
+              deviceSystemStatus: item.device?.currentStatus || "offline",
+              lastSyncAt: item.device?.lastSync || item.telemetry?.recordedAt || null,
+              stressPrediction: item.telemetry?.stressPrediction ?? null,
+            }))
+          );
+        }
+      })
+      .catch((err) => console.error("Gagal memuat API dashboard:", err))
+      .finally(() => setIsLoading(false));
+  }, []);
 
   const rows = useMemo<DashboardTableRow[]>(
     () =>

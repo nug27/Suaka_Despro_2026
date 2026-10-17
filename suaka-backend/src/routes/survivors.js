@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { supabase } from "../config/supabase.js";
+import { query } from "../config/db.js";
 
 const router = Router();
 
@@ -11,37 +11,56 @@ router.get("/", async (req, res) => {
   try {
     const { search, posko_id, assigned_staff_id } = req.query;
 
-    let query = supabase
-      .from("survivors")
-      .select(`
-        id,
-        full_name,
-        camp_location,
-        gender,
-        date_of_birth,
-        current_address,
-        posko_id,
-        assigned_staff_id,
-        created_at,
-        posko_staff:assigned_staff_id ( id, full_name, role ),
-        devices ( id, mac_address, battery_percentage, current_status, is_online, last_sync )
-      `)
-      .order("created_at", { ascending: false });
+    let sql = `
+      SELECT 
+        s.id,
+        s.full_name,
+        s.camp_location,
+        s.gender,
+        s.date_of_birth,
+        s.current_address,
+        s.posko_id,
+        s.assigned_staff_id,
+        s.created_at,
+        CASE 
+          WHEN ps.id IS NOT NULL THEN json_build_object('id', ps.id, 'full_name', ps.full_name, 'role', ps.role)
+          ELSE NULL 
+        END AS posko_staff,
+        CASE 
+          WHEN d.id IS NOT NULL THEN json_build_object(
+            'id', d.id,
+            'mac_address', d.mac_address,
+            'battery_percentage', d.battery_percentage,
+            'current_status', d.current_status,
+            'is_online', d.is_online,
+            'last_sync', d.last_sync
+          )
+          ELSE NULL 
+        END AS devices
+      FROM survivors s
+      LEFT JOIN posko_staff ps ON s.assigned_staff_id = ps.id
+      LEFT JOIN devices d ON d.survivor_id = s.id
+      WHERE 1=1
+    `;
+    const params = [];
 
     if (search) {
-      query = query.ilike("full_name", `%${search}%`);
+      params.push(`%${search}%`);
+      sql += ` AND s.full_name ILIKE $${params.length}`;
     }
     if (posko_id) {
-      query = query.eq("posko_id", posko_id);
+      params.push(posko_id);
+      sql += ` AND s.posko_id = $${params.length}`;
     }
     if (assigned_staff_id) {
-      query = query.eq("assigned_staff_id", assigned_staff_id);
+      params.push(assigned_staff_id);
+      sql += ` AND s.assigned_staff_id = $${params.length}`;
     }
 
-    const { data, error } = await query;
-    if (error) throw error;
+    sql += " ORDER BY s.created_at DESC";
 
-    return res.json({ success: true, data });
+    const { rows } = await query(sql, params);
+    return res.json({ success: true, data: rows });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
   }
@@ -57,30 +76,52 @@ router.get("/:id", async (req, res) => {
     const { range = "24h" } = req.query; // 1h | 6h | 24h | all
 
     // 1. Profil Penyintas & Perangkat
-    const { data: survivor, error: sErr } = await supabase
-      .from("survivors")
-      .select(`
-        id,
-        full_name,
-        camp_location,
-        gender,
-        date_of_birth,
-        current_address,
-        posko_id,
-        emergency_contact_name,
-        emergency_contact_phone,
-        emergency_contact_relation,
-        posko_staff:assigned_staff_id ( id, full_name, role, contact_number ),
-        devices ( id, mac_address, battery_percentage, current_status, is_online, last_sync )
-      `)
-      .eq("id", id)
-      .single();
+    const sqlSurvivor = `
+      SELECT 
+        s.id,
+        s.full_name,
+        s.camp_location,
+        s.gender,
+        s.date_of_birth,
+        s.current_address,
+        s.posko_id,
+        s.emergency_contact_name,
+        s.emergency_contact_phone,
+        s.emergency_contact_relation,
+        CASE 
+          WHEN ps.id IS NOT NULL THEN json_build_object(
+            'id', ps.id,
+            'full_name', ps.full_name,
+            'role', ps.role,
+            'contact_number', ps.contact_number
+          )
+          ELSE NULL 
+        END AS posko_staff,
+        CASE 
+          WHEN d.id IS NOT NULL THEN json_build_object(
+            'id', d.id,
+            'mac_address', d.mac_address,
+            'battery_percentage', d.battery_percentage,
+            'current_status', d.current_status,
+            'is_online', d.is_online,
+            'last_sync', d.last_sync
+          )
+          ELSE NULL 
+        END AS devices
+      FROM survivors s
+      LEFT JOIN posko_staff ps ON s.assigned_staff_id = ps.id
+      LEFT JOIN devices d ON d.survivor_id = s.id
+      WHERE s.id = $1
+      LIMIT 1
+    `;
 
-    if (sErr || !survivor) {
+    const { rows: survRows } = await query(sqlSurvivor, [id]);
+    if (survRows.length === 0) {
       return res.status(404).json({ success: false, message: "Penyintas tidak ditemukan." });
     }
 
-    const device = Array.isArray(survivor.devices) ? survivor.devices[0] : survivor.devices;
+    const survivor = survRows[0];
+    const device = survivor.devices;
 
     // 2. Rekaman Riwayat Telemetri
     let telemetryHistory = [];
@@ -93,23 +134,25 @@ router.get("/:id", async (req, res) => {
       else if (range === "24h") timeLimit.setHours(timeLimit.getHours() - 24);
       else timeLimit = new Date(0); // all
 
-      const { data: logs } = await supabase
-        .from("telemetry_logs")
-        .select("id, avg_hr_bpm, avg_eda_us, avg_temp_c, stress_prediction, recorded_at, model_version")
-        .eq("device_id", device.id)
-        .gte("recorded_at", timeLimit.toISOString())
-        .order("recorded_at", { ascending: true });
-
-      telemetryHistory = logs || [];
+      const telemetrySql = `
+        SELECT id, avg_hr_bpm, avg_eda_us, avg_temp_c, stress_prediction, recorded_at, model_version
+        FROM telemetry_logs
+        WHERE device_id = $1 AND recorded_at >= $2
+        ORDER BY recorded_at ASC
+      `;
+      const { rows: tRows } = await query(telemetrySql, [device.id, timeLimit.toISOString()]);
+      telemetryHistory = tRows || [];
 
       // 3. Riwayat Haptic Events dalam 24 jam terakhir
       const past24h = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-      const { count } = await supabase
-        .from("haptic_events")
-        .select("id", { count: "exact", head: true })
-        .gte("triggered_at", past24h);
-
-      hapticEventCount24h = count || 0;
+      const hapticSql = `
+        SELECT COUNT(*)::int AS count
+        FROM haptic_events h
+        JOIN telemetry_logs t ON h.telemetry_log_id = t.id
+        WHERE t.device_id = $1 AND h.triggered_at >= $2
+      `;
+      const { rows: hRows } = await query(hapticSql, [device.id, past24h]);
+      hapticEventCount24h = hRows[0]?.count || 0;
     }
 
     return res.json({
@@ -155,28 +198,33 @@ router.post("/", async (req, res) => {
       });
     }
 
-    const { data: newSurvivor, error } = await supabase
-      .from("survivors")
-      .insert({
-        full_name,
-        camp_location,
-        gender: gender || null,
-        date_of_birth: date_of_birth || null,
-        current_address: current_address || null,
-        posko_id: posko_id || null,
-        assigned_staff_id: assigned_staff_id || null,
-        emergency_contact_name: emergency_contact_name || null,
-        emergency_contact_phone: emergency_contact_phone || null,
-        emergency_contact_relation: emergency_contact_relation || null,
-      })
-      .select()
-      .single();
+    const sql = `
+      INSERT INTO survivors (
+        full_name, camp_location, gender, date_of_birth, current_address,
+        posko_id, assigned_staff_id, emergency_contact_name, emergency_contact_phone, emergency_contact_relation
+      )
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+      RETURNING *
+    `;
 
-    if (error) throw error;
+    const { rows } = await query(sql, [
+      full_name,
+      camp_location,
+      gender || null,
+      date_of_birth || null,
+      current_address || null,
+      posko_id || null,
+      assigned_staff_id || null,
+      emergency_contact_name || null,
+      emergency_contact_phone || null,
+      emergency_contact_relation || null,
+    ]);
+
+    const newSurvivor = rows[0];
 
     // Pasangkan device jika dipilih
     if (device_id && newSurvivor?.id) {
-      await supabase.from("devices").update({ survivor_id: newSurvivor.id }).eq("id", device_id);
+      await query("UPDATE devices SET survivor_id = $1 WHERE id = $2", [newSurvivor.id, device_id]);
     }
 
     return res.status(201).json({ success: true, data: newSurvivor });
@@ -192,17 +240,29 @@ router.post("/", async (req, res) => {
 router.put("/:id", async (req, res) => {
   try {
     const { id } = req.params;
-    const updateData = req.body;
+    const allowed = [
+      "full_name", "camp_location", "gender", "date_of_birth", "current_address",
+      "posko_id", "assigned_staff_id", "emergency_contact_name", "emergency_contact_phone", "emergency_contact_relation"
+    ];
+    const updates = [];
+    const params = [id];
 
-    const { data, error } = await supabase
-      .from("survivors")
-      .update(updateData)
-      .eq("id", id)
-      .select()
-      .single();
+    for (const key of allowed) {
+      if (req.body[key] !== undefined) {
+        params.push(req.body[key]);
+        updates.push(`${key} = $${params.length}`);
+      }
+    }
 
-    if (error) throw error;
-    return res.json({ success: true, data });
+    if (updates.length === 0) {
+      const { rows } = await query("SELECT * FROM survivors WHERE id = $1", [id]);
+      return res.json({ success: true, data: rows[0] });
+    }
+
+    const sql = `UPDATE survivors SET ${updates.join(", ")} WHERE id = $1 RETURNING *`;
+    const { rows } = await query(sql, params);
+
+    return res.json({ success: true, data: rows[0] });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
   }
@@ -217,10 +277,8 @@ router.delete("/:id", async (req, res) => {
     const { id } = req.params;
 
     // Lepas pasangan device terlebih dahulu jika ada
-    await supabase.from("devices").update({ survivor_id: null }).eq("survivor_id", id);
-
-    const { error } = await supabase.from("survivors").delete().eq("id", id);
-    if (error) throw error;
+    await query("UPDATE devices SET survivor_id = NULL WHERE survivor_id = $1", [id]);
+    await query("DELETE FROM survivors WHERE id = $1", [id]);
 
     return res.json({ success: true, message: "Penyintas berhasil dihapus." });
   } catch (err) {

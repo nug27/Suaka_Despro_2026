@@ -1,6 +1,6 @@
 // src/routes/setup.js
 import express from "express";
-import { supabase } from "../config/supabase.js";
+import { query } from "../config/db.js";
 
 const router = express.Router();
 
@@ -8,7 +8,6 @@ const router = express.Router();
  * POST /api/setup/seed-users
  * Creates initial admin and nakes staff accounts.
  * This route is only enabled when NODE_ENV !== "production".
- * It signs up users via Supabase Auth and inserts corresponding staff rows.
  */
 router.post("/seed-users", async (req, res) => {
   if (process.env.NODE_ENV === "production") {
@@ -35,30 +34,17 @@ router.post("/seed-users", async (req, res) => {
 
     const created = [];
     for (const u of users) {
-      const { data: authData, error: authErr } = await supabase.auth.signUp({
-        email: u.email,
-        password: u.password,
-      });
-      if (authErr) throw authErr;
-
-      const authUserId = authData.user?.id;
-      if (!authUserId) throw new Error("Auth user ID missing");
-
-      const { data: staffData, error: staffErr } = await supabase
-        .from("posko_staff")
-        .insert([
-          {
-            auth_user_id: authUserId,
-            email: u.email,
-            full_name: u.full_name,
-            role: u.role,
-            posko_id: u.posko_id,
-          },
-        ])
-        .single();
-      if (staffErr) throw staffErr;
-
-      created.push({ authUserId, staffId: staffData.id, email: u.email, role: u.role });
+      const { rows } = await query(
+        `INSERT INTO posko_staff (email, password, role, full_name, posko_id)
+         VALUES ($1, $2, $3, $4, $5)
+         ON CONFLICT (email) DO UPDATE SET 
+           password = EXCLUDED.password,
+           role = EXCLUDED.role,
+           full_name = EXCLUDED.full_name
+         RETURNING id, email, role, full_name`,
+        [u.email, u.password, u.role, u.full_name, u.posko_id]
+      );
+      created.push(rows[0]);
     }
 
     return res.json({ success: true, created });

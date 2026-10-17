@@ -4,19 +4,20 @@
 
 const char* WIFI_SSID = "Naa";
 const char* WIFI_PASSWORD = "12345678";
-const char* MQTT_SERVER = "broker.emqx.io";
+const char* MQTT_SERVER = "192.168.1.179";
 const uint16_t MQTT_PORT = 1883;
 
 // Nama device untuk path topik MQTT (harus cocok dengan wildcard node-red)
 const char* MQTT_TOPIC_DEVICE = "esp32-suaka-demo";
 const char* MQTT_BASE_TOPIC = "wokwi/project";
 
-// UUID valid (RFC 4122) sesuai tipe kolom UUID di database.sql
-const char* DEVICE_UUID   = "550e8400-e29b-41d4-a716-446655440001";
-const char* SURVIVOR_UUID = "660e8400-e29b-41d4-a716-446655440002";
-const char* POSKO_UUID    = "770e8400-e29b-41d4-a716-446655440003";
-const char* STAFF_UUID    = "880e8400-e29b-41d4-a716-446655440004";
-const char* MAC_ADDRESS   = "24:6F:28:9B:A1:02";
+// UUID sesuai dummy data yang sudah ada di database
+// Survivor: Ahmad Fauzi | Device: AA:BB:CC:DD:EE:01 | Posko: POSKO-01 | Staff: Siti Rahayu
+const char* DEVICE_UUID   = "d1000000-0000-0000-0000-000000000001";
+const char* SURVIVOR_UUID = "c1000000-0000-0000-0000-000000000001";
+const char* POSKO_UUID    = "a1000000-0000-0000-0000-000000000001";
+const char* STAFF_UUID    = "b1000000-0000-0000-0000-000000000002";
+const char* MAC_ADDRESS   = "AA:BB:CC:DD:EE:01";
 
 const unsigned long TELEMETRY_INTERVAL_MS = 5000;
 const unsigned long DEVICE_STATUS_INTERVAL_MS = 10000;
@@ -164,12 +165,14 @@ void publishHeartbeat(bool isOnline) {
 
 void publishSurvivorProfile() {
   // Sesuai tabel survivors (gender: 'L' atau 'P', id & fk bertipe UUID)
+  // camp_location adalah NOT NULL, wajib diisi
   const String payload =
       "{\"id\":\"" + String(SURVIVOR_UUID) + "\","
-      "\"full_name\":\"Siti Aminah\","
-      "\"gender\":\"P\","
-      "\"date_of_birth\":\"1992-06-14\","
-      "\"current_address\":\"Barak 3, Posko Merapi Barat\","
+      "\"full_name\":\"Ahmad Fauzi\","
+      "\"camp_location\":\"POSKO-01\","
+      "\"gender\":\"L\","
+      "\"date_of_birth\":\"1990-05-12\","
+      "\"current_address\":\"Jl. Ciwidey No. 3, Bandung\","
       "\"posko_id\":\"" + String(POSKO_UUID) + "\","
       "\"assigned_staff_id\":\"" + String(STAFF_UUID) + "\"}";
   publishJson("survivor/profile", payload, true);

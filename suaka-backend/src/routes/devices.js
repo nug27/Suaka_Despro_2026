@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { supabase } from "../config/supabase.js";
+import { query } from "../config/db.js";
 
 const router = Router();
 
@@ -11,32 +11,39 @@ router.get("/", async (req, res) => {
   try {
     const { status, posko_id } = req.query;
 
-    let query = supabase
-      .from("devices")
-      .select(`
-        id,
-        mac_address,
-        battery_percentage,
-        is_online,
-        last_sync,
-        current_status,
-        posko_id,
-        survivor_id,
-        survivors ( id, full_name, camp_location )
-      `)
-      .order("created_at", { ascending: false });
+    let sql = `
+      SELECT 
+        d.id,
+        d.mac_address,
+        d.battery_percentage,
+        d.is_online,
+        d.last_sync,
+        d.current_status,
+        d.posko_id,
+        d.survivor_id,
+        CASE 
+          WHEN s.id IS NOT NULL THEN json_build_object('id', s.id, 'full_name', s.full_name, 'camp_location', s.camp_location)
+          ELSE NULL 
+        END AS survivors
+      FROM devices d
+      LEFT JOIN survivors s ON d.survivor_id = s.id
+      WHERE 1=1
+    `;
+    const params = [];
 
     if (status && status !== "all") {
-      query = query.eq("current_status", status);
+      params.push(status);
+      sql += ` AND d.current_status = $${params.length}`;
     }
     if (posko_id) {
-      query = query.eq("posko_id", posko_id);
+      params.push(posko_id);
+      sql += ` AND d.posko_id = $${params.length}`;
     }
 
-    const { data, error } = await query;
-    if (error) throw error;
+    sql += " ORDER BY d.created_at DESC";
 
-    return res.json({ success: true, data });
+    const { rows } = await query(sql, params);
+    return res.json({ success: true, data: rows });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
   }
@@ -51,19 +58,19 @@ router.post("/:id/pair", async (req, res) => {
     const { id } = req.params;
     const { survivor_id } = req.body; // Jika null/kosong, berarti unpair
 
-    const { data, error } = await supabase
-      .from("devices")
-      .update({ survivor_id: survivor_id || null })
-      .eq("id", id)
-      .select()
-      .single();
+    const { rows } = await query(
+      `UPDATE devices SET survivor_id = $1 WHERE id = $2 RETURNING *`,
+      [survivor_id || null, id]
+    );
 
-    if (error) throw error;
+    if (rows.length === 0) {
+      return res.status(404).json({ success: false, message: "Perangkat tidak ditemukan." });
+    }
 
     return res.json({
       success: true,
       message: survivor_id ? "Perangkat berhasil dipasangkan." : "Pasangan perangkat dilepas.",
-      data,
+      data: rows[0],
     });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
@@ -78,28 +85,17 @@ router.get("/:id/haptic-events", async (req, res) => {
   try {
     const { id } = req.params;
 
-    // Ambil log telemetri milik device ini terlebih dahulu
-    const { data: logs } = await supabase
-      .from("telemetry_logs")
-      .select("id")
-      .eq("device_id", id);
+    const sql = `
+      SELECT h.* 
+      FROM haptic_events h
+      JOIN telemetry_logs t ON h.telemetry_log_id = t.id
+      WHERE t.device_id = $1
+      ORDER BY h.triggered_at DESC
+      LIMIT 50
+    `;
 
-    const logIds = (logs || []).map((l) => l.id);
-
-    if (logIds.length === 0) {
-      return res.json({ success: true, data: [] });
-    }
-
-    const { data: events, error } = await supabase
-      .from("haptic_events")
-      .select("*")
-      .in("telemetry_log_id", logIds)
-      .order("triggered_at", { ascending: false })
-      .limit(50);
-
-    if (error) throw error;
-
-    return res.json({ success: true, data: events });
+    const { rows } = await query(sql, [id]);
+    return res.json({ success: true, data: rows });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
   }

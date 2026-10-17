@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { supabase } from "../config/supabase.js";
+import { query } from "../config/db.js";
 
 const router = Router();
 
@@ -11,32 +11,39 @@ router.get("/", async (req, res) => {
   try {
     const { role, posko_id } = req.query;
 
-    let query = supabase
-      .from("posko_staff")
-      .select(`
-        id,
-        full_name,
-        role,
-        email,
-        contact_number,
-        current_address,
-        posko_id,
-        created_at,
-        posko ( id, camp_id, camp_address )
-      `)
-      .order("created_at", { ascending: false });
+    let sql = `
+      SELECT 
+        s.id,
+        s.full_name,
+        s.role,
+        s.email,
+        s.contact_number,
+        s.current_address,
+        s.posko_id,
+        s.created_at,
+        CASE 
+          WHEN p.id IS NOT NULL THEN json_build_object('id', p.id, 'camp_id', p.camp_id, 'camp_address', p.camp_address)
+          ELSE NULL 
+        END AS posko
+      FROM posko_staff s
+      LEFT JOIN posko p ON s.posko_id = p.id
+      WHERE 1=1
+    `;
+    const params = [];
 
     if (role) {
-      query = query.eq("role", role);
+      params.push(role);
+      sql += ` AND s.role = $${params.length}`;
     }
     if (posko_id) {
-      query = query.eq("posko_id", posko_id);
+      params.push(posko_id);
+      sql += ` AND s.posko_id = $${params.length}`;
     }
 
-    const { data, error } = await query;
-    if (error) throw error;
+    sql += " ORDER BY s.created_at DESC";
 
-    return res.json({ success: true, data });
+    const { rows } = await query(sql, params);
+    return res.json({ success: true, data: rows });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
   }
@@ -48,9 +55,8 @@ router.get("/", async (req, res) => {
  */
 router.get("/posko", async (req, res) => {
   try {
-    const { data, error } = await supabase.from("posko").select("*").order("camp_id");
-    if (error) throw error;
-    return res.json({ success: true, data });
+    const { rows } = await query("SELECT * FROM posko ORDER BY camp_id");
+    return res.json({ success: true, data: rows });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
   }
@@ -62,7 +68,7 @@ router.get("/posko", async (req, res) => {
  */
 router.post("/", async (req, res) => {
   try {
-    const { full_name, role, email, contact_number, current_address, posko_id } = req.body;
+    const { full_name, role, email, contact_number, current_address, posko_id, password } = req.body;
 
     if (!full_name || !role || !email) {
       return res.status(400).json({
@@ -71,22 +77,22 @@ router.post("/", async (req, res) => {
       });
     }
 
-    const { data, error } = await supabase
-      .from("posko_staff")
-      .insert({
+    const { rows } = await query(
+      `INSERT INTO posko_staff (full_name, role, email, contact_number, current_address, posko_id, password)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
+       RETURNING *`,
+      [
         full_name,
         role,
         email,
-        contact_number: contact_number || null,
-        current_address: current_address || null,
-        posko_id: posko_id || null,
-      })
-      .select()
-      .single();
+        contact_number || null,
+        current_address || null,
+        posko_id || null,
+        password || "Admin123!",
+      ]
+    );
 
-    if (error) throw error;
-
-    return res.status(201).json({ success: true, data });
+    return res.status(201).json({ success: true, data: rows[0] });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
   }
@@ -99,18 +105,26 @@ router.post("/", async (req, res) => {
 router.put("/:id", async (req, res) => {
   try {
     const { id } = req.params;
-    const updateData = req.body;
+    const allowed = ["full_name", "role", "email", "contact_number", "current_address", "posko_id", "password"];
+    const updates = [];
+    const params = [id];
 
-    const { data, error } = await supabase
-      .from("posko_staff")
-      .update(updateData)
-      .eq("id", id)
-      .select()
-      .single();
+    for (const key of allowed) {
+      if (req.body[key] !== undefined) {
+        params.push(req.body[key]);
+        updates.push(`${key} = $${params.length}`);
+      }
+    }
 
-    if (error) throw error;
+    if (updates.length === 0) {
+      const { rows } = await query("SELECT * FROM posko_staff WHERE id = $1", [id]);
+      return res.json({ success: true, data: rows[0] });
+    }
 
-    return res.json({ success: true, data });
+    const sql = `UPDATE posko_staff SET ${updates.join(", ")} WHERE id = $1 RETURNING *`;
+    const { rows } = await query(sql, params);
+
+    return res.json({ success: true, data: rows[0] });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
   }
@@ -123,10 +137,7 @@ router.put("/:id", async (req, res) => {
 router.delete("/:id", async (req, res) => {
   try {
     const { id } = req.params;
-
-    const { error } = await supabase.from("posko_staff").delete().eq("id", id);
-    if (error) throw error;
-
+    await query("DELETE FROM posko_staff WHERE id = $1", [id]);
     return res.json({ success: true, message: "Staf berhasil dihapus." });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });

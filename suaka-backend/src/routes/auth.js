@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { supabase } from "../config/supabase.js";
+import { query } from "../config/db.js";
 
 const router = Router();
 
@@ -20,37 +20,16 @@ router.post("/login", async (req, res) => {
       });
     }
 
-    // 1. Coba login melalui Supabase Auth
-    const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
+    // Cari user di tabel posko_staff
+    const { rows } = await query(
+      "SELECT * FROM posko_staff WHERE email = $1 LIMIT 1",
+      [email]
+    );
 
-    let staffProfile = null;
+    const staffProfile = rows[0];
 
-    if (!authError && authData?.user) {
-      // Ambil profile staff dari tabel posko_staff
-      const { data: staff } = await supabase
-        .from("posko_staff")
-        .select("*")
-        .or(`auth_user_id.eq.${authData.user.id},email.eq.${email}`)
-        .maybeSingle();
-
-      staffProfile = staff;
-    } else {
-      // Fallback untuk prototipe/development: cari berdasarkan email langsung di tabel posko_staff
-      const { data: staff } = await supabase
-        .from("posko_staff")
-        .select("*")
-        .eq("email", email)
-        .maybeSingle();
-
-      if (staff) {
-        staffProfile = staff;
-      }
-    }
-
-    if (!staffProfile) {
+    // Jika staff tidak ditemukan atau password tidak cocok (jika password diset)
+    if (!staffProfile || (staffProfile.password && staffProfile.password !== password)) {
       return res.status(401).json({
         success: false,
         message: "Kredensial tidak valid atau akun tidak terdaftar.",
@@ -68,7 +47,7 @@ router.post("/login", async (req, res) => {
         posko_id: staffProfile.posko_id,
         contact_number: staffProfile.contact_number,
       },
-      token: authData?.session?.access_token || null,
+      token: `local-token-${staffProfile.id}`,
     });
   } catch (err) {
     console.error("Auth login error:", err);

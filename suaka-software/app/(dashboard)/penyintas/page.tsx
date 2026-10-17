@@ -1,15 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { ConfirmationModal } from "@/src/components/ui/confirmation-modal";
 import { Pagination } from "@/src/components/ui/pagination";
 import { Button } from "@/src/components/ui/button";
+import { apiRequest } from "@/src/lib/api";
 import {
   dashboardMockSurvivors,
   getDeviceStatus,
   getPhysiologicalStatus,
   isWithinDataRange,
+  type DashboardSurvivor,
+  USE_DASHBOARD_MOCK_DATA,
 } from "@/src/data/dashboard-mock-data";
 import {
   DashboardFilters,
@@ -35,10 +38,32 @@ export default function PenyintasPage() {
   const [deleteTarget, setDeleteTarget] = useState<SurvivorTableRow | null>(
     null,
   );
+  const [survivors, setSurvivors] = useState<DashboardSurvivor[]>(
+    USE_DASHBOARD_MOCK_DATA ? dashboardMockSurvivors : []
+  );
+
+  useEffect(() => {
+    apiRequest("/survivors")
+      .then((res) => {
+        if (res?.success && Array.isArray(res.data) && res.data.length > 0) {
+          setSurvivors(
+            res.data.map((item: any) => ({
+              id: item.id,
+              name: item.full_name,
+              posko: item.camp_location || "Posko",
+              deviceSystemStatus: item.devices?.current_status || "offline",
+              lastSyncAt: item.devices?.last_sync || null,
+              stressPrediction: null,
+            }))
+          );
+        }
+      })
+      .catch((err) => console.error("Gagal memuat data penyintas:", err));
+  }, []);
 
   const rows = useMemo(
     () =>
-      dashboardMockSurvivors.map((survivor) => ({
+      survivors.map((survivor) => ({
         id: survivor.id,
         name: survivor.name,
         posko: survivor.posko,
@@ -46,7 +71,7 @@ export default function PenyintasPage() {
         physiologicalStatus: getPhysiologicalStatus(survivor),
         lastSyncAt: survivor.lastSyncAt,
       })),
-    [],
+    [survivors],
   );
   const poskoOptions = useMemo(
     () => [

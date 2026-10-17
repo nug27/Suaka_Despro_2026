@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { supabase } from "../config/supabase.js";
+import { query } from "../config/db.js";
 
 const router = Router();
 
@@ -14,61 +14,72 @@ router.get("/", async (req, res) => {
   try {
     const { posko_id, staff_id } = req.query;
 
-    // 1. Ambil daftar penyintas beserta relasi perangkat dan posko
-    let query = supabase
-      .from("survivors")
-      .select(`
-        id,
-        full_name,
-        camp_location,
-        assigned_staff_id,
-        posko_id,
-        posko ( id, camp_id, camp_address, hotline ),
-        devices (
-          id,
-          mac_address,
-          battery_percentage,
-          current_status,
-          is_online,
-          last_sync
-        )
-      `);
+    let sql = `
+      SELECT 
+        s.id,
+        s.full_name,
+        s.camp_location,
+        s.assigned_staff_id,
+        s.posko_id,
+        CASE 
+          WHEN p.id IS NOT NULL THEN json_build_object(
+            'id', p.id,
+            'camp_id', p.camp_id,
+            'camp_address', p.camp_address,
+            'hotline', p.hotline
+          )
+          ELSE NULL 
+        END AS posko,
+        CASE 
+          WHEN d.id IS NOT NULL THEN json_build_object(
+            'id', d.id,
+            'mac_address', d.mac_address,
+            'battery_percentage', d.battery_percentage,
+            'current_status', d.current_status,
+            'is_online', d.is_online,
+            'last_sync', d.last_sync
+          )
+          ELSE NULL 
+        END AS devices
+      FROM survivors s
+      LEFT JOIN posko p ON s.posko_id = p.id
+      LEFT JOIN devices d ON d.survivor_id = s.id
+      WHERE 1=1
+    `;
+    const params = [];
 
     if (posko_id && posko_id !== "all") {
-      query = query.eq("posko_id", posko_id);
+      params.push(posko_id);
+      sql += ` AND s.posko_id = $${params.length}`;
     }
     if (staff_id) {
-      query = query.eq("assigned_staff_id", staff_id);
+      params.push(staff_id);
+      sql += ` AND s.assigned_staff_id = $${params.length}`;
     }
 
-    const { data: survivors, error: survErr } = await query;
-    if (survErr) throw survErr;
+    const { rows: survivors } = await query(sql, params);
 
-    // 2. Ambil log telemetri terbaru untuk setiap device
+    // Ambil log telemetri terbaru untuk setiap device
     const deviceIds = (survivors || [])
-      .map((s) => s.devices?.[0]?.id || s.devices?.id)
+      .map((s) => s.devices?.id)
       .filter(Boolean);
 
     let latestTelemetryByDevice = {};
 
     if (deviceIds.length > 0) {
-      // Ambil telemetri terbaru untuk device-device tersebut
-      const { data: telemetries } = await supabase
-        .from("telemetry_logs")
-        .select("device_id, avg_hr_bpm, avg_eda_us, avg_temp_c, stress_prediction, recorded_at")
-        .in("device_id", deviceIds)
-        .order("recorded_at", { ascending: false });
-
-      if (telemetries) {
-        for (const t of telemetries) {
-          if (!latestTelemetryByDevice[t.device_id]) {
-            latestTelemetryByDevice[t.device_id] = t;
-          }
-        }
+      const telemetrySql = `
+        SELECT DISTINCT ON (device_id) device_id, avg_hr_bpm, avg_eda_us, avg_temp_c, stress_prediction, recorded_at
+        FROM telemetry_logs
+        WHERE device_id = ANY($1)
+        ORDER BY device_id, recorded_at DESC
+      `;
+      const { rows: telemetries } = await query(telemetrySql, [deviceIds]);
+      for (const t of telemetries) {
+        latestTelemetryByDevice[t.device_id] = t;
       }
     }
 
-    // 3. Hitung statistik dan susun baris tabel
+    // Hitung statistik dan susun baris tabel
     let counts = {
       totalSurvivors: (survivors || []).length,
       anomalyCount: 0,
@@ -81,7 +92,7 @@ router.get("/", async (req, res) => {
     const now = Date.now();
 
     const formattedList = (survivors || []).map((s) => {
-      const dev = Array.isArray(s.devices) ? s.devices[0] : s.devices;
+      const dev = s.devices;
       const deviceId = dev?.id;
       const latestTelemetry = deviceId ? latestTelemetryByDevice[deviceId] : null;
 
@@ -161,15 +172,14 @@ router.get("/", async (req, res) => {
     formattedList.sort((a, b) => a.priority - b.priority);
 
     // Ambil total staff
-    const { count: totalStaff } = await supabase
-      .from("posko_staff")
-      .select("*", { count: "exact", head: true });
+    const { rows: staffCountRows } = await query("SELECT COUNT(*)::int AS count FROM posko_staff");
+    const totalStaff = staffCountRows[0]?.count || 0;
 
     return res.json({
       success: true,
       stats: {
         ...counts,
-        totalStaff: totalStaff || 0,
+        totalStaff,
       },
       data: formattedList,
     });

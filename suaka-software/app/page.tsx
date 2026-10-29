@@ -1,10 +1,38 @@
 "use client";
+import { useState } from "react";
 import { Button } from "@/src/components/ui/button";
 import { InputField } from "@/src/components/ui/input-field";
 import { useRouter } from "next/navigation";
+import { apiRequest } from "@/src/lib/api";
 
 export default function LoginPage() {
   const router = useRouter();
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  async function handleLogin(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setError(null);
+    setLoading(true);
+    const form = e.currentTarget;
+    const email = (form.elements.namedItem("email") as HTMLInputElement).value;
+    const password = (form.elements.namedItem("password") as HTMLInputElement).value;
+    try {
+      const res = await apiRequest("/auth/login", {
+        method: "POST",
+        body: JSON.stringify({ email, password }),
+      });
+      if (res?.success) {
+        router.push("/dashboard");
+      } else {
+        setError(res?.message || "Login gagal.");
+      }
+    } catch {
+      setError("Tidak dapat terhubung ke server.");
+    } finally {
+      setLoading(false);
+    }
+  }
 
   return (
     <main className="min-h-screen bg-white px-5 py-6 sm:px-8">
@@ -23,7 +51,7 @@ export default function LoginPage() {
                 </p>
               </div>
 
-              <form className="flex flex-col gap-5">
+              <form className="flex flex-col gap-5" onSubmit={handleLogin}>
                 <InputField
                   id="email"
                   label="Email"
@@ -53,14 +81,18 @@ export default function LoginPage() {
                   </a>
                 </div>
 
+                {error && (
+                  <p className="text-sm text-red-500">{error}</p>
+                )}
+
                 <Button
-                  type="button"
+                  type="submit"
                   variant="primary"
                   size="lg"
-                  onClick={() => router.push("/dashboard")}
+                  disabled={loading}
                   className="h-[52px] w-full rounded-lg font-[family-name:var(--font-general-sans)]"
                 >
-                  Masuk
+                  {loading ? "Memproses..." : "Masuk"}
                 </Button>
               </form>
             </div>

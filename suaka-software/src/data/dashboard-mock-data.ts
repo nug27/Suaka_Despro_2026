@@ -168,9 +168,8 @@ export const dashboardMockMeta = {
 export function getDeviceStatus(
   systemStatus: DeviceSystemStatus,
 ): DeviceStatus {
-  return systemStatus === "running" || systemStatus === "calibrating"
-    ? "Aktif"
-    : "Tidak Aktif";
+  // Alat dianggap Aktif selama TIDAK offline
+  return systemStatus !== "offline" ? "Aktif" : "Tidak Aktif";
 }
 
 /** The 30-minute freshness rule is independent from the selected table range. */

@@ -87,6 +87,7 @@ Server akan aktif di `http://localhost:5000`.
 | `PUT` | `/api/survivors/:id` | Edit data penyintas (Admin) | **P04 Manajemen Penyintas** |
 | `DELETE` | `/api/survivors/:id` | Hapus data penyintas (Admin) | **P04 Manajemen Penyintas** |
 | `GET` | `/api/devices` | Daftar semua perangkat dan status baterai | **P05 Manajemen Perangkat** |
+| `POST` | `/api/devices` | Tambah perangkat berdasarkan MAC address, posko, baterai, dan penyintas opsional | **P05 Manajemen Perangkat** |
 | `POST` | `/api/devices/:id/pair` | Pasangkan / lepas perangkat ke penyintas | **P05 Manajemen Perangkat** |
 | `GET` | `/api/devices/:id/haptic-events` | Riwayat trigger getaran haptic grounding | **P05 Manajemen Perangkat** |
 | `GET` | `/api/staff` | Daftar staf posko | **P06 Manajemen Staf** |

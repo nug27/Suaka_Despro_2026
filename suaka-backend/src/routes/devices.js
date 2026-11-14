@@ -3,6 +3,27 @@ import { query } from "../config/db.js";
 
 const router = Router();
 
+router.post("/", async (req, res) => {
+  const { mac_address, posko_id, survivor_id, battery_percentage } = req.body || {};
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  if (typeof mac_address !== "string" || !/^([0-9a-f]{2}:){5}[0-9a-f]{2}$/i.test(mac_address.trim())) return res.status(400).json({ success: false, message: "MAC address harus berformat AA:BB:CC:DD:EE:FF." });
+  if (typeof posko_id !== "string" || !uuid.test(posko_id) || (survivor_id && (typeof survivor_id !== "string" || !uuid.test(survivor_id)))) return res.status(400).json({ success: false, message: "Pilih posko dan penyintas dari daftar yang tersedia." });
+  const battery = battery_percentage == null || battery_percentage === "" ? null : Number(battery_percentage);
+  if (battery !== null && (!Number.isInteger(battery) || battery < 0 || battery > 100 || !["string", "number"].includes(typeof battery_percentage))) return res.status(400).json({ success: false, message: "Baterai harus berupa bilangan bulat 0–100." });
+  try {
+    const { rows } = await query(
+      `INSERT INTO devices (mac_address, posko_id, survivor_id, battery_percentage) VALUES ($1, $2, $3, $4) RETURNING *`,
+      [mac_address.trim().toUpperCase(), posko_id, survivor_id || null, battery]
+    );
+    return res.status(201).json({ success: true, data: rows[0] });
+  } catch (err) {
+    if (err.code === "23505") return res.status(409).json({ success: false, message: "MAC address sudah terdaftar." });
+    if (err.code === "23503") return res.status(400).json({ success: false, message: "Posko atau penyintas tidak ditemukan. Muat ulang halaman." });
+    console.error("Create device error:", err);
+    return res.status(500).json({ success: false, message: "Gagal menyimpan perangkat." });
+  }
+});
+
 /**
  * GET /api/devices
  * Sesuai Wireframe P05: Manajemen Perangkat (daftar MAC, status, baterai, survivor)

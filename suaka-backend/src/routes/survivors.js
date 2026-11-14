@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { query } from "../config/db.js";
+import { query, pool } from "../config/db.js";
 
 const router = Router();
 
@@ -176,60 +176,48 @@ router.get("/:id", async (req, res) => {
  * Sesuai Wireframe P04: Tambah Penyintas Baru (Admin)
  */
 router.post("/", async (req, res) => {
+  const body = req.body || {};
+  const { full_name, camp_location, gender, date_of_birth, current_address, posko_id, assigned_staff_id, emergency_contact_name, emergency_contact_phone, emergency_contact_relation, device_id } = body;
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const fail = (message) => res.status(400).json({ success: false, message });
+  if (typeof full_name !== "string" || !full_name.trim() || (!posko_id && (typeof camp_location !== "string" || !camp_location.trim()))) return fail("Nama dan lokasi posko wajib diisi.");
+  if ([posko_id, assigned_staff_id, device_id].some((value) => value && (typeof value !== "string" || !uuid.test(value)))) return fail("Pilih posko, staf, dan perangkat dari daftar yang tersedia.");
+  if (gender && !["L", "P"].includes(gender)) return fail("Jenis kelamin tidak valid.");
+  if (emergency_contact_relation && !["orang_tua", "saudara_kandung", "kerabat", "teman", "lainnya"].includes(emergency_contact_relation)) return fail("Hubungan kontak darurat tidak valid.");
+  if (date_of_birth && (typeof date_of_birth !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date_of_birth) || !Number.isFinite(Date.parse(date_of_birth)) || new Date(date_of_birth).toISOString().slice(0, 10) !== date_of_birth || Date.parse(date_of_birth) > Date.now())) return fail("Tanggal lahir tidak valid atau berada di masa depan.");
+  if ([camp_location, current_address, emergency_contact_name, emergency_contact_phone].some((value) => value != null && typeof value !== "string")) return fail("Alamat dan kontak darurat harus berupa teks.");
+  let client;
   try {
-    const {
-      full_name,
-      camp_location,
-      gender,
-      date_of_birth,
-      current_address,
-      posko_id,
-      assigned_staff_id,
-      emergency_contact_name,
-      emergency_contact_phone,
-      emergency_contact_relation,
-      device_id,
-    } = req.body;
-
-    if (!full_name || !camp_location) {
-      return res.status(400).json({
-        success: false,
-        message: "Nama dan lokasi kamp wajib diisi.",
-      });
+    client = await pool.connect();
+    await client.query("BEGIN");
+    let location = camp_location?.trim();
+    if (posko_id) {
+      const { rows } = await client.query("SELECT camp_id FROM posko WHERE id = $1", [posko_id]);
+      if (!rows[0]) { await client.query("ROLLBACK"); return fail("Posko tidak ditemukan."); }
+      location = rows[0].camp_id;
     }
-
-    const sql = `
-      INSERT INTO survivors (
-        full_name, camp_location, gender, date_of_birth, current_address,
-        posko_id, assigned_staff_id, emergency_contact_name, emergency_contact_phone, emergency_contact_relation
-      )
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-      RETURNING *
-    `;
-
-    const { rows } = await query(sql, [
-      full_name,
-      camp_location,
-      gender || null,
-      date_of_birth || null,
-      current_address || null,
-      posko_id || null,
-      assigned_staff_id || null,
-      emergency_contact_name || null,
-      emergency_contact_phone || null,
-      emergency_contact_relation || null,
-    ]);
-
-    const newSurvivor = rows[0];
-
-    // Pasangkan device jika dipilih
-    if (device_id && newSurvivor?.id) {
-      await query("UPDATE devices SET survivor_id = $1 WHERE id = $2", [newSurvivor.id, device_id]);
+    if (device_id) {
+      const { rows } = await client.query("SELECT id, survivor_id FROM devices WHERE id = $1 FOR UPDATE", [device_id]);
+      if (!rows[0] || rows[0].survivor_id) {
+        await client.query("ROLLBACK");
+        return res.status(409).json({ success: false, message: "Perangkat tidak tersedia atau sudah dipasangkan ke penyintas lain." });
+      }
     }
-
-    return res.status(201).json({ success: true, data: newSurvivor });
+    const { rows } = await client.query(
+      `INSERT INTO survivors (full_name, camp_location, gender, date_of_birth, current_address, posko_id, assigned_staff_id, emergency_contact_name, emergency_contact_phone, emergency_contact_relation)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *`,
+      [full_name.trim(), location, gender || null, date_of_birth || null, current_address?.trim() || null, posko_id || null, assigned_staff_id || null, emergency_contact_name?.trim() || null, emergency_contact_phone?.trim() || null, emergency_contact_relation || null]
+    );
+    if (device_id) await client.query("UPDATE devices SET survivor_id = $1 WHERE id = $2", [rows[0].id, device_id]);
+    await client.query("COMMIT");
+    return res.status(201).json({ success: true, data: rows[0] });
   } catch (err) {
-    return res.status(500).json({ success: false, message: err.message });
+    if (client) await client.query("ROLLBACK");
+    if (["23503", "23514", "22007", "22008"].includes(err.code)) return fail("Data posko, staf, tanggal lahir, atau kontak darurat tidak valid. Muat ulang halaman dan periksa isian.");
+    console.error("Create survivor error:", err);
+    return res.status(500).json({ success: false, message: "Gagal menyimpan penyintas." });
+  } finally {
+    client?.release();
   }
 });
 

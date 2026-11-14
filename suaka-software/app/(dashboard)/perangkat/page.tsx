@@ -3,17 +3,17 @@
 import { useEffect, useMemo, useState } from "react";
 import { DeviceTable } from "@/src/components/features/perangkat/table-perangkat";
 import { ManagementListPage } from "@/src/components/management/management-list-page";
-import { mockDevices, type MockDevice } from "@/src/data/management-mock-data";
+import { type MockDevice } from "@/src/data/management-mock-data";
 import type { ManagementFilter } from "@/src/components/management/management-toolbar";
 import { apiRequest } from "@/src/lib/api";
 
 export default function Page() {
-  const [rows, setRows] = useState<MockDevice[]>(mockDevices);
+  const [rows, setRows] = useState<MockDevice[]>([]);
 
   useEffect(() => {
     apiRequest("/devices")
       .then((res) => {
-        if (res?.success && Array.isArray(res.data) && res.data.length > 0) {
+        if (res?.success && Array.isArray(res.data)) {
           setRows(
             res.data.map((item: any) => ({
               id: item.id,

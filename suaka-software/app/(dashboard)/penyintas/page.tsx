@@ -7,12 +7,10 @@ import { Pagination } from "@/src/components/ui/pagination";
 import { Button } from "@/src/components/ui/button";
 import { apiRequest } from "@/src/lib/api";
 import {
-  dashboardMockSurvivors,
   getDeviceStatus,
   getPhysiologicalStatus,
   isWithinDataRange,
   type DashboardSurvivor,
-  USE_DASHBOARD_MOCK_DATA,
 } from "@/src/data/dashboard-mock-data";
 import {
   DashboardFilters,
@@ -39,13 +37,13 @@ export default function PenyintasPage() {
     null,
   );
   const [survivors, setSurvivors] = useState<DashboardSurvivor[]>(
-    USE_DASHBOARD_MOCK_DATA ? dashboardMockSurvivors : []
+    []
   );
 
   useEffect(() => {
     apiRequest("/survivors")
       .then((res) => {
-        if (res?.success && Array.isArray(res.data) && res.data.length > 0) {
+        if (res?.success && Array.isArray(res.data)) {
           setSurvivors(
             res.data.map((item: any) => ({
               id: item.id,

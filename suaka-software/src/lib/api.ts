@@ -1,9 +1,19 @@
-const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:5000/api";
+// Browser calls stay on the frontend origin; Next.js forwards them to the backend.
+const BASE_URL = "/api";
 
 export async function apiRequest(endpoint: string, options?: RequestInit) {
-  const res = await fetch(`${BASE_URL}${endpoint}`, {
-    headers: { "Content-Type": "application/json" },
-    ...options,
-  });
-  return res.json();
+  let res: Response;
+  try {
+    const headers = new Headers(options?.headers);
+    if (!headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+    res = await fetch(`${BASE_URL}${endpoint}`, { ...options, headers });
+  } catch {
+    throw new Error("Tidak dapat terhubung ke server. Periksa koneksi lalu coba lagi.");
+  }
+  if (!res.headers.get("content-type")?.includes("application/json")) {
+    throw new Error(`API tidak merespons dengan benar (HTTP ${res.status}). Pastikan backend aktif dan muat ulang halaman.`);
+  }
+  const result = await res.json();
+  if (!res.ok) throw new Error(result?.message || `Permintaan gagal (HTTP ${res.status}).`);
+  return result;
 }

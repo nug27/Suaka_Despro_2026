@@ -9,6 +9,7 @@ import devicesRouter from "./routes/devices.js";
 import staffRouter from "./routes/staff.js";
 import setupRouter from "./routes/setup.js";
 import transferRouter from "./routes/transfer.js";
+import poskoRouter from "./routes/posko.js";
 
 // Muat variabel lingkungan
 dotenv.config({ path: ".env.local" });
@@ -29,6 +30,7 @@ app.use("/api/devices", devicesRouter);
 app.use("/api/staff", staffRouter);
 app.use("/api/setup", setupRouter);
 app.use("/api/transfer", transferRouter);
+app.use("/api/posko", poskoRouter);
 
 // Health check endpoint
 app.get("/health", (req, res) => {

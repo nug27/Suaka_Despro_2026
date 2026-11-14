@@ -77,6 +77,9 @@ Server akan aktif di `http://localhost:5000`.
 |---|---|---|---|
 | `GET` | `/health` | Cek status server | System |
 | `POST` | `/api/auth/login` | Login staf & cek role (`admin` / `nakes`) | **P01 Login** |
+| `POST` | `/api/posko` | Tambah posko | Manajemen Posko |
+| `GET` | `/api/posko/:id` | Detail posko berdasarkan UUID | Edit Posko |
+| `PUT` | `/api/posko/:id` | Perbarui kode, alamat, koordinator, dan hotline posko | Edit Posko |
 | `GET` | `/api/dashboard` | Ringkasan statistik & daftar penyintas (dengan anomali diprioritaskan paling atas) | **P02 Ringkasan** |
 | `GET` | `/api/survivors` | Daftar semua penyintas | **P04 Manajemen Penyintas** |
 | `GET` | `/api/survivors/:id` | Detail penyintas + riwayat telemetri (filter 1h/6h/24h) + log haptic | **P03 Detail Penyintas** |

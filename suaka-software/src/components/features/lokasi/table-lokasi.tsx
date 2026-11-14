@@ -4,7 +4,7 @@ import type { MockPosko } from "@/src/data/management-mock-data";
 import type { ReactNode } from "react";
 export function LokasiTable({ rows, onDelete, footer }: { rows: MockPosko[]; onDelete: (row: MockPosko) => void; footer?: ReactNode }) {
   return <ManagementTable title="Daftar Posko" rows={rows} editBasePath="/lokasi" onDelete={onDelete} columns={[
-    { header: "ID / Kode Posko", render: (row) => <span className="font-medium">{row.id}</span> },
+    { header: "ID / Kode Posko", render: (row) => <span className="font-medium">{row.name}</span> },
     { header: "Alamat", render: (row) => row.address, mobileClassName: "col-span-2" },
     { header: "Koordinator", render: (row) => row.coordinatorId },
     { header: "Hotline", render: (row) => row.hotline },

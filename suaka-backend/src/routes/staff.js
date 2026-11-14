@@ -68,25 +68,32 @@ router.get("/posko", async (req, res) => {
  */
 router.post("/", async (req, res) => {
   try {
-    const { full_name, role, email, contact_number, current_address, posko_id, password } = req.body;
+    const { full_name, role, email, contact_number, current_address, posko_id, password } = req.body || {};
 
-    if (!full_name || !role || !email) {
+    if (typeof full_name !== "string" || !full_name.trim() || !["admin", "nakes"].includes(role) || typeof email !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       return res.status(400).json({
         success: false,
-        message: "Nama lengkap, role ('admin'/'nakes'), dan email wajib diisi.",
+        message: "Isi nama lengkap, role admin/nakes, dan alamat email yang valid.",
       });
+    }
+
+    if (posko_id != null && posko_id !== "" && (typeof posko_id !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(posko_id))) {
+      return res.status(400).json({ success: false, message: "Pilih posko dari daftar yang tersedia." });
+    }
+    if ([contact_number, current_address, password].some((value) => value != null && typeof value !== "string")) {
+      return res.status(400).json({ success: false, message: "Kontak, alamat, dan kata sandi harus berupa teks." });
     }
 
     const { rows } = await query(
       `INSERT INTO posko_staff (full_name, role, email, contact_number, current_address, posko_id, password)
        VALUES ($1, $2, $3, $4, $5, $6, $7)
-       RETURNING *`,
+       RETURNING id, full_name, role, email, contact_number, current_address, posko_id, created_at`,
       [
-        full_name,
+        full_name.trim(),
         role,
-        email,
-        contact_number || null,
-        current_address || null,
+        email.trim(),
+        contact_number?.trim() || null,
+        current_address?.trim() || null,
         posko_id || null,
         password || "Admin123!",
       ]
@@ -94,7 +101,10 @@ router.post("/", async (req, res) => {
 
     return res.status(201).json({ success: true, data: rows[0] });
   } catch (err) {
-    return res.status(500).json({ success: false, message: err.message });
+    if (err.code === "23505") return res.status(409).json({ success: false, message: "Email sudah digunakan oleh staf lain." });
+    if (err.code === "23503") return res.status(400).json({ success: false, message: "Posko tidak ditemukan. Muat ulang daftar posko." });
+    console.error("Create staff error:", err);
+    return res.status(500).json({ success: false, message: "Gagal menyimpan staf. Silakan coba lagi." });
   }
 });
 

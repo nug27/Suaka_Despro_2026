@@ -3,17 +3,17 @@
 import { useEffect, useState } from "react";
 import { StaffTable } from "@/src/components/features/staff/table-staff";
 import { ManagementListPage } from "@/src/components/management/management-list-page";
-import { mockStaff, type MockStaff } from "@/src/data/management-mock-data";
+import { type MockStaff } from "@/src/data/management-mock-data";
 import type { ManagementFilter } from "@/src/components/management/management-toolbar";
 import { apiRequest } from "@/src/lib/api";
 
 export default function Page() {
-  const [rows, setRows] = useState<MockStaff[]>(mockStaff);
+  const [rows, setRows] = useState<MockStaff[]>([]);
 
   useEffect(() => {
     apiRequest("/staff")
       .then((res) => {
-        if (res?.success && Array.isArray(res.data) && res.data.length > 0) {
+        if (res?.success && Array.isArray(res.data)) {
           setRows(
             res.data.map((item: any) => ({
               id: item.id,

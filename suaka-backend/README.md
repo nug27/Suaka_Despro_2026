@@ -90,6 +90,7 @@ Server akan aktif di `http://localhost:5000`.
 | `POST` | `/api/devices/:id/pair` | Pasangkan / lepas perangkat ke penyintas | **P05 Manajemen Perangkat** |
 | `GET` | `/api/devices/:id/haptic-events` | Riwayat trigger getaran haptic grounding | **P05 Manajemen Perangkat** |
 | `GET` | `/api/staff` | Daftar staf posko | **P06 Manajemen Staf** |
+| `GET` | `/api/staff/:id` | Detail staf berdasarkan UUID untuk form edit | **P06 Manajemen Staf** |
 | `POST` | `/api/staff` | Tambah staf posko baru | **P06 Manajemen Staf** |
 | `PUT` | `/api/staff/:id` | Update data staf posko | **P06 Manajemen Staf** |
 | `DELETE` | `/api/staff/:id` | Hapus staf posko | **P06 Manajemen Staf** |

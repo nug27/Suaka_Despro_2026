@@ -2,6 +2,21 @@ import { Router } from "express";
 import { query } from "../config/db.js";
 
 const router = Router();
+const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const publicFields = "id, full_name, role, email, contact_number, current_address, posko_id, created_at";
+
+function validateStaff(body, partial = false) {
+  if ((!partial || body.full_name !== undefined) && (typeof body.full_name !== "string" || !body.full_name.trim())) return "Nama lengkap wajib diisi.";
+  if ((!partial || body.role !== undefined) && !["admin", "nakes"].includes(body.role)) return "Pilih role admin atau nakes.";
+  if ((!partial || body.email !== undefined) && (typeof body.email !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email.trim()))) return "Isi alamat email yang valid.";
+  if (body.posko_id != null && body.posko_id !== "" && (typeof body.posko_id !== "string" || !uuidPattern.test(body.posko_id))) return "Pilih posko dari daftar yang tersedia.";
+  if ([body.contact_number, body.current_address, body.password].some((value) => value != null && typeof value !== "string")) return "Kontak, alamat, dan kata sandi harus berupa teks.";
+}
+
+router.param("id", (req, res, next, id) => {
+  if (!uuidPattern.test(id)) return res.status(400).json({ success: false, message: "ID staf tidak valid. Buka Edit dari daftar staf." });
+  next();
+});
 
 /**
  * GET /api/staff
@@ -62,6 +77,17 @@ router.get("/posko", async (req, res) => {
   }
 });
 
+router.get("/:id", async (req, res) => {
+  try {
+    const { rows } = await query(`SELECT ${publicFields} FROM posko_staff WHERE id = $1`, [req.params.id]);
+    if (!rows[0]) return res.status(404).json({ success: false, message: "Staf tidak ditemukan." });
+    return res.json({ success: true, data: rows[0] });
+  } catch (err) {
+    console.error("Read staff error:", err);
+    return res.status(500).json({ success: false, message: "Gagal memuat staf." });
+  }
+});
+
 /**
  * POST /api/staff
  * Sesuai Wireframe P06: Tambah Staf Baru (Admin)
@@ -70,19 +96,8 @@ router.post("/", async (req, res) => {
   try {
     const { full_name, role, email, contact_number, current_address, posko_id, password } = req.body || {};
 
-    if (typeof full_name !== "string" || !full_name.trim() || !["admin", "nakes"].includes(role) || typeof email !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      return res.status(400).json({
-        success: false,
-        message: "Isi nama lengkap, role admin/nakes, dan alamat email yang valid.",
-      });
-    }
-
-    if (posko_id != null && posko_id !== "" && (typeof posko_id !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(posko_id))) {
-      return res.status(400).json({ success: false, message: "Pilih posko dari daftar yang tersedia." });
-    }
-    if ([contact_number, current_address, password].some((value) => value != null && typeof value !== "string")) {
-      return res.status(400).json({ success: false, message: "Kontak, alamat, dan kata sandi harus berupa teks." });
-    }
+    const message = validateStaff(req.body || {});
+    if (message) return res.status(400).json({ success: false, message });
 
     const { rows } = await query(
       `INSERT INTO posko_staff (full_name, role, email, contact_number, current_address, posko_id, password)
@@ -115,28 +130,37 @@ router.post("/", async (req, res) => {
 router.put("/:id", async (req, res) => {
   try {
     const { id } = req.params;
+    const body = req.body || {};
+    const message = validateStaff(body, true);
+    if (message) return res.status(400).json({ success: false, message });
     const allowed = ["full_name", "role", "email", "contact_number", "current_address", "posko_id", "password"];
     const updates = [];
     const params = [id];
 
     for (const key of allowed) {
-      if (req.body[key] !== undefined) {
-        params.push(req.body[key]);
+      if (body[key] !== undefined) {
+        const value = typeof body[key] === "string" && key !== "password" ? body[key].trim() : body[key];
+        params.push(["posko_id", "contact_number", "current_address"].includes(key) ? value || null : value);
         updates.push(`${key} = $${params.length}`);
       }
     }
 
     if (updates.length === 0) {
-      const { rows } = await query("SELECT * FROM posko_staff WHERE id = $1", [id]);
+      const { rows } = await query(`SELECT ${publicFields} FROM posko_staff WHERE id = $1`, [id]);
+      if (!rows[0]) return res.status(404).json({ success: false, message: "Staf tidak ditemukan." });
       return res.json({ success: true, data: rows[0] });
     }
 
-    const sql = `UPDATE posko_staff SET ${updates.join(", ")} WHERE id = $1 RETURNING *`;
+    const sql = `UPDATE posko_staff SET ${updates.join(", ")} WHERE id = $1 RETURNING ${publicFields}`;
     const { rows } = await query(sql, params);
 
+    if (!rows[0]) return res.status(404).json({ success: false, message: "Staf tidak ditemukan." });
     return res.json({ success: true, data: rows[0] });
   } catch (err) {
-    return res.status(500).json({ success: false, message: err.message });
+    if (err.code === "23505") return res.status(409).json({ success: false, message: "Email sudah digunakan oleh staf lain." });
+    if (err.code === "23503") return res.status(400).json({ success: false, message: "Posko tidak ditemukan. Muat ulang daftar posko." });
+    console.error("Update staff error:", err);
+    return res.status(500).json({ success: false, message: "Gagal menyimpan perubahan staf." });
   }
 });
 

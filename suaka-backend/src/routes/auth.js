@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { query } from "../config/db.js";
+import bcrypt from "bcrypt";
 
 const router = Router();
 
@@ -23,13 +24,25 @@ router.post("/login", async (req, res) => {
     // Cari user di tabel posko_staff
     const { rows } = await query(
       "SELECT * FROM posko_staff WHERE email = $1 LIMIT 1",
-      [email]
+      [email],
     );
 
     const staffProfile = rows[0];
 
     // Jika staff tidak ditemukan atau password tidak cocok (jika password diset)
-    if (!staffProfile || (staffProfile.password && staffProfile.password !== password)) {
+    if (!staffProfile || !staffProfile.password_hash) {
+      return res.status(401).json({
+        success: false,
+        message: "Kredensial tidak valid atau akun tidak terdaftar.",
+      });
+    }
+
+    const passwordValid = await bcrypt.compare(
+      password,
+      staffProfile.password_hash,
+    );
+
+    if (!passwordValid) {
       return res.status(401).json({
         success: false,
         message: "Kredensial tidak valid atau akun tidak terdaftar.",
@@ -51,7 +64,9 @@ router.post("/login", async (req, res) => {
     });
   } catch (err) {
     console.error("Auth login error:", err);
-    return res.status(500).json({ success: false, message: "Terjadi kesalahan server." });
+    return res
+      .status(500)
+      .json({ success: false, message: "Terjadi kesalahan server." });
   }
 });
 

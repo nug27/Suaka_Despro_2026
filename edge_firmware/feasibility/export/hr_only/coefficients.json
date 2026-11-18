@@ -1,0 +1,14 @@
+{
+  "feature_order": [
+    "hr"
+  ],
+  "coef": [
+    [
+      3.286915807729147
+    ]
+  ],
+  "intercept": [
+    -1.0373666697603177
+  ],
+  "logit": "intercept + sum(coef_i * x_i), contribution_i=coef_i*x_i"
+}

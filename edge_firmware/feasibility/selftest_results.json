@@ -1,0 +1,62 @@
+{
+  "ppg_1_2hz": {
+    "hr_bpm": 71.98590485779009,
+    "rr_frac": 1.0
+  },
+  "coefficient_checks": [
+    {
+      "model": "hr",
+      "p_pickle": 0.4462985010833139,
+      "p_manual": 0.4462985010833139,
+      "abs_diff": 0.0,
+      "logit": -0.21563771782803087,
+      "contribution": [
+        0.8217289519322868
+      ]
+    },
+    {
+      "model": "hr_eda",
+      "p_pickle": 0.2133939130203371,
+      "p_manual": 0.2133939130203371,
+      "abs_diff": 0.0,
+      "logit": -1.304587783652212,
+      "contribution": [
+        0.8991035808122035,
+        -0.4080005478824073
+      ]
+    }
+  ],
+  "wesad_full_data_fit_checks": [
+    {
+      "model": "hr",
+      "ba_full_subject_training": 0.8492920936741162,
+      "confusion": [
+        [
+          232,
+          35
+        ],
+        [
+          31,
+          151
+        ]
+      ],
+      "n": 449
+    },
+    {
+      "model": "hr_eda",
+      "ba_full_subject_training": 0.9530497592295345,
+      "confusion": [
+        [
+          261,
+          6
+        ],
+        [
+          13,
+          169
+        ]
+      ],
+      "n": 449
+    }
+  ],
+  "note": "full-data model check, not LOSO and not hardware accuracy"
+}

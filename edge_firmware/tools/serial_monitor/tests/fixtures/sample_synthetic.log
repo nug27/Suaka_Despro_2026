@@ -1,0 +1,18 @@
+# SINTETIS DATA: buatan untuk uji parser/UI, bukan data sensor nyata.
+# It intentionally includes all protocol record types plus na/nan and corrupt text.
+@CFG t=0 fw=synthetic build_date=2026-10-30 build_time=12:00:00 feat_order=hr,rmssd,eda,dtemp win_s=60 stride_s=60 cal_s=30 std_floor=1.00000 ledBrightness=63 sampleAverage=4 ledMode=2 sampleRate=400 pulseWidth=411 adcRange=16384 threshold_finger=na sensor_i2c=MAX30102_OK,SHT31_OK,MPU6050_OK ir_rate_hz=25 repeat=0
+@CAL t=0 event=start acc_reset=0
+@S t=100 ir=10000 red=5000
+@S t=140 ir=10020 red=5010
+@S t=180 ir=10010 red=5005
+@RAW t=1000 ir=10010 red=5005 gsr_adc=2100 temp_c=30.100 hum_pct=na accel_mag=1.00100 finger=na motion=0 state=calibrating eff_rate_hz=25.000 fifo_drop=na dbg_drop=0 heap_free=200000
+@CAL t=1000 event=sample n_hr=0 n_rmssd=0 n_eda=49 n_dtemp=na
+@BEAT t=1200 ir=10030 rr_ms=na bpm=nan accepted=na reason=first_beat
+@BEAT t=2000 ir=10040 rr_ms=800 bpm=75.00000 accepted=1 reason=accepted
+@CAL t=30000 event=done n_hr=20 n_rmssd=17 n_eda=1499 n_dtemp=na mean_hr=75.00000 mean_rmssd=32.00000 mean_eda=2100.00000 mean_dtemp=na std_raw_hr=2.00000 std_raw_rmssd=4.00000 std_raw_eda=20.00000 std_raw_dtemp=na std_used_hr=2.00000 std_used_rmssd=4.00000 std_used_eda=20.00000 std_used_dtemp=na floor_applied_hr=0 floor_applied_rmssd=0 floor_applied_eda=0 floor_applied_dtemp=na reason=na acc_reset=0 repeat=0
+@WIN t=90000 win_id=1 t_start=30000 t_end=90000 hr_count=40 rr_count=40 rmssd_count=39 gsr_count=2999 temp_count=na motion_samples=na finger_samples=na hr=78.00000 rmssd=36.00000 eda=2150.00000 dtemp=0.12000 z0=1.5000000 z1=1.0000000 z2=2.5000000 z3=0.12000 pred_allowed=1 pred=1 skip_reason=na
+@EVT t=90000 event=haptic_trigger detail=prediction_1
+@RAW t=91000 ir=nan red=nan gsr_adc=nan temp_c=nan hum_pct=na accel_mag=nan finger=na motion=1 state=running eff_rate_hz=0.000 fifo_drop=na dbg_drop=2 heap_free=190000
+@WIN t=150000 win_id=2 t_start=90000 t_end=150000 hr_count=0 rr_count=0 rmssd_count=0 gsr_count=0 temp_count=na motion_samples=na finger_samples=na hr=nan rmssd=nan eda=nan dtemp=nan z0=na z1=na z2=na z3=na pred_allowed=0 pred=na skip_reason=baseline_invalid
+[SENSOR] synthetic non-protocol text remains visible
+corrupt line with no tag

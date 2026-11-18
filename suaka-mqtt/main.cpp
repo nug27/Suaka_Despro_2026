@@ -2,9 +2,9 @@
 #include <WiFi.h>
 #include <PubSubClient.h>
 
-const char* WIFI_SSID = "Naa";
-const char* WIFI_PASSWORD = "12345678";
-const char* MQTT_SERVER = "192.168.1.179";
+const char* WIFI_SSID = "Aveo_5G";
+const char* WIFI_PASSWORD = "aveosilver";
+const char* MQTT_SERVER = "192.168.1.30";
 const uint16_t MQTT_PORT = 1883;
 
 // Nama device untuk path topik MQTT (harus cocok dengan wildcard node-red)

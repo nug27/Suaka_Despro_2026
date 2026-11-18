@@ -1,6 +1,7 @@
 // src/routes/setup.js
 import express from "express";
 import { query } from "../config/db.js";
+import bcrypt from "bcrypt";
 
 const router = express.Router();
 
@@ -11,7 +12,9 @@ const router = express.Router();
  */
 router.post("/seed-users", async (req, res) => {
   if (process.env.NODE_ENV === "production") {
-    return res.status(403).json({ error: "Seeding endpoint disabled in production" });
+    return res
+      .status(403)
+      .json({ error: "Seeding endpoint disabled in production" });
   }
 
   try {
@@ -34,15 +37,18 @@ router.post("/seed-users", async (req, res) => {
 
     const created = [];
     for (const u of users) {
+      const passwordHash = await bcrypt.hash(u.password, 12);
+
       const { rows } = await query(
-        `INSERT INTO posko_staff (email, password, role, full_name, posko_id)
+        `INSERT INTO posko_staff
+         (email, password_hash, role, full_name, posko_id)
          VALUES ($1, $2, $3, $4, $5)
-         ON CONFLICT (email) DO UPDATE SET 
-           password = EXCLUDED.password,
-           role = EXCLUDED.role,
-           full_name = EXCLUDED.full_name
-         RETURNING id, email, role, full_name`,
-        [u.email, u.password, u.role, u.full_name, u.posko_id]
+         ON CONFLICT (email) DO UPDATE SET
+          password_hash = EXCLUDED.password_hash,
+          role = EXCLUDED.role,
+          full_name = EXCLUDED.full_name
+        RETURNING id, email, role, full_name`,
+        [u.email, passwordHash, u.role, u.full_name, u.posko_id],
       );
       created.push(rows[0]);
     }

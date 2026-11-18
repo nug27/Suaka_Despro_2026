@@ -1,107 +1,136 @@
-"""
-SUAKA hardware logger GUI.
+"""SUAKA logger GUI for the current ``suaka_sensor_ai`` firmware.
 
-Pasangan firmware: suaka_hw_logger/src/main.cpp (XIAO ESP32S3).
-Menampilkan status tiap modul, grafik live semua sensor, dan menyimpan log CSV.
+The original version consumed the retired H/D/S/I CSV protocol. This version
+consumes @CFG/@S/@RAW/@BEAT/@CAL/@WIN/@EVT records while retaining Tkinter and
+Matplotlib for the desktop display.
 
-Jalankan:  python suaka_logger_gui.py
-Butuh:     pyserial, matplotlib, numpy (tkinter bawaan Python)
+Run from the repository root with: python suaka_logger_gui.py
 """
+
+from __future__ import annotations
 
 import csv
+import math
 import os
 import queue
+import sys
 import threading
 import time
 from collections import deque
 from datetime import datetime
+from pathlib import Path
 
 import numpy as np
 import serial
 import serial.tools.list_ports
 import tkinter as tk
-from tkinter import ttk, messagebox
+from tkinter import messagebox, ttk
 
 import matplotlib
+
 matplotlib.use("TkAgg")
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 from matplotlib.figure import Figure
 
+
+ROOT = Path(__file__).resolve().parent
+PROTOCOL_DIR = ROOT / "edge_firmware" / "tools" / "serial_monitor"
+if str(PROTOCOL_DIR) not in sys.path:
+    sys.path.insert(0, str(PROTOCOL_DIR))
+from protocol import Record, parse_line, value_as_float
+
+
 BAUD = 115200
-FS = 100                      # Hz, laju baris D dari firmware
-MAX_WINDOW_S = 60
 REDRAW_MS = 150
-LOG_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "logs")
+LOG_DIR = ROOT / "logs"
+SERIES = ["ir", "red", "accel_mag", "gsr_adc", "temp_c", "hum_pct", "eff_rate_hz"]
+CSV_COLS = [
+    "t_ms", "ir", "red", "gsr_adc", "temp_c", "hum_pct", "accel_mag",
+    "motion", "state", "eff_rate_hz", "hr", "rmssd", "eda", "dtemp",
+    "z0", "z1", "z2", "z3", "pred_allowed", "pred",
+]
 
-DEFAULT_COLS = ["t_ms", "ir", "red", "ax", "ay", "az", "gx", "gy", "gz", "gsr_mv",
-                "temp_c", "rh", "vbus_v", "shunt_mv", "i_ma", "p_mw", "motor"]
-STATUS_COLS = ["t_ms", "mpu", "max", "sht", "ina", "gsr", "err_mpu", "err_max",
-               "err_sht", "err_ina", "ina_retry", "overrun", "heap"]
-
-# Palet: urutan kategori tetap (biru, oranye, aqua) + warna status yang dicadangkan
 SURFACE = "#fcfcfb"
 PAGE = "#f9f9f7"
 INK = "#0b0b0b"
 INK_2 = "#52514e"
 GRID = "#e4e3df"
-SERIES = ["#2a78d6", "#eb6834", "#1baf7a"]
+PLOT_COLORS = ["#2a78d6", "#eb6834", "#1baf7a"]
 STATUS = {"ok": "#0ca30c", "warn": "#c98500", "error": "#d03b3b", "off": "#8a8984"}
-STATUS_ICON = {"ok": "● OK", "warn": "▲ PERINGATAN", "error": "✖ ERROR",
-               "off": "○ TIDAK ADA"}
-
-FINGER_IR = 50000             # IR di atas ini dianggap ada jari di MAX30102
+STATUS_ICON = {"ok": "● OK", "warn": "▲ PERINGATAN", "error": "✖ ERROR", "off": "○ TIDAK ADA"}
 
 
 class SerialReader(threading.Thread):
-    def __init__(self, port, out_q):
+    """Read complete lines and reconnect after USB CDC disappears."""
+
+    def __init__(self, port: str, out_q: queue.Queue) -> None:
         super().__init__(daemon=True)
         self.port = port
         self.q = out_q
         self.stop_evt = threading.Event()
         self.ser = None
-        self.tx = queue.Queue()
+        self._line_buffer = b""
 
-    def send(self, data):
-        self.tx.put(data)
-
-    def run(self):
-        try:
-            self.ser = serial.Serial(self.port, BAUD, timeout=0.1)
-        except Exception as e:
-            self.q.put(("X", "Gagal buka %s: %s" % (self.port, e)))
-            return
-        self.q.put(("C", self.port))
-        self.ser.write(b"s")      # minta header + status (board tidak reset saat port dibuka)
-        buf = b""
-        while not self.stop_evt.is_set():
-            try:
-                while not self.tx.empty():
-                    self.ser.write(self.tx.get_nowait())
-                chunk = self.ser.read(4096)
-            except Exception as e:
-                self.q.put(("X", "Koneksi putus: %s" % e))
-                break
-            if not chunk:
-                continue
-            buf += chunk
-            *lines, buf = buf.split(b"\n")
-            host_t = time.time()
-            for raw in lines:
-                line = raw.decode(errors="replace").strip()
-                if len(line) > 2 and line[1] == ",":
-                    self.q.put((line[0], line[2:], host_t))
-        try:
-            self.ser.close()
-        except Exception:
-            pass
-        self.q.put(("D_CLOSED", None))
-
-    def stop(self):
+    def stop(self) -> None:
         self.stop_evt.set()
+        if self.ser is not None:
+            try:
+                self.ser.close()
+            except Exception:
+                pass
+
+    def _open(self):
+        connection = serial.Serial(port=None, baudrate=BAUD, timeout=0.2)
+        # Avoid the common ESP32-S3 USB CDC reset when opening the port.
+        connection.dtr = False
+        connection.rts = False
+        connection.port = self.port
+        connection.open()
+        return connection
+
+    def run(self) -> None:
+        connection = None
+        while not self.stop_evt.is_set():
+            if connection is None or not connection.is_open:
+                try:
+                    connection = self._open()
+                    self.ser = connection
+                    self.q.put(("C", self.port, time.time()))
+                except Exception as exc:
+                    self._line_buffer = b""
+                    self.q.put(("X", f"Gagal membuka {self.port}: {exc}", time.time()))
+                    self.stop_evt.wait(1.0)
+                    continue
+            try:
+                chunk = connection.read(4096)
+                if not chunk:
+                    continue
+                self._line_buffer += chunk
+                while b"\n" in self._line_buffer:
+                    raw, self._line_buffer = self._line_buffer.split(b"\n", 1)
+                    line = raw.decode("utf-8", errors="replace").rstrip("\r\n")
+                    if line:
+                        self.q.put(("L", line, time.time()))
+            except Exception as exc:
+                self.q.put(("X", f"Koneksi {self.port} terputus: {exc}", time.time()))
+                try:
+                    connection.close()
+                except Exception:
+                    pass
+                self._line_buffer = b""
+                connection = None
+                self.ser = None
+                self.stop_evt.wait(0.5)
+        if connection is not None:
+            try:
+                connection.close()
+            except Exception:
+                pass
+        self.q.put(("D", None, time.time()))
 
 
 class SensorCard(ttk.Frame):
-    def __init__(self, parent, title, pin):
+    def __init__(self, parent, title: str, pin: str) -> None:
         super().__init__(parent, style="Card.TFrame", padding=(10, 6))
         top = ttk.Frame(self, style="Card.TFrame")
         top.pack(fill="x")
@@ -115,7 +144,7 @@ class SensorCard(ttk.Frame):
         self.detail = ttk.Label(self, text="", style="CardDetail.TLabel", wraplength=230)
         self.detail.pack(fill="x")
 
-    def set(self, state, value=None, detail=None):
+    def set(self, state: str, value: str | None = None, detail: str | None = None) -> None:
         self.status.config(text=STATUS_ICON[state], fg=STATUS[state])
         if value is not None:
             self.value.config(text=value)
@@ -124,32 +153,34 @@ class SensorCard(ttk.Frame):
 
 
 class App(tk.Tk):
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__()
-        self.title("SUAKA Hardware Logger")
+        self.title("SUAKA Hardware Logger - sensor_ai")
         self.geometry("1400x880")
         self.configure(bg=PAGE)
         self._style()
 
-        self.q = queue.Queue()
-        self.reader = None
-        self.cols = list(DEFAULT_COLS)
-        n = FS * MAX_WINDOW_S
-        self.buf = {c: deque(maxlen=n) for c in DEFAULT_COLS + ["gsr_us"]}
-        self.last = {}
-        self.status = None
-        self.prev_status = None
-        self.last_data_host = 0
+        self.q: queue.Queue = queue.Queue()
+        self.reader: SerialReader | None = None
+        self.protocol_mode = "unknown"
+        self.cfg: dict[str, str] = {}
+        self.last_raw: dict[str, str] = {}
+        self.last_cal: dict[str, str] = {}
+        self.last_window: dict[str, str] = {}
+        self.last_structured_host = 0.0
+        self.last_text_host = 0.0
+        self.last_text_line = ""
+        self.beats: deque[tuple[float, str]] = deque(maxlen=1000)
+        self.windows: deque[dict[str, str]] = deque(maxlen=300)
+        self.time_ms: deque[float] = deque(maxlen=30000)
+        self.series = {key: deque(maxlen=30000) for key in SERIES}
         self.rate_count = 0
         self.rate_t0 = time.time()
         self.rate_hz = 0.0
         self.csv_file = None
         self.csv_writer = None
         self.event_file = None
-
         self.window_s = tk.IntVar(value=10)
-        self.gsr_vcc = tk.DoubleVar(value=3300.0)
-        self.gsr_open = tk.DoubleVar(value=1850.0)
 
         self._build_toolbar()
         body = ttk.Frame(self, style="Page.TFrame")
@@ -157,160 +188,130 @@ class App(tk.Tk):
         self._build_cards(body)
         self._build_plots(body)
         self._build_log()
-
         self.refresh_ports()
         self.after(50, self.poll_queue)
         self.after(REDRAW_MS, self.redraw)
         self.after(1000, self.update_health)
         self.protocol("WM_DELETE_WINDOW", self.on_close)
 
-    # ---------------- UI ----------------
-    def _style(self):
-        s = ttk.Style(self)
-        s.theme_use("clam")
-        s.configure("Page.TFrame", background=PAGE)
-        s.configure("Card.TFrame", background=SURFACE, relief="solid", borderwidth=1)
-        s.configure("TLabel", background=PAGE, foreground=INK)
-        s.configure("CardTitle.TLabel", background=SURFACE, foreground=INK, font=("Segoe UI", 10, "bold"))
-        s.configure("CardPin.TLabel", background=SURFACE, foreground=INK_2, font=("Segoe UI", 8))
-        s.configure("CardValue.TLabel", background=SURFACE, foreground=INK, font=("Consolas", 9))
-        s.configure("CardDetail.TLabel", background=SURFACE, foreground=INK_2, font=("Segoe UI", 8))
+    def _style(self) -> None:
+        style = ttk.Style(self)
+        style.theme_use("clam")
+        style.configure("Page.TFrame", background=PAGE)
+        style.configure("Card.TFrame", background=SURFACE, relief="solid", borderwidth=1)
+        style.configure("TLabel", background=PAGE, foreground=INK)
+        style.configure("CardTitle.TLabel", background=SURFACE, foreground=INK, font=("Segoe UI", 10, "bold"))
+        style.configure("CardPin.TLabel", background=SURFACE, foreground=INK_2, font=("Segoe UI", 8))
+        style.configure("CardValue.TLabel", background=SURFACE, foreground=INK, font=("Consolas", 9))
+        style.configure("CardDetail.TLabel", background=SURFACE, foreground=INK_2, font=("Segoe UI", 8))
 
-    def _build_toolbar(self):
+    def _build_toolbar(self) -> None:
         bar = ttk.Frame(self, style="Page.TFrame", padding=(8, 8))
         bar.pack(fill="x")
         ttk.Label(bar, text="Port").pack(side="left")
-        self.port_cb = ttk.Combobox(bar, width=28, state="readonly")
+        self.port_cb = ttk.Combobox(bar, width=30, state="readonly")
         self.port_cb.pack(side="left", padx=4)
         ttk.Button(bar, text="↻", width=3, command=self.refresh_ports).pack(side="left")
         self.conn_btn = ttk.Button(bar, text="Connect", command=self.toggle_connect)
         self.conn_btn.pack(side="left", padx=(6, 14))
-
         self.rec_btn = ttk.Button(bar, text="● Mulai rekam CSV", command=self.toggle_record)
         self.rec_btn.pack(side="left")
         self.rec_lbl = ttk.Label(bar, text="", foreground=INK_2)
         self.rec_lbl.pack(side="left", padx=6)
-
         ttk.Separator(bar, orient="vertical").pack(side="left", fill="y", padx=10)
-        ttk.Label(bar, text="Motor (D8)").pack(side="left")
-        ttk.Button(bar, text="Pulse 0.5 s", command=lambda: self.send(b"m")).pack(side="left", padx=2)
-        ttk.Button(bar, text="ON", width=5, command=lambda: self.send(b"1")).pack(side="left", padx=2)
-        ttk.Button(bar, text="OFF", width=5, command=lambda: self.send(b"0")).pack(side="left", padx=2)
-        ttk.Button(bar, text="Deteksi ulang sensor", command=lambda: self.send(b"r")).pack(side="left", padx=(10, 2))
-
         ttk.Label(bar, text="Jendela").pack(side="left", padx=(14, 2))
-        for w in (10, 30, 60):
-            ttk.Radiobutton(bar, text="%d s" % w, value=w, variable=self.window_s).pack(side="left")
+        for seconds in (10, 30, 60):
+            ttk.Radiobutton(bar, text=f"{seconds} s", value=seconds, variable=self.window_s).pack(side="left")
 
-    def _build_cards(self, body):
+    def _build_cards(self, body) -> None:
         side = ttk.Frame(body, style="Page.TFrame", width=260)
         side.pack(side="left", fill="y", padx=(0, 8))
         side.pack_propagate(False)
         self.cards = {
             "link": SensorCard(side, "Koneksi ESP32-S3", "USB CDC"),
-            "mpu": SensorCard(side, "MPU6050 (GY-521)", "I2C 0x68"),
             "max": SensorCard(side, "MAX30102 PPG", "I2C 0x57"),
-            "sht": SensorCard(side, "GY-SHT31", "I2C 0x44"),
-            "ina": SensorCard(side, "INA219", "I2C 0x40"),
-            "gsr": SensorCard(side, "Grove GSR", "D0 / GPIO1"),
-            "motor": SensorCard(side, "Driver motor", "D8 / GPIO7"),
+            "mpu": SensorCard(side, "MPU6050", "I2C 0x68"),
+            "sht": SensorCard(side, "SHT31", "I2C 0x44"),
+            "gsr": SensorCard(side, "Grove GSR", "ADC D0"),
+            "cal": SensorCard(side, "Kalibrasi", "30 s boot"),
+            "pred": SensorCard(side, "Prediksi", "@WIN"),
         }
-        for c in self.cards.values():
-            c.pack(fill="x", pady=3)
+        for card in self.cards.values():
+            card.pack(fill="x", pady=3)
 
-        cal = ttk.Frame(side, style="Card.TFrame", padding=(10, 6))
-        cal.pack(fill="x", pady=3)
-        ttk.Label(cal, text="Kalibrasi GSR", style="CardTitle.TLabel").grid(row=0, column=0, columnspan=2, sticky="w")
-        ttk.Label(cal, text="Vcc GSR (mV)", style="CardDetail.TLabel").grid(row=1, column=0, sticky="w")
-        ttk.Entry(cal, textvariable=self.gsr_vcc, width=8).grid(row=1, column=1, sticky="e")
-        ttk.Label(cal, text="V open (mV)", style="CardDetail.TLabel").grid(row=2, column=0, sticky="w")
-        ttk.Entry(cal, textvariable=self.gsr_open, width=8).grid(row=2, column=1, sticky="e")
-        ttk.Button(cal, text="Ambil V open (lepas elektroda)", command=self.calibrate_gsr).grid(
-            row=3, column=0, columnspan=2, sticky="ew", pady=(4, 0))
-        cal.columnconfigure(0, weight=1)
-
-    def _build_plots(self, body):
+    def _build_plots(self, body) -> None:
         frame = ttk.Frame(body, style="Page.TFrame")
         frame.pack(side="left", fill="both", expand=True)
         self.fig = Figure(figsize=(10, 7), dpi=90, facecolor=SURFACE)
         self.fig.subplots_adjust(left=0.07, right=0.985, top=0.95, bottom=0.07, hspace=0.55, wspace=0.18)
-        # (judul, [(kolom, label)], satuan) - satu sumbu per panel, tanpa sumbu ganda
         spec = [
             ("PPG MAX30102", [("ir", "IR"), ("red", "Red")], "count"),
-            ("Akselerometer MPU6050", [("ax", "x"), ("ay", "y"), ("az", "z")], "g"),
-            ("Giroskop MPU6050", [("gx", "x"), ("gy", "y"), ("gz", "z")], "°/s"),
-            ("GSR (konduktansi kulit)", [("gsr_us", "GSR")], "µS"),
+            ("Akselerometer MPU6050", [("accel_mag", "|a|")], "g"),
+            ("GSR", [("gsr_adc", "ADC")], "raw ADC"),
             ("Suhu SHT31", [("temp_c", "Suhu")], "°C"),
-            ("Kelembapan SHT31", [("rh", "RH")], "%"),
-            ("Tegangan bus INA219", [("vbus_v", "V bus")], "V"),
-            ("Arus INA219", [("i_ma", "I")], "mA"),
+            ("Kelembapan SHT31", [("hum_pct", "RH")], "%"),
+            ("Laju PPG efektif", [("eff_rate_hz", "Hz")], "Hz"),
         ]
         self.panels = []
-        for i, (title, series, unit) in enumerate(spec):
-            ax = self.fig.add_subplot(4, 2, i + 1)
+        for index, (title, linespec, unit) in enumerate(spec):
+            ax = self.fig.add_subplot(3, 2, index + 1)
             ax.set_facecolor(SURFACE)
-            ax.set_title("%s  [%s]" % (title, unit), loc="left", fontsize=9, color=INK)
+            ax.set_title(f"{title}  [{unit}]", loc="left", fontsize=9, color=INK)
             ax.tick_params(labelsize=7, colors=INK_2, length=0)
             ax.grid(True, color=GRID, linewidth=0.6)
-            for sp in ax.spines.values():
-                sp.set_visible(False)
+            for spine in ax.spines.values():
+                spine.set_visible(False)
             lines = []
-            for k, (col, label) in enumerate(series):
-                (ln,) = ax.plot([], [], color=SERIES[k], linewidth=1.4, label=label)
-                lines.append((col, ln))
-            if len(series) > 1:
-                ax.legend(loc="upper left", fontsize=7, frameon=False, ncol=len(series))
+            for color_index, (column, label) in enumerate(linespec):
+                (line,) = ax.plot([], [], color=PLOT_COLORS[color_index], linewidth=1.4, label=label)
+                lines.append((column, line))
+            if len(linespec) > 1:
+                ax.legend(loc="upper left", fontsize=7, frameon=False, ncol=len(linespec))
             self.panels.append((ax, lines))
         for ax, _ in self.panels[-2:]:
             ax.set_xlabel("detik (0 = sekarang)", fontsize=7, color=INK_2)
         self.canvas = FigureCanvasTkAgg(self.fig, master=frame)
         self.canvas.get_tk_widget().pack(fill="both", expand=True)
 
-    def _build_log(self):
+    def _build_log(self) -> None:
         self.log = tk.Text(self, height=5, bg=SURFACE, fg=INK, font=("Consolas", 8), relief="flat")
         self.log.pack(fill="x", padx=8, pady=(0, 8))
 
-    def log_msg(self, msg):
-        line = "%s  %s\n" % (datetime.now().strftime("%H:%M:%S"), msg)
+    def log_msg(self, message: str) -> None:
+        line = f"{datetime.now().strftime('%H:%M:%S')}  {message}\n"
         self.log.insert("end", line)
         self.log.see("end")
         if int(self.log.index("end-1c").split(".")[0]) > 400:
             self.log.delete("1.0", "100.0")
         if self.event_file:
             self.event_file.write(line)
+            self.event_file.flush()
 
-    # ---------------- Koneksi ----------------
-    def refresh_ports(self):
+    def refresh_ports(self) -> None:
         ports = list(serial.tools.list_ports.comports())
-        items = ["%s  %s" % (p.device, p.description) for p in ports]
+        items = [f"{port.device}  {port.description}" for port in ports]
         self.port_cb["values"] = items
-        # VID Espressif 0x303A = USB-Serial/JTAG ESP32-S3
-        pick = next((i for i, p in enumerate(ports) if p.vid == 0x303A), 0 if items else None)
+        pick = next((index for index, port in enumerate(ports) if port.vid == 0x303A), 0 if items else None)
         if pick is not None:
             self.port_cb.current(pick)
+        self.log_msg("Port ditemukan: " + (", ".join(port.device for port in ports) if ports else "tidak ada"))
 
-    def toggle_connect(self):
-        if self.reader:
+    def toggle_connect(self) -> None:
+        if self.reader is not None:
             self.reader.stop()
+            self.reader.join(timeout=1.0)
             self.reader = None
             self.conn_btn.config(text="Connect")
             return
-        sel = self.port_cb.get().split()
-        if not sel:
-            messagebox.showwarning("Port", "Tidak ada port serial.")
+        selected = self.port_cb.get().split()
+        if not selected:
+            messagebox.showwarning("Port", "Tidak ada port serial. Klik refresh dan pastikan ESP32 muncul di Device Manager.")
             return
-        self.reader = SerialReader(sel[0], self.q)
+        self.reader = SerialReader(selected[0], self.q)
         self.reader.start()
         self.conn_btn.config(text="Disconnect")
 
-    def send(self, data):
-        if self.reader:
-            self.reader.send(data)
-        else:
-            self.log_msg("Belum connect.")
-
-    # ---------------- Rekam ----------------
-    def toggle_record(self):
+    def toggle_record(self) -> None:
         if self.csv_file:
             self.csv_file.close()
             self.event_file.close()
@@ -318,183 +319,195 @@ class App(tk.Tk):
             self.rec_btn.config(text="● Mulai rekam CSV")
             self.rec_lbl.config(text="")
             return
-        os.makedirs(LOG_DIR, exist_ok=True)
+        LOG_DIR.mkdir(parents=True, exist_ok=True)
         stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        path = os.path.join(LOG_DIR, "suaka_%s.csv" % stamp)
-        self.csv_file = open(path, "w", newline="")
+        path = LOG_DIR / f"suaka_{stamp}.csv"
+        self.csv_file = path.open("w", newline="", encoding="utf-8")
         self.csv_writer = csv.writer(self.csv_file)
-        self.csv_writer.writerow(["host_time"] + self.cols + ["gsr_us"])
-        self.event_file = open(os.path.join(LOG_DIR, "suaka_%s_events.log" % stamp), "w")
+        self.csv_writer.writerow(["host_time"] + CSV_COLS)
+        self.event_file = (LOG_DIR / f"suaka_{stamp}_events.log").open("w", encoding="utf-8")
         self.rec_btn.config(text="■ Stop rekam")
-        self.rec_lbl.config(text=os.path.basename(path))
-        self.log_msg("Rekam ke %s" % path)
-        if self.status:
-            self.log_msg("Status saat mulai: " + self.describe_status(self.status))
+        self.rec_lbl.config(text=path.name)
+        self.log_msg(f"Rekam ke {path}")
 
-    # ---------------- Data ----------------
-    def gsr_us(self, mv):
-        vcc, vopen = self.safe_float(self.gsr_vcc, 3300), self.safe_float(self.gsr_open, 1850)
-        denom = vopen - mv
-        if denom <= 1:
-            return 0.0
-        ohm = (vcc + 2 * mv) * 10000.0 / denom   # rumus wiki Seeed Grove GSR, versi mV
-        return 1e6 / ohm
+    def _append_series(self, t_ms: float, values: dict[str, object]) -> None:
+        self.time_ms.append(t_ms)
+        for key, buffer in self.series.items():
+            value = values.get(key)
+            if isinstance(value, str):
+                value = value_as_float(value)
+            try:
+                buffer.append(float(value) if value is not None and math.isfinite(float(value)) else np.nan)
+            except (TypeError, ValueError):
+                buffer.append(np.nan)
 
-    @staticmethod
-    def safe_float(var, default):
-        try:
-            return float(var.get())
-        except (tk.TclError, ValueError):
-            return default
-
-    def calibrate_gsr(self):
-        v = list(self.buf["gsr_mv"])[-2 * FS:]
-        if not v:
-            self.log_msg("Belum ada data GSR.")
+    def _write_csv(self, host_t: float, t_ms: float, values: dict[str, object]) -> None:
+        if not self.csv_writer:
             return
-        self.gsr_open.set(round(float(np.nanmean(v)), 1))
-        self.log_msg("V open GSR = %.1f mV" % self.gsr_open.get())
+        row = [host_t]
+        for column in CSV_COLS:
+            row.append(t_ms if column == "t_ms" else values.get(column, ""))
+        self.csv_writer.writerow(row)
+        self.csv_file.flush()
 
-    def poll_queue(self):
+    def _update_cfg_cards(self) -> None:
+        sensor_i2c = self.cfg.get("sensor_i2c", "")
+        for key, label in (("max", "MAX30102"), ("sht", "SHT31"), ("mpu", "MPU6050")):
+            if f"{label}_OK" in sensor_i2c:
+                self.cards[key].set("ok", "OK", "terdeteksi saat boot")
+            elif f"{label}_FAIL" in sensor_i2c:
+                self.cards[key].set("error", "FAIL", "tidak terdeteksi saat boot")
+
+    def _handle_record(self, record: Record, host_t: float) -> None:
+        self.protocol_mode = "current"
+        self.last_structured_host = host_t
+        if record.tag == "CFG":
+            self.cfg.update(record.fields)
+            self._update_cfg_cards()
+            self.log_msg("@CFG diterima: feat_order=" + self.cfg.get("feat_order", "na"))
+        elif record.tag == "S":
+            t_ms = value_as_float(record.get("t"))
+            ir = value_as_float(record.get("ir"))
+            if t_ms is None or ir is None:
+                return
+            values = {"ir": ir, "red": value_as_float(record.get("red"))}
+            self._append_series(t_ms, values)
+            self.rate_count += 1
+            self._write_csv(host_t, t_ms, values)
+        elif record.tag == "RAW":
+            t_ms = value_as_float(record.get("t"))
+            if t_ms is None:
+                return
+            self.last_raw = dict(record.fields)
+            values = {key: record.get(key) for key in ("gsr_adc", "temp_c", "hum_pct", "accel_mag", "eff_rate_hz")}
+            self._append_series(t_ms, values)
+            self._write_csv(host_t, t_ms, {**values, **self.last_raw})
+        elif record.tag == "BEAT":
+            t_ms = value_as_float(record.get("t"))
+            if t_ms is not None:
+                self.beats.append((t_ms, record.get("accepted", "na") or "na"))
+        elif record.tag == "CAL":
+            event = record.get("event", "")
+            if event in {"done", "failed"}:
+                self.last_cal = dict(record.fields)
+                self.log_msg(f"@CAL {event}: n_hr={record.get('n_hr', 'na')} n_rmssd={record.get('n_rmssd', 'na')} n_eda={record.get('n_eda', 'na')}")
+            elif event == "start":
+                self.log_msg("@CAL start: baseline sensor dimulai")
+        elif record.tag == "WIN":
+            self.last_window = dict(record.fields)
+            self.windows.append(dict(record.fields))
+            self.log_msg(f"@WIN id={record.get('win_id', 'na')} pred={record.get('pred', 'na')} allowed={record.get('pred_allowed', 'na')}")
+        elif record.tag == "EVT":
+            self.log_msg(f"@EVT {record.get('event', 'na')} {record.get('detail', 'na')}")
+
+    def on_line(self, line: str, host_t: float) -> None:
+        record = parse_line(line)
+        if record is not None:
+            self._handle_record(record, host_t)
+        elif line.startswith("@"):
+            self.log_msg("Record @ korup diabaikan: " + line[:120])
+        elif line and not line.startswith("#"):
+            self.protocol_mode = "legacy"
+            self.last_text_host = host_t
+            self.last_text_line = line
+            self.log_msg("Legacy/text: " + line[:160])
+
+    def poll_queue(self) -> None:
         try:
             for _ in range(5000):
-                item = self.q.get_nowait()
-                kind = item[0]
-                if kind == "D":
-                    self.on_data(item[1], item[2])
-                elif kind == "S":
-                    self.on_status(item[1])
-                elif kind == "H":
-                    self.cols = item[1].split(",")
-                elif kind == "I":
-                    self.log_msg(item[1])
+                kind, payload, host_t = self.q.get_nowait()
+                if kind == "L":
+                    self.on_line(payload, host_t)
                 elif kind == "C":
-                    self.log_msg("Terhubung ke %s" % item[1])
+                    self.log_msg(f"Terhubung ke {payload} pada {BAUD} baud; menunggu @ record")
                 elif kind == "X":
-                    self.log_msg(item[1])
-                    self.reader = None
+                    self.log_msg(payload)
+                elif kind == "D":
+                    self.log_msg("Reader serial berhenti")
                     self.conn_btn.config(text="Connect")
         except queue.Empty:
             pass
         self.after(50, self.poll_queue)
 
-    def on_data(self, payload, host_t):
-        parts = payload.split(",")
-        if len(parts) != len(self.cols):
-            return
-        try:
-            vals = [float(p) for p in parts]
-        except ValueError:
-            return
-        row = dict(zip(self.cols, vals))
-        row["gsr_us"] = self.gsr_us(row.get("gsr_mv", 0))
-        for c in self.buf:
-            self.buf[c].append(row.get(c, np.nan))
-        self.last = row
-        self.last_data_host = host_t
-        self.rate_count += 1
-        if self.csv_writer:
-            self.csv_writer.writerow(["%.3f" % host_t] + parts + ["%.4f" % row["gsr_us"]])
+    def _raw_float(self, key: str) -> float | None:
+        return value_as_float(self.last_raw.get(key))
 
-    def on_status(self, payload):
-        parts = payload.split(",")
-        if len(parts) != len(STATUS_COLS):
-            return
-        st = dict(zip(STATUS_COLS, (int(p) for p in parts)))
-        self.prev_status, self.status = self.status, st
-        if self.prev_status is None or st["t_ms"] < self.prev_status["t_ms"]:
-            self.log_msg("Status: " + self.describe_status(st))
-        elif self.event_file:
-            self.event_file.write("%s  S %s\n" % (datetime.now().strftime("%H:%M:%S"), payload))
-
-    @staticmethod
-    def describe_status(st):
-        names = [("mpu", "MPU6050"), ("max", "MAX30102"), ("sht", "SHT31"), ("ina", "INA219"), ("gsr", "GSR")]
-        return ", ".join("%s=%s" % (n, "OK" if st[k] else "TIDAK ADA") for k, n in names)
-
-    # ---------------- Kesehatan sensor ----------------
-    def delta(self, key):
-        if not self.status or not self.prev_status or self.status["t_ms"] < self.prev_status["t_ms"]:
-            return 0
-        return self.status[key] - self.prev_status[key]
-
-    def update_health(self):
+    def update_health(self) -> None:
         now = time.time()
-        dt = now - self.rate_t0
-        self.rate_hz = self.rate_count / dt if dt > 0 else 0
-        self.rate_count, self.rate_t0 = 0, now
-        c = self.cards
-        L, st = self.last, self.status
-        alive = self.reader is not None and now - self.last_data_host < 2
-
-        if not self.reader:
-            c["link"].set("off", "Tidak terhubung", "")
+        elapsed = now - self.rate_t0
+        self.rate_hz = self.rate_count / elapsed if elapsed > 0 else 0.0
+        self.rate_count = 0
+        self.rate_t0 = now
+        alive = self.reader is not None and now - self.last_structured_host < 3.0
+        if self.reader is None:
+            self.cards["link"].set("off", "Tidak terhubung", "Pilih COM lalu Connect")
         elif not alive:
-            c["link"].set("error", "Tidak ada data", "Cek kabel / firmware suaka_hw_logger")
-        else:
-            state = "ok" if self.rate_hz > FS * 0.9 else "warn"
-            detail = "overrun=%d  heap=%d B" % (st["overrun"], st["heap"]) if st else ""
-            c["link"].set(state, "%.0f sampel/s  (target %d)" % (self.rate_hz, FS), detail)
-
-        if st and alive:
-            self.health_card("mpu", "err_mpu",
-                             "a=(%.2f, %.2f, %.2f) g" % (L["ax"], L["ay"], L["az"]))
-            finger = L["ir"] > FINGER_IR
-            self.health_card("max", "err_max", "IR=%d  Red=%d" % (L["ir"], L["red"]),
-                             "jari terdeteksi" if finger else "tidak ada jari (IR < %d)" % FINGER_IR)
-            self.health_card("sht", "err_sht", "%.2f °C   %.1f %%RH" % (L["temp_c"], L["rh"]))
-            retry = self.delta("ina_retry")
-            ina_val = "%.3f V  %.1f mA  %.0f mW" % (L["vbus_v"], L["i_ma"], L["p_mw"])
-            if st["ina"] and self.delta("err_ina") == 0 and retry > 0:
-                c["ina"].set("warn", ina_val,
-                             "%d retry/s: chip ter-reset saat bus idle. Cek VCC INA219 = 3V3." % retry)
+            if self.protocol_mode == "legacy":
+                self.cards["link"].set("warn", "Firmware lama", "Terhubung, tetapi belum mengirim @ record. Flash ulang sensor_ai.")
             else:
-                self.health_card("ina", "err_ina", ina_val,
-                                 "bus 0 V: VIN- belum dapat tegangan baterai" if L["vbus_v"] < 0.5 else "")
-            gsr_state = "ok" if st["gsr"] else "warn"
-            c["gsr"].set(gsr_state, "%.0f mV   %.3f µS" % (L["gsr_mv"], L["gsr_us"]),
-                         "" if st["gsr"] else "Output di luar rentang wajar saat boot")
-            c["motor"].set("ok", "ON" if L["motor"] else "OFF",
-                           "Status pin saja; getaran dicek manual (tombol Pulse)")
+                self.cards["link"].set("error", "Tidak ada @ record", "Cek firmware sensor_ai dan kabel USB")
+        elif self.protocol_mode == "legacy":
+            self.cards["link"].set("warn", "Firmware lama", "Output teks terdeteksi; tunggu @CFG/@RAW setelah flash ulang")
+        else:
+            self.cards["link"].set("ok", f"{self.rate_hz:.1f} @S/s", "USB CDC aktif")
+
+        if self.last_raw:
+            finger = self.last_raw.get("finger")
+            ir = self._raw_float("ir")
+            accel = self._raw_float("accel_mag")
+            gsr = self._raw_float("gsr_adc")
+            temp = self._raw_float("temp_c")
+            ppg_samples = value_as_float(self.last_raw.get("ppg_samples"))
+            if ppg_samples is not None and ppg_samples <= 0:
+                self.cards["max"].set("error", "Tidak ada data PPG", "cek kabel/I2C/power MAX30102")
+            elif finger == "1":
+                ir_text = "IR={:.0f}".format(ir) if ir is not None else "IR=na"
+                self.cards["max"].set("ok", "Kontak terdeteksi", ir_text)
+            elif finger == "0":
+                self.cards["max"].set("warn", "Tidak tersentuh", "prediksi ditahan oleh contact gate")
+            if accel is not None and math.isfinite(accel):
+                self.cards["mpu"].set("ok", f"|a|={accel:.3f} g", "@RAW")
+            elif accel is not None:
+                self.cards["mpu"].set("error", "Tidak terbaca", "requestFrom I2C gagal")
+            if gsr is not None and math.isfinite(gsr):
+                self.cards["gsr"].set("ok", f"ADC={gsr:.0f}", "nilai mentah; bukan µS")
+            if temp is not None and math.isfinite(temp):
+                self.cards["sht"].set("ok", f"{temp:.2f} °C", "@RAW")
+            elif temp is not None:
+                self.cards["sht"].set("error", "Tidak terbaca", "requestFrom I2C gagal")
+        if self.last_cal:
+            event = self.last_cal.get("event", "")
+            state = "ok" if event == "done" else "warn"
+            self.cards["cal"].set(state, event, f"HR={self.last_cal.get('n_hr', 'na')} RMSSD={self.last_cal.get('n_rmssd', 'na')} EDA={self.last_cal.get('n_eda', 'na')}")
+        if self.last_window:
+            pred = self.last_window.get("pred", "na")
+            allowed = self.last_window.get("pred_allowed", "na")
+            state = "ok" if pred in {"0", "1"} and allowed == "1" else "warn"
+            self.cards["pred"].set(state, f"pred={pred}", f"allowed={allowed} reason={self.last_window.get('skip_reason', 'na')}")
         self.after(1000, self.update_health)
 
-    def health_card(self, key, err_key, value, detail=""):
-        st = self.status
-        if not st[key]:
-            self.cards[key].set("off", "-", "Tidak terdeteksi saat boot. Coba 'Deteksi ulang'.")
-            return
-        d = self.delta(err_key)
-        if d > 0:
-            self.cards[key].set("error", value, "%d error I2C/detik (total %d)" % (d, st[err_key]))
-        else:
-            self.cards[key].set("ok", value, detail or "error total %d" % st[err_key])
-
-    # ---------------- Grafik ----------------
-    def redraw(self):
-        n = len(self.buf["t_ms"])
-        if n > 1:
-            t = np.asarray(self.buf["t_ms"]) / 1000.0
+    def redraw(self) -> None:
+        if len(self.time_ms) > 1:
+            t = np.asarray(self.time_ms, dtype=float) / 1000.0
+            x = t - t[-1]
             win = self.window_s.get()
-            start = np.searchsorted(t, t[-1] - win)
-            step = max(1, (n - start) // 1500)      # batasi titik per garis supaya tetap ringan
-            idx = slice(start, n, step)
-            x = t[idx] - t[-1]
-            for ax, lines in self.panels:
-                lo, hi = np.inf, -np.inf
-                for col, ln in lines:
-                    y = np.asarray(self.buf[col])[idx]
-                    ln.set_data(x, y)
-                    finite = y[np.isfinite(y)]
+            mask = x >= -win
+            for axis, lines in self.panels:
+                low, high = np.inf, -np.inf
+                for key, line in lines:
+                    y = np.asarray(self.series[key], dtype=float)
+                    line.set_data(x[mask], y[mask])
+                    finite = y[mask][np.isfinite(y[mask])]
                     if finite.size:
-                        lo, hi = min(lo, finite.min()), max(hi, finite.max())
-                ax.set_xlim(-win, 0)
-                if np.isfinite(lo):
-                    pad = (hi - lo) * 0.1 or max(abs(hi) * 0.01, 0.01)
-                    ax.set_ylim(lo - pad, hi + pad)
+                        low, high = min(low, finite.min()), max(high, finite.max())
+                axis.set_xlim(-win, 0)
+                if np.isfinite(low):
+                    pad = (high - low) * 0.1 or max(abs(high) * 0.01, 0.01)
+                    axis.set_ylim(low - pad, high + pad)
             self.canvas.draw_idle()
         self.after(REDRAW_MS, self.redraw)
 
-    def on_close(self):
+    def on_close(self) -> None:
         if self.reader:
             self.reader.stop()
         if self.csv_file:

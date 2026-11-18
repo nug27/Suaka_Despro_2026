@@ -1,0 +1,8 @@
+{
+  "status": "not_checked",
+  "reason": "WESAD files exist locally, but the available Python interpreter could not be started; no numeric values are fabricated.",
+  "required_command": "suaka-ai-core\\venv\\Scripts\\python.exe edge_firmware\\compat_check\\calculate_norm_constants.py",
+  "required_inputs": ["suaka-ai-core/data/S2.pkl through S17.pkl"],
+  "pooled_label_0_std": null,
+  "features": null
+}

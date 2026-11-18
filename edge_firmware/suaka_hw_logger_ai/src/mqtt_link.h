@@ -9,6 +9,7 @@ public:
     void begin();
     void service();
     bool connected();
+    void publishTelemetry(uint32_t now, float gsrMv, float tempC);
 
 private:
     WiFiClient wifiClient_;
@@ -18,6 +19,8 @@ private:
     uint32_t nextWifiAttemptMs_ = 0;
     uint32_t nextMqttAttemptMs_ = 0;
     uint32_t lastHeartbeatMs_ = 0;
+    uint32_t lastTelemetryMs_ = 0;
+    uint32_t telemetrySequence_ = 0;
     bool wifiAnnounced_ = false;
     bool mqttAnnounced_ = false;
 

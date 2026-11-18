@@ -13,6 +13,9 @@ namespace {
 constexpr uint32_t WIFI_RETRY_MS = 10000UL;
 constexpr uint32_t MQTT_RETRY_MS = 5000UL;
 constexpr uint32_t HEARTBEAT_MS = 5000UL;
+constexpr uint32_t TELEMETRY_MS = 10000UL;
+// Existing device row used by the local SUAKA database/demo data.
+constexpr const char* DEVICE_UUID = "d1000000-0000-0000-0000-000000000001";
 }
 
 void SuakaMqttLink::begin() {
@@ -24,6 +27,7 @@ void SuakaMqttLink::begin() {
     nextWifiAttemptMs_ = 0;
     nextMqttAttemptMs_ = 0;
     lastHeartbeatMs_ = millis();
+    lastTelemetryMs_ = millis();
 }
 
 String SuakaMqttLink::mac12() const {
@@ -50,7 +54,8 @@ void SuakaMqttLink::startWifiIfDue(uint32_t now) {
 
 void SuakaMqttLink::connectMqttIfDue(uint32_t now) {
     if (WiFi.status() != WL_CONNECTED || mqtt_.connected() || (int32_t)(now - nextMqttAttemptMs_) < 0) return;
-    IPAddress broker = WiFi.gatewayIP();
+    // IPAddress broker = WiFi.gatewayIP();
+    IPAddress broker(192, 168, 137, 1);
     mqtt_.setServer(broker, SUAKA_MQTT_PORT);
     Serial.println("I,MQTT,MQTT connecting");
     if (mqtt_.connect(clientId_.c_str())) {
@@ -71,6 +76,34 @@ void SuakaMqttLink::publishHeartbeat(uint32_t now) {
         Serial.println("I,MQTT,heartbeat publish failed");
     }
     lastHeartbeatMs_ = now;
+}
+
+void SuakaMqttLink::publishTelemetry(uint32_t now, float gsrMv, float tempC) {
+    if (!mqtt_.connected() || now - lastTelemetryMs_ < TELEMETRY_MS) return;
+
+    char id[40];
+    snprintf(id, sizeof(id), "%08lX-0000-4000-8000-%s",
+             static_cast<unsigned long>(telemetrySequence_++),
+             deviceId_.substring(0, 12).c_str());
+
+    char payload[320];
+    const bool hasTemp = !isnan(tempC);
+    if (hasTemp) {
+        snprintf(payload, sizeof(payload),
+                 "{\"id\":\"%s\",\"device_id\":\"%s\",\"avg_hr_bpm\":null,\"avg_eda_us\":%.2f,\"avg_temp_c\":%.2f}",
+                 id, DEVICE_UUID, static_cast<double>(gsrMv), static_cast<double>(tempC));
+    } else {
+        snprintf(payload, sizeof(payload),
+                 "{\"id\":\"%s\",\"device_id\":\"%s\",\"avg_hr_bpm\":null,\"avg_eda_us\":%.2f,\"avg_temp_c\":null}",
+                 id, DEVICE_UUID, static_cast<double>(gsrMv));
+    }
+
+    if (mqtt_.publish("suaka/test/telemetry", payload)) {
+        Serial.println("I,MQTT,telemetry published");
+    } else {
+        Serial.println("I,MQTT,telemetry publish failed");
+    }
+    lastTelemetryMs_ = now;
 }
 
 void SuakaMqttLink::service() {

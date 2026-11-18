@@ -340,6 +340,8 @@ void loop() {
     if (hasSht && nowMs - lastShtMs >= SHT_PERIOD_MS) { lastShtMs = nowMs; updateSht(); }
     if (hasIna && nowMs - lastInaMs >= INA_PERIOD_MS) { lastInaMs = nowMs; readIna(); }
 
+    mqttLink.publishTelemetry(nowMs, gsrMv, tempC);
+
     Serial.printf("D,%lu,%lu,%lu,%.4f,%.4f,%.4f,%.2f,%.2f,%.2f,%.0f,%.2f,%.1f,%.3f,%.2f,%.1f,%.1f,%d\n",
                   nowMs, ir, red, ax, ay, az, gx, gy, gz, gsrMv, tempC, rh,
                   vbus, shuntMv, iMa, pMw, motorOn);

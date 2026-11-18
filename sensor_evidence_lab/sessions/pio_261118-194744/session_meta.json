@@ -1,0 +1,22 @@
+{
+  "phases": [
+    {
+      "name": "idle_try1",
+      "duration_s": 30.0,
+      "cfg": "teman"
+    },
+    {
+      "name": "idle",
+      "duration_s": 15.0,
+      "cfg": "teman"
+    },
+    {
+      "name": "finger",
+      "duration_s": 60.0,
+      "cfg": "logger"
+    }
+  ],
+  "reference": {},
+  "notes": "idle pertama: board terbalik, sensor PPG menghadap meja tanpa jari -> IR ~68000 (cfg teman) idle pertama: board terbalik, sensor PPG menghadap meja tanpa jari -> IR ~68000 (cfg teman) idle pertama: board terbalik, sensor PPG menghadap meja tanpa jari -> IR ~68000 (cfg teman)",
+  "session": "pio_261118-194744"
+}

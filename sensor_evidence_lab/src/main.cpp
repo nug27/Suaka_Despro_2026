@@ -79,6 +79,8 @@ uint32_t i2cErr = 0, overrun = 0, loopMaxUs = 0, maxSeq = 0;
 bool motorOn = false;
 unsigned long motorOffAt = 0;
 bool maxTempPending = false, shtPending = false;
+int pendingLed = -1;   // arus LED IR yang menunggu ditulis di tick berikutnya (ledsweep)
+
 
 // ---------------- Buffer rekaman (PSRAM) ----------------
 enum : uint8_t { R_F, R_X, R_M, R_T, R_U, R_P, R_G, R_Q, R_E, R_L, R_K, R_W };
@@ -393,6 +395,25 @@ void readMax() {
     }
 }
 
+// Tulis LED IR + verifikasi readback. Gagal: E,MAX,<200+kode Wire>, readback beda: E,MAX,<301+n>.
+void applyPendingLed() {
+    if (pendingLed < 0) return;
+    int v = pendingLed, rb = -1;
+    pendingLed = -1;
+    for (int attempt = 0; attempt < 3; attempt++) {
+        Wire.beginTransmission(ADDR_MAX30102);
+        Wire.write(0x0D);
+        Wire.write(v);
+        int e = Wire.endTransmission();
+        if (e) logErr(1, 200 + e);
+        rb = readReg8(ADDR_MAX30102, 0x0D, 1);
+        if (rb == v) break;
+        logErr(1, 301 + attempt);
+    }
+    rec(R_L, micros(), {v, rb});
+    Serial.printf("  LED IR tulis 0x%02X -> readback 0x%02X %s\n", v, rb & 0xFF, rb == v ? "OK" : "GAGAL");
+}
+
 void maxSlow() {
     if (maxTempPending) {
         int ti = readReg8(ADDR_MAX30102, 0x1F, 1);
@@ -541,10 +562,9 @@ void startSegment(int i, const TestOpt &o) {
     strncpy(segNames[i % MAX_SEG], o.segs[i], 15);
     segNames[i % MAX_SEG][15] = 0;
     rec(R_K, micros(), {i % MAX_SEG});
-    if (o.ledSteps) {
-        writeReg(ADDR_MAX30102, 0x0D, o.ledSteps[i]);
-        rec(R_L, micros(), {o.ledSteps[i], maxCfg.ledRed});
-    }
+    // LED tidak ditulis di sini: dari luar jadwal tick, MAX30102 NACK alamat (kode 2) dan nilai
+    // tidak tersimpan (bukti 2026-11-18). Ditulis di tick berikutnya tepat setelah FIFO dibaca.
+    if (o.ledSteps) pendingLed = o.ledSteps[i];
     Serial.printf("\n  >> SEGMEN %d/%d: %s%s\n", i + 1, o.nseg, o.segs[i],
                   o.manual ? "   (ENTER = lanjut)" : "");
 }
@@ -565,7 +585,7 @@ void runTest(const char *phase, int seconds, const TestOpt &o = TestOpt()) {
     }
     uint32_t tStart = micros();
     Serial.printf("#BEGIN,%s,%d,%lu,%s\n", phase, seconds, tStart, maxCfg.name);
-    rec(R_L, tStart, {maxCfg.ledIr, maxCfg.ledRed});
+    rec(R_L, tStart, {maxCfg.ledIr, readReg8(ADDR_MAX30102, 0x0D, 1)});
     unsigned long nextTick = micros(), lastPrint = millis();
     uint32_t tick = 0;
     bool isMotor = !strcmp(phase, "motor");
@@ -608,14 +628,16 @@ void runTest(const char *phase, int seconds, const TestOpt &o = TestOpt()) {
         if ((long)(now - nextTick) > (long)(4 * TICK_US)) { overrun++; nextTick = now + TICK_US; }
         uint32_t t0 = micros();
         if (hasMpu) readMpu();
-        if (hasMax) readMax();
+        if (hasMax) { readMax(); applyPendingLed(); }
         if (tick % 2 == 0) readGsr();
         if (hasSht && tick % 25 == 0) readSht();
         if (hasIna && tick % 10 == 5) readIna();
         if (tick % 10 == 7) health();
         if (tick % 100 == 50) {
             if (hasMax) maxSlow();
-            if (hasSht) { int32_t st = readShtStatus(); rec(R_U, micros(), {st, st >= 0}); }
+            // Perintah status menimpa hasil ukur yang belum dibaca -> picu ulang pengukuran setelahnya
+            // (bug 2026-11-18: 1 dari 4 baca SHT berisi status 0x0040, CRC 'gagal' 25 %)
+            if (hasSht) { int32_t st = readShtStatus(); rec(R_U, micros(), {st, st >= 0}); triggerSht(); }
         }
         tick++;
         uint32_t d = micros() - t0;
@@ -637,7 +659,8 @@ void runTest(const char *phase, int seconds, const TestOpt &o = TestOpt()) {
     }
     recording = false;
     if (motorOn) setMotor(false);
-    if (o.ledSteps && hasMax) writeReg(ADDR_MAX30102, 0x0D, maxCfg.ledIr);   // kembalikan arus LED
+    // Kembalikan arus LED dengan init ulang penuh: writeReg tunggal di sini terbukti gagal (NACK)
+    if (o.ledSteps && hasMax) initMax();
     if (recFull) Serial.println("!! buffer penuh, tes dipotong");
     Serial.printf("  selesai: %lu record, %lu error I2C, overrun %lu. Dump data...\n", recN, i2cErr, overrun);
     dumpRecords(phase);

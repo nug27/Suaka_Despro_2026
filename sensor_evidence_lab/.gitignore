@@ -9,3 +9,5 @@ __pycache__/
 **/evidence_long.csv
 # Salinan CSV mentah dari branch origin/masih_error (sumber asli tetap di branch itu)
 sessions/hwlogger_*/suaka_*.csv
+# Salinan log di folder sesi (sumber asli ada di logs/)
+sessions/pio_*/device-monitor-*.log

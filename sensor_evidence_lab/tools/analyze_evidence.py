@@ -72,7 +72,7 @@ COLS = {
     "G": ["t", "raw", "raw_min", "raw_max", "mv", "mv_min", "mv_max"],
     "Q": ["t", "sda", "scl", "motor", "heap", "chip_c", "loop_max_us", "i2c_err", "overrun"],
     "E": ["t", "mod", "code"],
-    "L": ["t", "ir_led", "red_led"],      # arus LED (awal tes & tiap langkah ledsweep)
+    "L": ["t", "ir_led", "ir_led_readback"],   # arus LED IR ditulis + readback reg 0x0D (log lama: kolom 2 = LED red)
     "K": ["t", "name"],                   # penanda segmen (ledsweep/gsrcal/accel6)
     "W": ["t", "bpm"],                    # HR smartwatch yang diketik saat tes
 }
@@ -400,8 +400,9 @@ def analyze(src, write_long=True, force_long=False):
         write_long = write_long and force_long     # CSV lama besar; evidence_long hanya kalau --long
     else:
         dfs, boot, info, marks, pmeta = parse(raw_path)
-    if not meta.get("phases"):
-        meta["phases"] = pmeta["phases"]
+    if pmeta.get("phases") or not meta.get("phases"):
+        meta["phases"] = pmeta["phases"]        # log pio/CSV = sumber kebenaran; jangan pakai meta lama
+    meta["reference"] = {}                       # dibangun ulang dari baris R di log
     refs_to_meta(pmeta["refs"], meta)
     meta.setdefault("session", os.path.basename(sdir))
     with open(meta_path, "w", encoding="utf-8") as f:
@@ -454,7 +455,9 @@ def analyze(src, write_long=True, force_long=False):
     scan = {a: int(e) for a, e in bootd["scan"]}
     found_addr = [a for a, e in scan.items() if e == 0]
     for a, name in expected.items():
-        acks = bootd["ack100"].get(a, 0)
+        if a not in bootd["ack100"]:
+            continue          # diag boot tidak terekam di log ini (mis. jembatan tersambung setelah boot)
+        acks = bootd["ack100"][a]
         fd.add(name, "ACK I2C %s (100x)" % a, acks, "100/100",
                "NORMAL" if acks == 100 else ("PERINGATAN" if acks > 0 else "BERMASALAH"),
                "" if acks == 100 else "Alamat tidak stabil/tidak menjawab")
@@ -709,17 +712,20 @@ def analyze(src, write_long=True, force_long=False):
         okfrac = M.ok.mean()
         fd.add("MPU6050", "Fraksi baca sukses", okfrac, "1.0", "NORMAL" if okfrac == 1 else "BERMASALAH")
         who = regs.get(("MPU", "0x75"))
-        fd.add("MPU6050", "WHO_AM_I", who, "104 (0x68)", "NORMAL" if who == 0x68 else "PERINGATAN",
-               "" if who == 0x68 else "Chip klon (0x98=MPU6500/0x72) -> skala bisa beda")
-        rest = M[M.phase == "idle"] if (M.phase == "idle").any() else M
-        rest = rest[rest.ok == 1]
-        am = stats(rest.a_mag_g)
-        fd.add("MPU6050", "[idle] |a| saat diam (g)", am["mean"], "1.000 ± 0.03 g",
-               "NORMAL" if abs(am["mean"] - 1) <= 0.03 else ("PERINGATAN" if abs(am["mean"] - 1) <= 0.08 else "BERMASALAH"),
-               "Offset/skala accel belum dikalibrasi" if abs(am["mean"] - 1) > 0.03 else "")
-        fd.add("MPU6050", "[idle] noise |a| std (g)", am["std"], "< 0.01 g", "NORMAL" if am["std"] < 0.01 else "PERINGATAN",
-               "Besar = board bergetar / tidak diam")
-        for g in ("gx", "gy", "gz"):
+        if who is not None:
+            fd.add("MPU6050", "WHO_AM_I", who, "104 (0x68)", "NORMAL" if who == 0x68 else "PERINGATAN",
+                   "" if who == 0x68 else "Chip klon (0x98=MPU6500/0x72) -> skala bisa beda")
+        rest = M[(M.phase == "idle") & (M.ok == 1)]   # hanya fase idle; tanpa idle -> cek diam dilewati
+        if not len(rest):
+            fd.add("MPU6050", "Cek diam (bias/noise)", "tidak ada fase idle", "jalankan tes idle", "PERINGATAN")
+        am = stats(rest.a_mag_g) if len(rest) else {"mean": np.nan, "std": np.nan}
+        if len(rest):
+            fd.add("MPU6050", "[idle] |a| saat diam (g)", am["mean"], "1.000 ± 0.03 g",
+                   "NORMAL" if abs(am["mean"] - 1) <= 0.03 else ("PERINGATAN" if abs(am["mean"] - 1) <= 0.08 else "BERMASALAH"),
+                   "Offset/skala accel belum dikalibrasi" if abs(am["mean"] - 1) > 0.03 else "")
+            fd.add("MPU6050", "[idle] noise |a| std (g)", am["std"], "< 0.01 g", "NORMAL" if am["std"] < 0.01 else "PERINGATAN",
+                   "Besar = board bergetar / tidak diam")
+        for g in ("gx", "gy", "gz") if len(rest) else ():
             s = stats(rest[g + "_dps"])
             fd.add("MPU6050", "[idle] bias %s (°/s)" % g, s["mean"], "|bias| < 3 °/s (spek pabrik ±20)",
                    "NORMAL" if abs(s["mean"]) < 3 else ("PERINGATAN" if abs(s["mean"]) < 20 else "BERMASALAH"),
@@ -849,9 +855,13 @@ def analyze(src, write_long=True, force_long=False):
         ends.append(last)
         return list(zip(k.name.values, k.dev_t_s.values, ends))
 
-    def settled(df, a, b, frac=0.6):
-        """Ambil bagian akhir segmen (60 %) supaya transisi/settling tidak ikut."""
-        start = b - (b - a) * frac
+    def settled(df, a, b, frac=0.6, max_s=None):
+        """Ambil bagian akhir segmen supaya transisi tidak ikut. Segmen manual (ENTER) bisa panjang dan
+        memuat saat board dipindah -> batasi ke `max_s` detik terakhir (bug accel6 2026-11-18)."""
+        span = (b - a) * frac
+        if max_s is not None:
+            span = min(span, max_s)
+        start = b - span
         return df[(df.dev_t_s >= start) & (df.dev_t_s < b)]
 
     # --- ledsweep: cari arus LED IR terbaik ---
@@ -885,7 +895,7 @@ def analyze(src, write_long=True, force_long=False):
     for ph in [p for p in phases if p.startswith("gsrcal")]:
         rows, v_open_cal = [], np.nan
         for name, a, b in segments(ph):
-            d = settled(G[G.phase == ph], a, b)
+            d = settled(G[G.phase == ph], a, b, 0.6, 5.0)
             if len(d) < 20:
                 continue
             mv = d.mv.values
@@ -920,7 +930,7 @@ def analyze(src, write_long=True, force_long=False):
         pos = {}
         gyro = []
         for name, a, b in segments(ph):
-            d = settled(M[(M.phase == ph) & (M.ok == 1)], a, b, 0.5)
+            d = settled(M[(M.phase == ph) & (M.ok == 1)], a, b, 0.5, 3.0)
             if len(d) < 50:
                 continue
             m = re.search(r"([+-])([XYZ])", name)
@@ -969,7 +979,7 @@ def analyze(src, write_long=True, force_long=False):
         idle = G[G.phase == "idle"]
         vopen = vopen_cal if np.isfinite(vopen_cal) else (
             idle.mv.mean() if len(idle) else (bootd["gsr"][4] if bootd["gsr"] else np.nan))
-        lin = np.polyfit(G.raw, G.mv, 1) if G.raw.notna().all() and G.raw.std() > 5 else [np.nan, np.nan]
+        lin = np.polyfit(G.raw, G.mv, 1) if G.raw.notna().all() and np.ptp(G.raw) > 300 else [np.nan, np.nan]
         for ph in phases:
             d = G[G.phase == ph]
             if len(d) < 10:

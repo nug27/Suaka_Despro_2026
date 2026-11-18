@@ -102,6 +102,19 @@ Dikalibrasi pada 28 window PPG asli: window bersih punya r 0.6-0.7 dengan PI cum
 (DC IR tinggi), sedangkan PI > 5 % selalu artefak. REPORT menampilkan HR per fase dan
 **median window 10 s 'baik'** (dipakai untuk kesimpulan), plus fraksi window baik.
 
+### Untuk agent: jembatan serial (`tools/serial_bridge.py`)
+
+Membuka-tutup port me-reset board (setelan `cfg` hilang). Agent menjalankan jembatan sekali di background,
+lalu mengirim perintah lewat file:
+
+```bash
+py -3.13 tools/serial_bridge.py --port COM7 &          # log -> logs/device-monitor-<tgl>-<jam>.log
+echo "cfg teman" > logs/ctl/001.cmd                   # kirim perintah (baris kosong = ENTER)
+echo 2 > logs/ctl/002.cmd
+py -3.13 tools/serial_bridge.py --wait-end finger      # tunggu #END,finger
+touch logs/ctl/STOP                                     # hentikan jembatan
+```
+
 ### Alternatif: logger Python otomatis
 
 ```powershell

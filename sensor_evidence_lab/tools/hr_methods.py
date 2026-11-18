@@ -22,6 +22,9 @@ PI_MIN = 0.05      # %  di bawah ini praktis tidak ada pulsa
 PI_ARTIFACT = 5.0  # %  di atas ini hampir pasti artefak
 AC_MIN = 0.5       # skor autokorelasi minimum untuk HR "baik"
 AC_RAGU = 0.35
+# DC IR minimum agar dianggap ADA jari (tanpa jari, menghadap udara: IR ~300; menghadap meja: ~68k!).
+# 10k aman untuk semua config yang diuji; pantulan meja TIDAK tersaring oleh DC -> lihat E15.
+DC_MIN = 10000
 
 def lms_like_device(ppg, acc, taps=8, mu=0.01):
     """Port 1:1 lmsFilter() dari suaka_flash_check/src/main.cpp."""
@@ -233,6 +236,8 @@ def signal_quality(ir, red=None, fs=MAX_FS):
     spec = hr_spectral(ir, fs)
     acr = hr_autocorr(ir, fs)
     conf = acr["conf"] if acr else 0.0
+    if np.mean(ir) < DC_MIN:
+        return {"pi": pi, "snr": spec["snr"] if spec else np.nan, "conf": conf, "label": "buruk"}
     ok_pi = PI_MIN <= pi <= PI_ARTIFACT
     label = "baik" if (ok_pi and conf >= AC_MIN) else ("ragu" if (pi <= 2 * PI_ARTIFACT and conf >= AC_RAGU) else "buruk")
     return {"pi": pi, "snr": spec["snr"] if spec else np.nan, "conf": conf, "label": label}

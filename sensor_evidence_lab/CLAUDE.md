@@ -55,13 +55,13 @@ motor haptik) di XIAO ESP32-S3, plus model AI deteksi stres. Keluhan pemilik:
 
 | Topik | Status | Inti |
 |---|---|---|
-| Sensor MAX30102 | ✅ sehat | 5 log asli: HR rujukan saat istirahat 81-95 bpm (cocok smartwatch). Jari terdeteksi, FIFO kontinu |
-| Algoritma HR firmware teman (SparkFun `checkForBeat`) | ❌ penyebab HR tinggi | Detak palsu dari zero-crossing; 13-16 % detak ≥140 bpm; HR window = mean bpm → bias +2.5..21 bpm vs rujukan. Rata-rata 140-160 **belum** tereproduksi (butuh log `@BEAT/@WIN` asli + smartwatch) |
+| Sensor MAX30102 | ✅ sehat | 5 log asli: HR rujukan istirahat 81-95 bpm. Hardware 18-Nov: finger PI 1.24 %, rujukan 80.5 vs jam 70-80; LED linear 0x10-0xBF (E15) |
+| Algoritma HR firmware teman (SparkFun `checkForBeat`) | ⚠️ akurat hanya saat kontak bagus | Kontak bagus: 79.3 vs rujukan 80.5 (E15). Sinyal jelek: 13-16 % detak ≥140 (log lama). **Gate jari IR ≥ 50 000 tertipu pantulan meja → HR hantu 79-109 bpm, 17 % ≥140 tanpa jari (H10)**. Kandidat kuat asal 140-160; butuh log `@BEAT/@WIN` asli untuk konfirmasi |
 | Pipeline AI `suaka_flash_check` / `train_baseline_rf.py` | ❌ overestimate | `find_peaks` tanpa prominence; +4..32 bpm. Juga pakai pin salah (8/9 vs PCB 5/6) + simulator diam-diam |
 | Kualitas sinyal PPG | ⚠️ artefak | PI rendah (0.1-0.2 %) **bukan** masalah (koreksi E11). Yang merusak: artefak kontak/tekanan/gerak; hanya 4-92 % window 10 s yang "baik" |
 | INA219 | ❌ wiring | Terbukti di hardware: chip reset tiap bus I2C diam ≥1 ms → **VCC belum ke 3V3**. Bus 3.18-3.30 V tanpa baterai → VIN- kemungkinan ke rail 3V3. Arus 0 (tidak ada arus lewat shunt) |
 | GSR | ⏸ belum bisa diuji | Probe/elektroda belum dipasang (D0 mentok 3205 mV). Log lama: konstan ~1.9 V = rangkaian terbuka |
-| SHT31 | ⚠️ posisi | 31.6-34.6 °C, RH 57-89 % = campuran kulit + udara lembap; bukan rusak |
+| SHT31 | ✅ sehat / ⚠️ posisi | CRC 100 %, noise 0.012 °C (E15). Nilai log lama 31.6-34.6 °C, RH 57-89 % = campuran kulit + udara lembap |
 | MPU6050 | ⚠️ kalibrasi | Bias gyro x ≈ −8.4 °/s stabil; offset accel ±5 % |
 | Motor D8 | ⏸ belum disolder | Pad terbaca HIGH saat OFF, cek ulang setelah motor terpasang |
 
@@ -76,23 +76,34 @@ motor haptik) di XIAO ESP32-S3, plus model AI deteksi stres. Keluhan pemilik:
 | `tools/hr_methods.py` | Semua metode HR + gate kualitas (port 1:1 firmware teman & pipeline AI) |
 | `tools/compare_hr_methods.py` | Perbandingan metode HR per window pada CSV `suaka_hw_logger` |
 | `tools/evidence_logger.py` | Alternatif perekam otomatis (tanpa pio monitor) |
+| `tools/serial_bridge.py` | **Untuk agent**: jembatan serial yang menahan port tetap terbuka (buka-tutup port me-reset board & menghapus `cfg`); kirim perintah via file `logs/ctl/*.cmd`, tunggu `--wait-end <fase>` |
 | `tools/replicate_flash_check_sim.py` | Uji hipotesis simulator `suaka_flash_check` (E4) |
 | `analyses/2026-11-18_hr_firmware_teman/` | Audit HR firmware teman pada 5 log asli (+ gambar, CSV) |
 | `sessions/hwlogger_suaka_*` | Baseline regresi: 5 log asli teman (sumber: `origin/masih_error`, `edge_firmware/feasibility/logs/`) dianalisis ulang |
 | `logs/device-monitor-*.log` | Log serial hardware 2026-11-18 (diag pertama, bug scan I2C, reboot loop 2 program) |
+
+## Catatan teknis firmware evidence (wajib tahu sebelum mengubah `src/main.cpp`)
+
+- Tulis register MAX30102 **di luar jadwal tick** (mis. dari handler segmen) di-NACK & tidak tersimpan.
+  Tulis di dalam tick tepat setelah `readMax()` (lihat `applyPendingLed()`), dan selalu verifikasi readback.
+- Jangan `analogRead*()` pin I2C tanpa `rtc_gpio_deinit()` sesudahnya (scan I2C menggantung).
+- Membaca status SHT31 menimpa hasil ukur yang belum diambil → picu ulang ukur sesudahnya.
+- Boot diag hanya terekam kalau monitor sudah terbuka saat boot; analyzer melewati cek ACK/WHO kalau tidak ada.
 
 ## Langkah berikutnya (prioritas)
 
 1. Pemilik: sambungkan **VCC INA219 → 3V3**, cek VIN- tidak nyambung ke 3V3 → `diag` harus
    `INA219 idle : OK`. Lalu baterai: **+bat → VIN-**, **VIN+ → BAT+ XIAO**, **−bat → GND** → `bus=`
    sama dengan multimeter.
-2. Sesi hardware penuh (panduan di README): `cfg teman` → `1` idle → `2` finger (ketik HR jam selama tes)
-   → `6` ledsweep → `8` accel6 → `9` motion → `4` skin. Setelah motor & probe GSR ada: `3`, `7 100k,1M`.
+2. Ulang yang belum valid (firmware sudah diperbaiki): `6` ledsweep **dengan jari**, `9` motion, `8` accel6
+   lengkap, `1` idle (untuk bias gyro), `4` skin. Setelah motor & probe GSR ada: `3`, `7 100k,1M`.
+   Sudah valid: finger (E15), uji LED pantulan, idle meja vs udara.
 3. Rekam **firmware teman** (`suaka_sensor_ai`) dengan `pio device monitor -f time -f log2file` +
    smartwatch, analisis dengan `analyze_evidence.py <log>` (bagian "Firmware teman") untuk memastikan
    asal angka 140-160.
-4. Usulan perbaikan ke tim (belum dikerjakan, butuh persetujuan pemilik): ganti `checkForBeat` dengan
-   BPF 0.7-3.5 Hz + prominence/autokorelasi + median RR + gate kualitas; samakan di training.
+4. Usulan perbaikan ke tim (belum dikerjakan, butuh persetujuan pemilik): (a) gate jari jangan hanya IR ≥ 50 000
+   (pantulan lolos) - tambah syarat pulsa periodik (autokorelasi ≥ 0.5) dan PI 0.05-5 %; (b) HR = 60000 /
+   median(RR) + tolak RR menyimpang; (c) pipeline AI/training: tambah prominence atau pakai autokorelasi.
 
 ## Cara memulai sesi kerja baru (untuk agent)
 

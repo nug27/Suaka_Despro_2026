@@ -28,7 +28,8 @@ Dokumen hidup. Update setiap ada sesi rekaman baru (`sessions/`). Tanggal = wakt
 | ID | Hipotesis | Status | Bukti |
 |---|---|---|---|
 | H1 | `suaka_flash_check` pakai pin I2C salah (8/9 vs PCB 5/6) → sensor tidak terdeteksi → PPG diganti **simulator** | **Kemungkinan besar benar untuk PCB saat ini**; tapi simulator **tidak** menghasilkan 140-160 (lihat E4) | E2, E4 |
-| H2 | Algoritma HR (pipeline AI `find_peaks` tanpa prominence; firmware teman `checkForBeat` SparkFun) menghitung puncak palsu sebagai detak → HR terlalu tinggi | **Terbukti pada PPG asli**: firmware teman 13-16 % detak ≥140 bpm, window median 101.6 vs rujukan 88.2; pipeline AI 103.3 | E4, E5, E8-E10 |
+| H2 | Algoritma HR (pipeline AI `find_peaks` tanpa prominence; firmware teman `checkForBeat` SparkFun) menghitung puncak palsu sebagai detak → HR terlalu tinggi | **Diperhalus (E15)**: pipeline AI selalu overestimate (+9 bpm di sinyal bagus). Firmware teman **akurat saat kontak bagus** (79.3 vs rujukan 80.5), detak palsu muncul saat sinyal jelek/artefak (13-16 % ≥140 di log lama) | E4, E5, E8-E10, E15 |
+| H10 | Gate jari firmware teman (IR ≥ 50 000) tertipu pantulan permukaan → HR "hantu" tanpa jari | **Terbukti (E15)**: sensor menghadap meja tanpa jari → IR 68k, 36 detak diterima, HR 79-109, 17 % ≥140 bpm | E15 |
 | H9 | Sinyal PPG lemah (perfusion index rendah) memperparah H2 | **Dikoreksi (E11)**: PI rendah 0.1-0.2 % justru ada di window paling bersih (DC tinggi). Yang merusak adalah **artefak kontak/tekanan/gerak**: hanya 4-92 % window 10 s yang berkualitas baik per blok | E9, E11 |
 | H3 | MAX30102 tidak menghasilkan data (FIFO diam) → IR=0 | **Terbukti di log 21-Okt** (IR=Red=0 selama 126 s); firmware hw_logger sudah ditambah auto re-init, perlu cek ulang | E1 |
 | H4 | INA219 VCC tidak tersambung (chip hidup parasit lewat SDA/SCL, reset saat bus idle) | Didukung komentar & uji di `suaka_hw_logger/src/main.cpp` (CONFIG balik ke 0x399F dalam 20 ms idle, NACK ≥1 ms idle). Perlu bukti sesi baru | E6 |
@@ -148,6 +149,31 @@ pemilik sedang memasang kabel saat board menyala. Setelah GUI ditutup: 60 s stab
 `Reset terakhir: poweron`. Firmware kini mencetak alasan reset (`B,RESET,...`) di `diag`.
 INA219 masih reset tiap bus diam 1 ms, bus 3.18-3.19 V (baterai belum tersambung) → VCC INA belum ke 3V3.
 
+**E15. Sesi hardware 2026-11-18 19:44-20:25** (firmware evidence, `cfg teman`, tanpa baterai/motor/probe GSR;
+log `logs/device-monitor-261118-19*.log`, `-20*.log`; laporan `sessions/pio_261118-*`):
+
+| Tes | Hasil | Sesi |
+|---|---|---|
+| Idle, board terbalik, sensor PPG **menghadap meja, tanpa jari** | IR **67 941** (100 % sampel ≥ ambang jari 50 000). Port firmware teman tetap "menerima" **36 detak**, HR 79-109 bpm per 10 s, **17 % detak ≥ 140 bpm** | `pio_261118-194744` fase `idle_try1` |
+| Idle, sensor menghadap atas (udara) | IR ≈ 313, tidak ada detak | `pio_261118-194744` fase `idle` |
+| **Finger** (jari telunjuk, ringan, diam; smartwatch 70-80 bpm, dilaporkan sebagai rentang) | PI 1.24 %, 25/25 window 'baik'. Rujukan robust/autocorr **80.5 / 80.2**, **firmware teman 79.3** (0 % ≥140), pipeline AI **91.4** (+9) | `pio_261118-195945` |
+| Uji LED, pantulan meja, LED IR 0x10→0xBF | DC IR linear: 17k / 36k / 43k / 79k / 120k / 164k / 251k (0xBF hampir saturasi 262k) → **LED & ADC sehat** | `pio_261118-202220` |
+| Ledsweep dengan jari & motion | **TIDAK VALID**: LED macet di 0x10 (bug firmware evidence, lihat bawah). IR motion 13k karena LED redup, **bukan** kontak jari (koreksi atas pernyataan sesi) | `pio_261118-195945` |
+| accel6 (dibatalkan setelah +Z, −Z) | +Z = 1.02 g. −Z tidak valid (bug analyzer, segmen memuat saat board dibalik) | `pio_261118-195945` |
+| SHT31 | Sehat. "CRC gagal 25 %" = bug firmware evidence (perintah status menimpa hasil ukur) → sudah diperbaiki, sesi 20:14+ CRC 100 % | semua |
+| INA219 | Tetap reset tiap bus diam 1 ms (VCC belum ke 3V3); bus mengambang 0.0-3.3 V | semua |
+| Kestabilan | Reboot `poweron` berulang 19:47-19:53 saat board dibalik/jari ditempel (daya USB putus sesaat; pemilik: "tadi ga sengaja"). Setelahnya stabil | `logs/device-monitor-261118-194744.log` |
+
+Bug tool yang ditemukan & diperbaiki di sesi ini (semua di firmware/analyzer evidence, BUKAN sensor):
+1. Tulis register MAX30102 (LED 0x0D) dari luar jadwal tick I2C → **NACK alamat (kode 2) & nilai tidak
+   tersimpan**, readback tetap nilai lama. Ditulis di tick setelah baca FIFO → selalu OK. Akar masalah
+   pasti belum diketahui; sekarang semua tulis LED diverifikasi readback dan tercatat `L,t,tulis,readback`.
+2. Status SHT31 dibaca saat hasil ukur belum diambil → 1 dari 4 baca berisi status (CRC "gagal").
+3. Segmen manual (accel6/gsrcal) memakai 50-60 % akhir segmen → ikut memuat gerakan; sekarang 3-5 s terakhir.
+4. `session_meta.json` lama dipakai ulang → fase baru tidak dianalisis; sekarang fase selalu dibaca dari log.
+5. Gate kualitas menilai "baik" saat tanpa jari (IR 313) → ditambah syarat DC ≥ 10 000.
+6. Satu blok 100 ms (26 record) hilang di transfer USB saat dump → terdeteksi cek integritas (0.16 %).
+
 ## Fitur tool yang ditambahkan 2026-11-18 (lihat README)
 
 `cfg teman` (paritas config MAX30102 firmware teman), HR smartwatch ber-timestamp saat tes, fase
@@ -180,4 +206,9 @@ Yang akan menjawab:
 |---|---|---|
 | `analyses/2026-11-18_hr_firmware_teman` | Data lama teman (5 log, 7 & 10 Nov), tanpa smartwatch | Sensor OK (median ≈94-95 bpm/detak); algoritma HR teman + artefak kontak → detak palsu |
 | `logs/device-monitor-261118-18*.log` | Hardware asli, firmware evidence, tanpa baterai/motor/probe GSR | E13 (INA VCC, bug scan I2C) & E14 (reboot loop 2 program) |
+| `sessions/pio_261118-194744` | Idle menghadap meja vs menghadap atas (cfg teman) | H10 terbukti: pantulan meja lolos gate jari teman |
+| `sessions/pio_261118-195945` | Finger (kontak bagus) + ledsweep/motion (LED macet, tidak valid) + accel6 parsial | Firmware teman 79.3 vs rujukan 80.5 vs jam 70-80; pipeline AI +9 |
+| `sessions/pio_261118-201422`, `-201847` | Uji LED v1/v2 (bukti bug tulis LED: readback macet 0x10, NACK kode 2) | Bug tool #1 |
+| `sessions/pio_261118-202220` | Uji LED v3 (tulis di tick) pantulan meja | LED & ADC linear, sehat |
+| `logs/device-monitor-261118-194438.log` | Board ternyata menjalankan firmware `suaka_hw_logger` (baris D) sebelum di-flash ulang | Arsip |
 | `sessions/hwlogger_suaka_*` (5) | Log teman diimpor ulang dengan analyzer baru (gate kualitas) | Baseline regresi, lihat E12 |

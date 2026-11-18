@@ -1,0 +1,32 @@
+{
+  "phases": [
+    {
+      "name": "finger",
+      "duration_s": 60.0,
+      "cfg": "teman"
+    },
+    {
+      "name": "ledsweep",
+      "duration_s": 58.0,
+      "cfg": "teman"
+    },
+    {
+      "name": "accel6",
+      "duration_s": 180.0,
+      "cfg": "teman"
+    },
+    {
+      "name": "motion",
+      "duration_s": 60.0,
+      "cfg": "teman"
+    }
+  ],
+  "reference": {
+    "hr_bpm": [
+      70.0,
+      80.0
+    ]
+  },
+  "notes": "finger: HR jam dilaporkan rentang 70-80 bpm (bukan angka persis); sensor menghadap atas; cfg teman finger: HR jam dilaporkan rentang 70-80 bpm (bukan angka persis); sensor menghadap atas; cfg teman motion: HR jam 70-80 bpm; IR turun ke ~13k karena kontak jari berubah saat bergerak; accel6 dibatalkan setelah +Z/-Z finger: HR jam dilaporkan rentang 70-80 bpm (bukan angka persis); sensor menghadap atas; cfg teman motion: HR jam 70-80 bpm; IR turun ke ~13k karena kontak jari berubah saat bergerak; accel6 dibatalkan setelah +Z/-Z finger: HR jam dilaporkan rentang 70-80 bpm (bukan angka persis); sensor menghadap atas; cfg teman motion: HR jam 70-80 bpm; IR turun ke ~13k karena kontak jari berubah saat bergerak; accel6 dibatalkan setelah +Z/-Z",
+  "session": "pio_261118-195945"
+}

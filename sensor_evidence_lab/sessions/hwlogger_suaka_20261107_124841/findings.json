@@ -1,0 +1,714 @@
+{
+  "session": "hwlogger_suaka_20261107_124841",
+  "reference": {},
+  "verdict": {
+    "I2C bus": "TIDAK DIUJI",
+    "Transfer": "TIDAK DIUJI",
+    "Timing": "PERINGATAN",
+    "Firmware": "TIDAK DIUJI",
+    "MAX30102": "BERMASALAH",
+    "Firmware teman": "TIDAK DIUJI",
+    "MPU6050": "BERMASALAH",
+    "SHT31": "BERMASALAH",
+    "INA219": "BERMASALAH",
+    "GSR": "PERINGATAN"
+  },
+  "hr_methods": [
+    {
+      "method": "firmware_teman (SparkFun PBA)",
+      "phase": "finger",
+      "quality": "buruk",
+      "hr_bpm": 99.37930496397573,
+      "n_peaks": 257,
+      "ref_bpm": NaN,
+      "error_bpm": NaN
+    },
+    {
+      "method": "suaka_pipeline (firmware AI)",
+      "phase": "finger",
+      "quality": "buruk",
+      "hr_bpm": 105.45702964885915,
+      "n_peaks": 403,
+      "ref_bpm": NaN,
+      "error_bpm": NaN
+    },
+    {
+      "method": "robust_prominence (rujukan)",
+      "phase": "finger",
+      "quality": "buruk",
+      "hr_bpm": NaN,
+      "n_peaks": NaN,
+      "ref_bpm": NaN,
+      "error_bpm": NaN
+    },
+    {
+      "method": "autocorr (rujukan)",
+      "phase": "finger",
+      "quality": "buruk",
+      "hr_bpm": 50.85824903849988,
+      "n_peaks": NaN,
+      "ref_bpm": NaN,
+      "error_bpm": NaN
+    },
+    {
+      "method": "spectral_welch (info)",
+      "phase": "finger",
+      "quality": "buruk",
+      "hr_bpm": 90.0,
+      "n_peaks": NaN,
+      "ref_bpm": NaN,
+      "error_bpm": NaN
+    },
+    {
+      "method": "firmware_teman (SparkFun PBA) · median window 'baik'",
+      "phase": "finger",
+      "quality": "baik (4/110 window)",
+      "hr_bpm": 94.13003229711225,
+      "n_peaks": NaN,
+      "ref_bpm": NaN,
+      "error_bpm": NaN
+    },
+    {
+      "method": "suaka_pipeline (firmware AI) · median window 'baik'",
+      "phase": "finger",
+      "quality": "baik (4/110 window)",
+      "hr_bpm": 97.4692010800423,
+      "n_peaks": NaN,
+      "ref_bpm": NaN,
+      "error_bpm": NaN
+    },
+    {
+      "method": "robust_prominence (rujukan) · median window 'baik'",
+      "phase": "finger",
+      "quality": "baik (4/110 window)",
+      "hr_bpm": 95.23809523809524,
+      "n_peaks": NaN,
+      "ref_bpm": NaN,
+      "error_bpm": NaN
+    },
+    {
+      "method": "autocorr (rujukan) · median window 'baik'",
+      "phase": "finger",
+      "quality": "baik (4/110 window)",
+      "hr_bpm": 93.99806830829091,
+      "n_peaks": NaN,
+      "ref_bpm": NaN,
+      "error_bpm": NaN
+    },
+    {
+      "method": "firmware_teman (SparkFun PBA)",
+      "phase": "finger_b1",
+      "quality": "buruk",
+      "hr_bpm": 100.81969550531753,
+      "n_peaks": 70,
+      "ref_bpm": NaN,
+      "error_bpm": NaN
+    },
+    {
+      "method": "suaka_pipeline (firmware AI)",
+      "phase": "finger_b1",
+      "quality": "buruk",
+      "hr_bpm": 118.72962527306335,
+      "n_peaks": 185,
+      "ref_bpm": NaN,
+      "error_bpm": NaN
+    },
+    {
+      "method": "robust_prominence (rujukan)",
+      "phase": "finger_b1",
+      "quality": "buruk",
+      "hr_bpm": 61.855670103092784,
+      "n_peaks": 10,
+      "ref_bpm": NaN,
+      "error_bpm": NaN
+    },
+    {
+      "method": "autocorr (rujukan)",
+      "phase": "finger_b1",
+      "quality": "buruk",
+      "hr_bpm": 62.91460040209216,
+      "n_peaks": NaN,
+      "ref_bpm": NaN,
+      "error_bpm": NaN
+    },
+    {
+      "method": "spectral_welch (info)",
+      "phase": "finger_b1",
+      "quality": "buruk",
+      "hr_bpm": 45.0,
+      "n_peaks": NaN,
+      "ref_bpm": NaN,
+      "error_bpm": NaN
+    }
+  ],
+  "findings": [
+    {
+      "module": "INA219",
+      "check": "ACK I2C 0x40 (100x)",
+      "value": 0,
+      "expected": "100/100",
+      "verdict": "BERMASALAH",
+      "explanation": "Alamat tidak stabil/tidak menjawab"
+    },
+    {
+      "module": "SHT31",
+      "check": "ACK I2C 0x44 (100x)",
+      "value": 0,
+      "expected": "100/100",
+      "verdict": "BERMASALAH",
+      "explanation": "Alamat tidak stabil/tidak menjawab"
+    },
+    {
+      "module": "MAX30102",
+      "check": "ACK I2C 0x57 (100x)",
+      "value": 0,
+      "expected": "100/100",
+      "verdict": "BERMASALAH",
+      "explanation": "Alamat tidak stabil/tidak menjawab"
+    },
+    {
+      "module": "MPU6050",
+      "check": "ACK I2C 0x68 (100x)",
+      "value": 0,
+      "expected": "100/100",
+      "verdict": "BERMASALAH",
+      "explanation": "Alamat tidak stabil/tidak menjawab"
+    },
+    {
+      "module": "Timing",
+      "check": "Laju MAX30102 FIFO [finger]",
+      "value": 99.9869,
+      "expected": "100 Hz ±3%, tanpa gap",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "Timing",
+      "check": "Laju MAX30102 FIFO [nocontact_b2]",
+      "value": 100.0,
+      "expected": "100 Hz ±3%, tanpa gap",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "Timing",
+      "check": "Laju MAX30102 FIFO [finger_b1]",
+      "value": 100.0,
+      "expected": "100 Hz ±3%, tanpa gap",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "Timing",
+      "check": "Laju MPU6050 [finger]",
+      "value": 99.9869,
+      "expected": "100 Hz ±3%, tanpa gap",
+      "verdict": "PERINGATAN",
+      "explanation": "gap=1, max dt=30.0 ms"
+    },
+    {
+      "module": "Timing",
+      "check": "Laju MPU6050 [nocontact_b2]",
+      "value": 100.0,
+      "expected": "100 Hz ±3%, tanpa gap",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "Timing",
+      "check": "Laju MPU6050 [finger_b1]",
+      "value": 100.0,
+      "expected": "100 Hz ±3%, tanpa gap",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "Timing",
+      "check": "Laju SHT31 [finger]",
+      "value": 3.9995,
+      "expected": "4 Hz ±3%, tanpa gap",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "Timing",
+      "check": "Laju SHT31 [nocontact_b2]",
+      "value": 4.0,
+      "expected": "4 Hz ±3%, tanpa gap",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "Timing",
+      "check": "Laju SHT31 [finger_b1]",
+      "value": 4.0,
+      "expected": "4 Hz ±3%, tanpa gap",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "Timing",
+      "check": "Laju INA219 [finger]",
+      "value": 9.9987,
+      "expected": "10 Hz ±3%, tanpa gap",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "Timing",
+      "check": "Laju INA219 [nocontact_b2]",
+      "value": 10.0,
+      "expected": "10 Hz ±3%, tanpa gap",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "Timing",
+      "check": "Laju INA219 [finger_b1]",
+      "value": 10.0,
+      "expected": "10 Hz ±3%, tanpa gap",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "Timing",
+      "check": "Laju GSR ADC [finger]",
+      "value": 49.9935,
+      "expected": "50 Hz ±3%, tanpa gap",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "Timing",
+      "check": "Laju GSR ADC [nocontact_b2]",
+      "value": 50.0,
+      "expected": "50 Hz ±3%, tanpa gap",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "Timing",
+      "check": "Laju GSR ADC [finger_b1]",
+      "value": 50.0,
+      "expected": "50 Hz ±3%, tanpa gap",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "Timing",
+      "check": "Laju health/pin [finger]",
+      "value": 9.9987,
+      "expected": "10 Hz ±3%, tanpa gap",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "Timing",
+      "check": "Laju health/pin [nocontact_b2]",
+      "value": 10.0,
+      "expected": "10 Hz ±3%, tanpa gap",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "Timing",
+      "check": "Laju health/pin [finger_b1]",
+      "value": 10.0,
+      "expected": "10 Hz ±3%, tanpa gap",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "MAX30102",
+      "check": "Kontinuitas nomor sampel FIFO",
+      "value": 0,
+      "expected": "0 loncatan",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "MAX30102",
+      "check": "FIFO overflow counter (sampel hilang di chip)",
+      "value": 0,
+      "expected": "0",
+      "verdict": "NORMAL",
+      "explanation": "Host telat menguras FIFO -> sampel hilang"
+    },
+    {
+      "module": "MAX30102",
+      "check": "Laju sampel aktual (clock internal chip)",
+      "value": 99.9921,
+      "expected": "100 sps ±2%",
+      "verdict": "NORMAL",
+      "explanation": "HR dihitung dengan asumsi 100 sps; selisih clock = selisih HR yang sama (%)"
+    },
+    {
+      "module": "MAX30102",
+      "check": "[finger] IR DC rata-rata (count, cfg logger)",
+      "value": 134186.7009,
+      "expected": "jari: 90k-230k; tanpa jari: < 10k",
+      "verdict": "NORMAL",
+      "explanation": "Rentang dari log asli board ini; 0 = FIFO mati; >250k = saturasi"
+    },
+    {
+      "module": "MAX30102",
+      "check": "[finger] Fraksi waktu bergerak (||a|-1| > 0.2 g)",
+      "value": 0.0,
+      "expected": "≈0 untuk finger; >0 untuk motion",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "MAX30102",
+      "check": "[finger] Kualitas sinyal (autokorelasi / PI)",
+      "value": "buruk (r=0.07, PI=1.87%)",
+      "expected": "baik: r ≥ 0.50 & PI 0.05-5 %",
+      "verdict": "BERMASALAH",
+      "explanation": "PI rendah (0.1 %) normal untuk DC tinggi; PI > 5 % = artefak tekanan/gerak"
+    },
+    {
+      "module": "MAX30102",
+      "check": "[finger] Firmware teman: detak ≥140 bpm",
+      "value": 0.144,
+      "expected": "< 0.02",
+      "verdict": "BERMASALAH",
+      "explanation": "Detak palsu checkForBeat; nilai @BEAT yang tampil di monitor"
+    },
+    {
+      "module": "MAX30102",
+      "check": "[finger] Perfusion index IR (%)",
+      "value": 1.8687,
+      "expected": "0.05-5 %",
+      "verdict": "NORMAL",
+      "explanation": "Sangat kecil = tidak ada pulsa; besar = artefak"
+    },
+    {
+      "module": "MAX30102",
+      "check": "[finger] Fraksi window 10 s berkualitas 'baik'",
+      "value": 0.0364,
+      "expected": "≥ 0.5",
+      "verdict": "BERMASALAH",
+      "explanation": "Rendah = kontak/tekanan jari/gerak; HR fase ini tidak bisa dipercaya"
+    },
+    {
+      "module": "MAX30102",
+      "check": "[finger] Bias firmware_teman (SparkFun PBA) vs rujukan (window 'baik')",
+      "value": -0.5544,
+      "expected": "|bias| ≤ 3 bpm",
+      "verdict": "NORMAL",
+      "explanation": "rujukan median = 94.6 bpm"
+    },
+    {
+      "module": "MAX30102",
+      "check": "[finger] Bias suaka_pipeline (firmware AI) vs rujukan (window 'baik')",
+      "value": 3.0308,
+      "expected": "|bias| ≤ 3 bpm",
+      "verdict": "PERINGATAN",
+      "explanation": "rujukan median = 94.6 bpm"
+    },
+    {
+      "module": "MAX30102",
+      "check": "[nocontact_b2] IR DC rata-rata (count, cfg logger)",
+      "value": 952.123,
+      "expected": "jari: 90k-230k; tanpa jari: < 10k",
+      "verdict": "NORMAL",
+      "explanation": "Rentang dari log asli board ini; 0 = FIFO mati; >250k = saturasi"
+    },
+    {
+      "module": "MAX30102",
+      "check": "[finger_b1] IR DC rata-rata (count, cfg logger)",
+      "value": 135868.116,
+      "expected": "jari: 90k-230k; tanpa jari: < 10k",
+      "verdict": "NORMAL",
+      "explanation": "Rentang dari log asli board ini; 0 = FIFO mati; >250k = saturasi"
+    },
+    {
+      "module": "MAX30102",
+      "check": "[finger_b1] Fraksi waktu bergerak (||a|-1| > 0.2 g)",
+      "value": 0.0012,
+      "expected": "≈0 untuk finger; >0 untuk motion",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "MAX30102",
+      "check": "[finger_b1] Kualitas sinyal (autokorelasi / PI)",
+      "value": "buruk (r=0.29, PI=6.32%)",
+      "expected": "baik: r ≥ 0.50 & PI 0.05-5 %",
+      "verdict": "BERMASALAH",
+      "explanation": "PI rendah (0.1 %) normal untuk DC tinggi; PI > 5 % = artefak tekanan/gerak"
+    },
+    {
+      "module": "MAX30102",
+      "check": "[finger_b1] Firmware teman: detak ≥140 bpm",
+      "value": 0.2,
+      "expected": "< 0.02",
+      "verdict": "BERMASALAH",
+      "explanation": "Detak palsu checkForBeat; nilai @BEAT yang tampil di monitor"
+    },
+    {
+      "module": "MAX30102",
+      "check": "[finger_b1] Rasio puncak pipeline AI / rujukan",
+      "value": 18.5,
+      "expected": "≈ 1.0",
+      "verdict": "BERMASALAH",
+      "explanation": "> 1 berarti pipeline menghitung puncak palsu sebagai detak"
+    },
+    {
+      "module": "MAX30102",
+      "check": "[finger_b1] Perfusion index IR (%)",
+      "value": 6.3201,
+      "expected": "0.05-5 %",
+      "verdict": "PERINGATAN",
+      "explanation": "Sangat kecil = tidak ada pulsa; besar = artefak"
+    },
+    {
+      "module": "MAX30102",
+      "check": "[finger_b1] Fraksi window 10 s berkualitas 'baik'",
+      "value": 0.0,
+      "expected": "≥ 0.5",
+      "verdict": "BERMASALAH",
+      "explanation": "Rendah = kontak/tekanan jari/gerak; HR fase ini tidak bisa dipercaya"
+    },
+    {
+      "module": "MPU6050",
+      "check": "Fraksi baca sukses",
+      "value": 1.0,
+      "expected": "1.0",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "MPU6050",
+      "check": "WHO_AM_I",
+      "value": null,
+      "expected": "104 (0x68)",
+      "verdict": "PERINGATAN",
+      "explanation": "Chip klon (0x98=MPU6500/0x72) -> skala bisa beda"
+    },
+    {
+      "module": "MPU6050",
+      "check": "[idle] |a| saat diam (g)",
+      "value": 0.9726,
+      "expected": "1.000 ± 0.03 g",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "MPU6050",
+      "check": "[idle] noise |a| std (g)",
+      "value": 0.0253,
+      "expected": "< 0.01 g",
+      "verdict": "PERINGATAN",
+      "explanation": "Besar = board bergetar / tidak diam"
+    },
+    {
+      "module": "MPU6050",
+      "check": "[idle] bias gx (°/s)",
+      "value": -8.439,
+      "expected": "|bias| < 3 °/s (spek pabrik ±20)",
+      "verdict": "PERINGATAN",
+      "explanation": "Perlu kalibrasi offset gyro (rata-rata saat diam dikurangkan)"
+    },
+    {
+      "module": "MPU6050",
+      "check": "[idle] noise gx std (°/s)",
+      "value": 8.6874,
+      "expected": "< 0.3 °/s",
+      "verdict": "PERINGATAN",
+      "explanation": ""
+    },
+    {
+      "module": "MPU6050",
+      "check": "[idle] bias gy (°/s)",
+      "value": 0.6272,
+      "expected": "|bias| < 3 °/s (spek pabrik ±20)",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "MPU6050",
+      "check": "[idle] noise gy std (°/s)",
+      "value": 6.4958,
+      "expected": "< 0.3 °/s",
+      "verdict": "PERINGATAN",
+      "explanation": ""
+    },
+    {
+      "module": "MPU6050",
+      "check": "[idle] bias gz (°/s)",
+      "value": 1.8992,
+      "expected": "|bias| < 3 °/s (spek pabrik ±20)",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "MPU6050",
+      "check": "[idle] noise gz std (°/s)",
+      "value": 4.1408,
+      "expected": "< 0.3 °/s",
+      "verdict": "PERINGATAN",
+      "explanation": ""
+    },
+    {
+      "module": "MPU6050",
+      "check": "Suhu die MPU (°C)",
+      "value": NaN,
+      "expected": "suhu ruang + 0..10 °C",
+      "verdict": "PERINGATAN",
+      "explanation": ""
+    },
+    {
+      "module": "SHT31",
+      "check": "Fraksi CRC valid",
+      "value": 1.0,
+      "expected": "1.0",
+      "verdict": "NORMAL",
+      "explanation": "CRC salah = data korup di bus I2C"
+    },
+    {
+      "module": "SHT31",
+      "check": "[finger] Suhu (°C) mean/std",
+      "value": "33.65 / 0.157",
+      "expected": "ruang 20-35; kulit 30-36",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "SHT31",
+      "check": "[finger] Noise sampel-ke-sampel suhu (°C)",
+      "value": 0.0129,
+      "expected": "< 0.05 °C (spek repeatability 0.04)",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "SHT31",
+      "check": "[finger] RH (%) mean",
+      "value": 59.0454,
+      "expected": "10-90 %",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "SHT31",
+      "check": "[nocontact_b2] Suhu (°C) mean/std",
+      "value": "33.54 / 0.167",
+      "expected": "ruang 20-35; kulit 30-36",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "SHT31",
+      "check": "[nocontact_b2] Noise sampel-ke-sampel suhu (°C)",
+      "value": 0.0117,
+      "expected": "< 0.05 °C (spek repeatability 0.04)",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "SHT31",
+      "check": "[nocontact_b2] RH (%) mean",
+      "value": 57.0946,
+      "expected": "10-90 %",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "SHT31",
+      "check": "[finger_b1] Suhu (°C) mean/std",
+      "value": "33.53 / 0.088",
+      "expected": "ruang 20-35; kulit 30-36",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "SHT31",
+      "check": "[finger_b1] Noise sampel-ke-sampel suhu (°C)",
+      "value": 0.0139,
+      "expected": "< 0.05 °C (spek repeatability 0.04)",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "SHT31",
+      "check": "[finger_b1] RH (%) mean",
+      "value": 57.8725,
+      "expected": "10-90 %",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "SHT31",
+      "check": "Tren suhu (°C/menit) seluruh sesi",
+      "value": 0.0031,
+      "expected": "|tren| < 0.2 °C/mnt saat lingkungan stabil",
+      "verdict": "NORMAL",
+      "explanation": "Naik terus = pemanasan sendiri dari board/ESP32 (sensor dekat sumber panas)"
+    },
+    {
+      "module": "SHT31",
+      "check": "Suhu SHT31 - suhu die MPU (°C)",
+      "value": NaN,
+      "expected": "informasi",
+      "verdict": "NORMAL",
+      "explanation": "Pembanding silang: keduanya di PCB yang sama"
+    },
+    {
+      "module": "INA219",
+      "check": "Cek level register (ACK/CONFIG/CNVR)",
+      "value": "tidak tersedia",
+      "expected": "-",
+      "verdict": "PERINGATAN",
+      "explanation": "Sumber data (CSV hw_logger) tidak merekam register; pakai firmware evidence untuk bukti ini"
+    },
+    {
+      "module": "INA219",
+      "check": "Tegangan bus (V)",
+      "value": 0.0,
+      "expected": "3.0-4.25 V (1 sel Li-ion)",
+      "verdict": "BERMASALAH",
+      "explanation": "≈0 V = pin VIN- tidak tersambung ke baterai (INA mengukur tegangan di VIN- terhadap GND)"
+    },
+    {
+      "module": "INA219",
+      "check": "Tegangan shunt (mV) mean/std",
+      "value": "0.000 / 0.000",
+      "expected": "≠0 saat ada beban",
+      "verdict": "PERINGATAN",
+      "explanation": "≈0 = tidak ada arus lewat shunt (beban/baterai tidak lewat VIN+→VIN-)"
+    },
+    {
+      "module": "GSR",
+      "check": "[finger] Tegangan output (mV) mean/std",
+      "value": "1988.1 / 3.35",
+      "expected": "idle≈V_open (~1.5-2.2 V); dipakai: lebih rendah dari V_open",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "GSR",
+      "check": "[nocontact_b2] Tegangan output (mV) mean/std",
+      "value": "1962.9 / 39.12",
+      "expected": "idle≈V_open (~1.5-2.2 V); dipakai: lebih rendah dari V_open",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "GSR",
+      "check": "[finger_b1] Tegangan output (mV) mean/std",
+      "value": "1992.4 / 3.02",
+      "expected": "idle≈V_open (~1.5-2.2 V); dipakai: lebih rendah dari V_open",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "GSR",
+      "check": "V_open dipakai (gsrcal 'open' > fase idle > boot) (mV)",
+      "value": NaN,
+      "expected": "dipakai sbg konstanta kalibrasi",
+      "verdict": "PERINGATAN",
+      "explanation": "Firmware lama pakai GSR_ADC_OPEN=2048 (asumsi) / 1850 mV di GUI"
+    }
+  ]
+}

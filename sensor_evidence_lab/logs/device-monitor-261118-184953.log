@@ -1,0 +1,78 @@
+18:49:53.249 > B,SCAN,0x40,0
+18:49:53.250 > B,SCAN,0x44,0
+18:49:53.253 > B,SCAN,0x57,0
+18:49:53.255 > B,SCAN,0x68,0
+18:49:53.257 > B,SCANCOUNT,4
+18:49:53.272 > B,ACK100,0x40,100
+18:49:53.272 >    INA219   0x40 : ACK 100/100 OK
+18:49:53.287 > B,ACK100,0x44,100
+18:49:53.287 >    SHT31    0x44 : ACK 100/100 OK
+18:49:53.302 > B,ACK100,0x57,100
+18:49:53.303 >    MAX30102 0x57 : ACK 100/100 OK
+18:49:53.318 > B,ACK100,0x68,100
+18:49:53.319 >    MPU6050  0x68 : ACK 100/100 OK
+18:49:53.320 > B,REG,MPU,0x19,9
+18:49:53.322 > B,REG,MPU,0x1A,3
+18:49:53.322 > B,REG,MPU,0x1B,0
+18:49:53.324 > B,REG,MPU,0x1C,0
+18:49:53.324 > B,REG,MPU,0x6B,1
+18:49:53.324 > B,REG,MPU,0x75,104
+18:49:53.324 >    MPU6050  : WHO_AM_I=0x68 (asli 0x68) -> OK
+18:49:53.337 > B,REG,MAX,0x02,0
+18:49:53.338 > B,REG,MAX,0x03,2
+18:49:53.338 > B,REG,MAX,0x08,31
+18:49:53.338 > B,REG,MAX,0x09,3
+18:49:53.339 > B,REG,MAX,0x0A,39
+18:49:53.339 > B,REG,MAX,0x0C,36
+18:49:53.340 > B,REG,MAX,0x0D,36
+18:49:53.340 > B,REG,MAX,0xFE,3
+18:49:53.341 > B,REG,MAX,0xFF,21
+18:49:53.341 >    MAX30102 : PART_ID=0x15 (harus 0x15), MODE=0x03 (harus 0x03) -> OK
+18:49:53.343 > B,MAXCFG,logger,31,39,36,36
+18:49:53.343 >    MAX30102 cfg 'logger': FIFO 0x1F, SpO2 0x27, LED red 0x24, IR 0x24
+18:49:53.346 > B,REG,SHT,status,0
+18:49:53.346 >    SHT31    : status=0x0000, heater=off -> OK
+18:49:53.347 > B,REG,INA,0x00_before,14751
+18:49:53.348 > B,REG,INA,0x00_after,2975
+18:49:53.348 > B,REG,INA,0x01,0
+18:49:53.348 > B,REG,INA,0x02,0
+18:49:53.349 > B,REG,INA,0x03,0
+18:49:53.350 > B,REG,INA,0x04,0
+18:49:53.350 > B,REG,INA,0x05,0
+18:49:53.352 >    INA219   : CONFIG awal=0x399F, tulis 0x0B9F -> baca 0x0B9F OK; bus=3.168 V
+18:49:53.353 > B,INAIDLE,0,1,1,2975
+18:49:53.355 > B,INAIDLE,1,1,0,14751
+18:49:53.358 > B,INAIDLE,2,1,0,14751
+18:49:53.364 > B,INAIDLE,5,1,0,14751
+18:49:53.375 > B,INAIDLE,10,1,0,14751
+18:49:53.397 > B,INAIDLE,20,1,0,14751
+18:49:53.448 > B,INAIDLE,50,1,0,14751
+18:49:53.549 > B,INAIDLE,100,1,0,14751
+18:49:53.550 >    INA219 idle : CONFIG hilang/NACK setelah bus diam 1 ms -> MASALAH (VCC INA219 tidak tersuplai?)
+18:49:53.680 > B,GSR,4095.0,0.00,4095,4095,3205.0
+18:49:53.681 >    GSR D0   : 3205 mV (ADC 4095, min 4095 max 4095) -> MASALAH (pin floating / mentok)
+18:49:53.681 > B,FOUND,1,1,1,1
+18:49:53.681 > #END,diag
+18:49:53.681 > ===== selesai, ketik 'help' untuk menu =====
+18:49:53.681 > 
+18:49:53.681 > 
+18:49:53.681 > ================ SUAKA EVIDENCE ================
+18:49:53.681 >  Ketik perintah lalu ENTER:
+18:49:53.681 >   0 / diag          diagnosa pin, scan I2C, register ID, uji idle INA219
+18:49:53.681 >   1 / idle [s]      tanp / finger [s]    jari di MAX30102 + elektroda GSR (default 60 s)
+18:49:53.681 >   3 / motor [s]     motor + respons arus INA219 (default 20 s)
+18:49:53.681 >   4 / skin [s]      SHT31 ditempel kulit (default 60 s)
+18:49:53.681 >   5 / all           diag -> idle -> finger -> motor (ENTER tiap fase)
+18:49:53.682 >   6 / ledsweep      sweep arus LED IR 0x10..0xBF, 8 s/langkah, jari diam
+18:49:53.682 >   7 / gsrcal [R..]  kalibrasi GSR: open + resistor, mis. 'gsrcal 100k,470k,1M'
+18:49:53.682 >   8 / accel6        kalibrasi accel 6 posisi (+Z,-Z,+X,-X,+Y,-Y)
+18:49:53.682 >   9 / motion [s]    jari + gerakan pelan (uji gate gerak, default 60 s)
+18:49:53.682 >   cfg logger|teman  konfigurasi MAX30102 (teman = SparkFun setup firmware suaka_sensor_ai)
+18:49:53.684 >   led <0-255>       set arus LED IR (0x24 = ~7.2 mA, 0x3F = ~12.6 mA)
+18:49:53.684 >   hr 95,97          catat HR smartwatch (di luar tes). SAAT TES: ketik angka saja, mis. 95.95 / skint 34.2 / note <teks>   referensi lain
+18:49:53.684 >   m / on / off      motor pulse 0.5 s / ON / OFF
+18:49:53.684 >   help              menu ini   (saat tes: x = batal)
+18:49:53.684 >  MAX cfg aktif: logger | buffer 95325 record (~340 s)
+18:49:53.684 > =================================================
+18:49:53.685 > 
+18:49:53.685 > suaka> 

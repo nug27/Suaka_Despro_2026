@@ -1,0 +1,183 @@
+# Investigasi sensor SUAKA: hipotesis, bukti, status
+
+Dokumen hidup. Update setiap ada sesi rekaman baru (`sessions/`). Tanggal = waktu laptop.
+
+## Pertanyaan dari pemilik proyek (2026-11-18)
+
+1. HR dari MAX30102 terbaca **140-160 bpm** saat istirahat, padahal 2 smartwatch berbeda
+   membaca **90-100 bpm**. **Sumber angka: firmware buatan teman** (kode belum ada di repo ini,
+   jadi algoritmanya belum bisa diaudit; minta kodenya lalu taruh di `sensor_evidence_lab/external/`).
+   H1/E4 di bawah menguji `suaka_flash_check`, bukan firmware teman. Data mentah dari sesi
+   `sensor_evidence_lab` tetap menjawab apakah **sensornya** benar: kalau HR rujukan dari raw cocok
+   dengan smartwatch, masalahnya ada di algoritma firmware teman, bukan di MAX30102.
+2. Suhu SHT31 "janggal".
+3. GSR dan sensor lain dicurigai belum benar.
+4. INA219 untuk SOC baterai "pembacaannya aneh dan belum bisa bekerja".
+
+## Peta firmware (penting: ada 2 konfigurasi pin berbeda)
+
+| Firmware | SDA/SCL | MOTOR | I2C | Catatan |
+|---|---|---|---|---|
+| `suaka_hw_logger` (+ GUI) | GPIO5 / GPIO6 | GPIO7 | 100 kHz | Pin **hasil probe PCB**. Hanya kirim data, tanpa HR. |
+| `suaka_flash_check` (pipeline AI + RF) | **GPIO8 / GPIO9** | **GPIO4** | **400 kHz** | Satu-satunya firmware yang menghitung HR (`[FEAT] hr=`). `SIM_WHEN_MISSING=1`. |
+| `INA219_LiFePO4_SOC.ino` | GPIO8 / GPIO9 | - | default | Sketch SOC terpisah (Adafruit lib, cal 32V/2A). |
+| `sensor_evidence_lab` (ini) | GPIO5 / GPIO6 | GPIO7 | 100 kHz | Dump mentah untuk bukti. |
+
+## Hipotesis & status
+
+| ID | Hipotesis | Status | Bukti |
+|---|---|---|---|
+| H1 | `suaka_flash_check` pakai pin I2C salah (8/9 vs PCB 5/6) → sensor tidak terdeteksi → PPG diganti **simulator** | **Kemungkinan besar benar untuk PCB saat ini**; tapi simulator **tidak** menghasilkan 140-160 (lihat E4) | E2, E4 |
+| H2 | Algoritma HR (pipeline AI `find_peaks` tanpa prominence; firmware teman `checkForBeat` SparkFun) menghitung puncak palsu sebagai detak → HR terlalu tinggi | **Terbukti pada PPG asli**: firmware teman 13-16 % detak ≥140 bpm, window median 101.6 vs rujukan 88.2; pipeline AI 103.3 | E4, E5, E8-E10 |
+| H9 | Sinyal PPG lemah (perfusion index rendah) memperparah H2 | **Dikoreksi (E11)**: PI rendah 0.1-0.2 % justru ada di window paling bersih (DC tinggi). Yang merusak adalah **artefak kontak/tekanan/gerak**: hanya 4-92 % window 10 s yang berkualitas baik per blok | E9, E11 |
+| H3 | MAX30102 tidak menghasilkan data (FIFO diam) → IR=0 | **Terbukti di log 21-Okt** (IR=Red=0 selama 126 s); firmware hw_logger sudah ditambah auto re-init, perlu cek ulang | E1 |
+| H4 | INA219 VCC tidak tersambung (chip hidup parasit lewat SDA/SCL, reset saat bus idle) | Didukung komentar & uji di `suaka_hw_logger/src/main.cpp` (CONFIG balik ke 0x399F dalam 20 ms idle, NACK ≥1 ms idle). Perlu bukti sesi baru | E6 |
+| H5 | INA219 VIN- tidak tersambung ke baterai → bus 0 V → SOC tidak bisa dihitung | **Terbukti di log 21-Okt** (vbus=0.000, shunt=0.00 selama 126 s) | E1 |
+| H6 | SHT31 membaca suhu **udara/board**, bukan kulit; ada pemanasan dari PCB | Didukung: 29.4-29.7 °C, RH 50-52 % (ambien) di log 21-Okt; perlu uji fase `skin` + termometer | E1 |
+| H7 | GSR belum dikalibrasi: konstanta `GSR_ADC_OPEN=2048` (count) di flash_check ≠ V_open nyata (~1910 mV ≈ 2370 count) | Didukung: GSR log 21-Okt konstan 1898-1924 mV = rangkaian terbuka (elektroda tidak terpasang) → 0 µS | E1, E7 |
+| H8 | MPU6050 belum dikalibrasi (bias gyro, offset accel) | Didukung: bias gx ≈ −8 °/s, \|a\|≈1.06-1.08 g saat diam | E1 |
+
+## Bukti yang sudah terkumpul (tanpa hardware)
+
+**E1. Log lama `suaka_hw_logger/gui/logs/suaka_20261021_005809.csv`** (126.5 s, 12 651 baris, dt 10 ms konstan)
+- `ir`, `red` = **0** di semua baris → MAX30102 terdeteksi (status OK) tapi FIFO tidak menghasilkan sampel.
+- `vbus_v` = 0.000, `shunt_mv` = 0.00, `i_ma` = 0 → INA219 menjawab tapi tidak mengukur apa pun.
+- `gsr_mv` mean 1909 mV, std 3.3 mV (rentang 1898-1924) → konstan = V_open, tidak ada kulit.
+- `temp_c` 29.46-29.67 °C, `rh` 50.3-51.8 % → nilai ruangan, bukan kulit.
+- MPU: `gx` mean −7.97 °/s (bias), `az` mean 1.058 g.
+- Events log: status INA `ina_retry` bertambah ~16/detik → chip sering tidak ACK.
+
+**E2. Review kode `suaka_flash_check/src/main.cpp`**
+- `#define SDA_PIN 8`, `SCL_PIN 9`, `MOTOR_PIN 4` ≠ PCB (5/6/7). `Wire.setClock(400000)`, padahal
+  `suaka_hw_logger` mencatat 400 kHz gagal di rakitan ini.
+- `SIM_WHEN_MISSING 1`: sensor yang tak terdeteksi **diam-diam** diganti simulator; satu-satunya tanda
+  adalah baris boot `PPG MAX30102 (0x57) : SIM`.
+- `readReg()` mengembalikan 0 jika gagal → error I2C jadi data 0 tanpa tanda.
+- `readMax30102()` dipanggil 64 Hz, sensor 100 sps: semua sampel dibaca tapi hanya yang **terakhir**
+  disimpan → decimasi sample-and-hold, jitter waktu puncak ±10 ms (merusak HRV, HR rata-rata relatif aman).
+- `readSht31()` tanpa cek CRC, tanpa RH.
+
+**E4. Replikasi simulator + pipeline (`tools/replicate_flash_check_sim.py`)**
+
+| window akhir (s) | fase sim | HR pipeline | HR simulasi sebenarnya |
+|---|---|---|---|
+| 60 | tenang | 80.8 | 70.7 |
+| 120 | tenang | 86.6 | 70.3 |
+| 210 | stres | 100.1 | 100.2 |
+| 300 | tenang | 95.0 | 70.8 |
+| 360 | tenang | 90.9 | 70.5 |
+
+→ Simulator menghasilkan 80-101 bpm, **bukan** 140-160. Tapi pipeline sudah **overcount 15-35 %**
+pada sinyal simulasi yang hampir bersih (noise σ=3 count) karena `find_peaks` hanya memakai
+`distance=21` (0.33 s), tanpa `prominence`. Pada PPG asli (AC kecil, noise besar) overcount diperkirakan
+lebih parah → mekanisme yang masuk akal untuk 140-160.
+
+**E5. `suaka-ai-core/src/train_baseline_rf.py`** memakai pipeline yang sama
+(`butter(3,[0.5,8])`, `find_peaks(distance=fs*60/180)`). Di data WESAD (Empatica E4, sinyal bersih)
+ini cukup, tapi tidak robust untuk MAX30102 jari. Kalau pipeline diubah, fitur training juga harus
+diubah supaya konsisten.
+
+**E6. `suaka_hw_logger/src/main.cpp` komentar INA219**: "tidak ACK di 0x40 setelah bus idle ≥1 ms
+(0/200 ping), CONFIG balik ke default 0x399F dalam 20 ms idle → chip ter-reset. VCC modul tidak dapat
+suplai tetap". Firmware itu memakai workaround busy-poll; `sensor_evidence_lab` sengaja **tidak** memakai
+workaround supaya gejalanya terekam apa adanya.
+
+**E7. Konstanta GSR**: flash_check `GSR_ADC_OPEN = 2048` (count, asumsi), GUI `gsr_open = 1850 mV`
+(asumsi), log nyata V_open ≈ 1910 mV. `analyze_evidence.py` mengambil V_open dari fase `idle`.
+
+**E8. Firmware teman ditemukan** (2026-11-18): branch `origin/masih_error` (`79d0d98`),
+`edge_firmware/suaka_sensor_ai/src/main.cpp`. Pin sudah benar (GPIO5/6, 100 kHz). HR dari SparkFun
+`checkForBeat()` (PBA zero-crossing), RR 250–2000 ms, HR window = mean bpm. MAX30102 dikonfigurasi
+`setup(0x3F, 4, 2, 400, 411, 16384)` → 100 sps efektif (bukan 25 seperti tertulis di `@CFG`).
+
+**E9. Audit pada 5 rekaman PPG asli** (branch yang sama, `edge_firmware/feasibility/logs/`), detail di
+[`analyses/2026-11-18_hr_firmware_teman/README.md`](analyses/2026-11-18_hr_firmware_teman/README.md):
+- Median bpm per detak ≈ 94–95 → **sensor menangkap pulsa yang benar** (cocok smartwatch 90–100).
+- Perfusion index IR median per rekaman 0.08–0.53 % di 4/5 file (1 file 2.4 %). (Lihat koreksi E11: PI
+  rendah bukan penyebab; artefak yang penyebab.)
+- `checkForBeat` menghasilkan 13–16 % detak ≥ 140 bpm, sebaran 30–240 bpm; HR window 88–123
+  (median 101.6) vs rujukan robust median 88.2.
+- Window rata-rata tidak mencapai 140–160 di rekaman ini → angka 140–160 kemungkinan dari `@BEAT`
+  per detak atau sesi kontak buruk; butuh log serial asli firmware teman + smartwatch.
+
+**E10. Pipeline `suaka_flash_check`/training juga overestimate** pada data asli: median 103.3 bpm;
+`live_predict.py` teman di sesi yang sama melaporkan HR 103–124 (`feasibility/sessions/*/live_log.csv`).
+
+**E11. Gate kualitas dikalibrasi pada data asli** (`tools/hr_methods.py`, `signal_quality`): window
+"baik" = skor autokorelasi ≥ 0.5 dan PI 0.05-5 %. Di window baik, robust/autokorelasi/Welch sepakat
+±2-3 bpm. Window bersih ber-PI 0.1-0.2 %; PI > 5 % selalu artefak.
+
+**E12. Baseline regresi 5 log asli** (`sessions/hwlogger_suaka_*`, median HR window 10 s 'baik'):
+
+| log | blok | window baik | firmware teman | pipeline AI | robust | autocorr |
+|---|---|---|---|---|---|---|
+| 20261107_121548 | finger | 33/123 | 99.1 | 97.8 | 89.6 | 88.3 |
+| 20261107_121548 | finger_b1 / b2 / b3 | 47/106, 9/16, 61/81 | 98.3 / 94.5 / 92.6 | 100.2 / 96.3 / 97.0 | 95.2 / 92.3 / 88.2 | 93.7 / 90.1 / 87.3 |
+| 20261107_124841 | finger | 4/110 | 94.1 | 97.5 | 95.2 | 94.0 |
+| 20261110_112157 | finger | 10/67 | 103.2 | 114.1 | 82.2 | 81.4 |
+| 20261110_112738 | finger | 60/198 | 88.5 | 98.1 | 85.4 | 83.5 |
+| 20261110_120724 | finger / b1 / b2 | 50/68, 37/40, 17/31 | 89.6 / 119.3 / 117.0 | 97.3 / 116.6 / 125.3 | 87.0 / 115.4 / 130.4 | 85.6 / 113.7 / 132.1 |
+
+Istirahat: rujukan 81-95 bpm (cocok smartwatch 90-100). Firmware teman +2.5..21 bpm, pipeline AI
++4..32 bpm di atas rujukan. Blok ~115-132 bpm di 120724 disepakati semua metode (kemungkinan blok
+olahraga; belum ada catatan waktu dari teman).
+
+**E13. Diagnosa hardware pertama dengan firmware evidence** (2026-11-18 18:3x, COM7):
+- I2C sehat: SDA/SCL 3205 mV dengan pulldown internal (pull-up eksternal OK); 0x40/0x44/0x57/0x68
+  ACK 100/100; MPU WHO_AM_I 0x68; MAX PART_ID 0x15, mode 0x03; SHT31 status 0x0040, heater off.
+- **INA219 (H4 terbukti)**: CONFIG saat boot = 0x399F (default reset); tulis 0x0B9F → readback OK;
+  setelah bus diam **1 ms**: NACK dan CONFIG kembali 0x399F (semua uji 1-100 ms). Bus 3.296 V
+  (≈ rail 3V3, bukan tegangan baterai → cek ke mana VIN- tersambung).
+- **GSR**: D0 = 3205 mV, ADC 4095 (mentok rail) di 200 sampel; log lama 1910-1990 mV → modul/kabel
+  sinyal GSR berubah/terlepas.
+- **MOTOR D8**: level pad tetap 1 saat `off`/`on` (pin INPUT_OUTPUT, gpio_get_level) → pin tertarik
+  ke VCC atau short; perlu cek fisik (multimeter D8 saat off, apakah motor bergetar).
+- Konfirmasi pemilik (2026-11-18): **motor belum disolder, probe/elektroda GSR belum dipasang,
+  baterai belum disambung** saat diag ini. Jadi GSR 3205 mV & bus INA 3.296 V bukan bukti kerusakan;
+  hasil INA idle-reset (VCC) tetap berlaku. D8 HIGH saat OFF tetap janggal (pin output yang
+  di-LOW-kan seharusnya terbaca 0) → cek ulang setelah motor/driver terpasang.
+- Bug firmware evidence yang ditemukan & diperbaiki: `analogReadMilliVolts()` pada SDA/SCL
+  memindahkan pin ke mux RTC → scan I2C menggantung (perlu `rtc_gpio_deinit`); boot diag memblok
+  250 ms/baris saat monitor belum terbuka. Error esptool `OSError(22 ... 433)` setelah
+  "Hash of data verified" = efek reset watchdog (USB re-enumerasi), upload sebenarnya sukses.
+
+**E14. Reboot loop & "Disconnected" di pio monitor** (2026-11-18 18:54): 5 file log baru dalam ±40 s,
+masing-masing diawali diag boot. Penyebab: **dua program membuka COM7 bergantian** (GUI
+`suaka_logger_gui.py` + `pio device monitor`); tiap open port me-reset board (DTR/RTS), ditambah
+pemilik sedang memasang kabel saat board menyala. Setelah GUI ditutup: 60 s stabil, 0 putus,
+`Reset terakhir: poweron`. Firmware kini mencetak alasan reset (`B,RESET,...`) di `diag`.
+INA219 masih reset tiap bus diam 1 ms, bus 3.18-3.19 V (baterai belum tersambung) → VCC INA belum ke 3V3.
+
+## Fitur tool yang ditambahkan 2026-11-18 (lihat README)
+
+`cfg teman` (paritas config MAX30102 firmware teman), HR smartwatch ber-timestamp saat tes, fase
+`ledsweep` / `gsrcal` / `accel6` / `motion`, importer CSV `suaka_hw_logger`, parser log firmware teman
+(`@S/@BEAT/@WIN/@RAW/@CFG`), metode autokorelasi + gate kualitas, ringkasan HR dari window baik,
+`table_*.csv` per sesi. Semua diuji pada data sintetis + 5 log asli; **belum diuji di hardware**.
+
+## Data yang masih dibutuhkan (sesi hardware)
+
+Urutan yang disarankan di `pio device monitor`: `cfg teman` → `5` (all, ketik HR jam selama finger)
+→ `6` ledsweep → `7 100k,1M` (butuh 2 resistor) → `8` accel6 → `9` motion → `4` skin. Lalu rekam juga
+firmware teman (`suaka_sensor_ai`) + smartwatch dengan `pio device monitor` dan analisis log-nya.
+
+
+
+Protokol default `evidence_logger.py`: `idle:30, finger:60, motor:20` (+ opsional `skin:60`).
+Referensi yang perlu dicatat: HR 2 smartwatch selama fase finger, suhu/RH ruangan, tegangan
+baterai multimeter, (opsional) suhu kulit termometer.
+
+Yang akan menjawab:
+- H2/H3: `figs/ppg.png` + tabel "Heart rate: perbandingan metode" + rasio jumlah puncak.
+- H4/H5: cek INA219 (CONFIG persist, uji idle, bus V, Δ arus saat motor ON).
+- H6: SHT31 idle vs skin vs termometer, tren pemanasan, status heater.
+- H7: penurunan mV GSR saat elektroda dipakai, µS terkalibrasi.
+- H8: bias gyro & |a| di fase idle.
+
+## Log sesi
+
+| Sesi | Kondisi | Ringkasan |
+|---|---|---|
+| `analyses/2026-11-18_hr_firmware_teman` | Data lama teman (5 log, 7 & 10 Nov), tanpa smartwatch | Sensor OK (median ≈94-95 bpm/detak); algoritma HR teman + artefak kontak → detak palsu |
+| `logs/device-monitor-261118-18*.log` | Hardware asli, firmware evidence, tanpa baterai/motor/probe GSR | E13 (INA VCC, bug scan I2C) & E14 (reboot loop 2 program) |
+| `sessions/hwlogger_suaka_*` (5) | Log teman diimpor ulang dengan analyzer baru (gate kualitas) | Baseline regresi, lihat E12 |

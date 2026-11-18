@@ -1,0 +1,71 @@
+18:48:40.359 > 8
+18:48:41.223 >   Tiap posisi: sumbu yang disebut menghadap ke ATAS/BAWAH, board diam di meja ~5 s, lalu ENTER.
+18:48:41.223 > 
+18:48:41.223 > ===== TES 'accel6' 180 s =====
+18:48:41.223 >   Kalibrasi accel 6 posisi: letakkan board diam di tiap posisi, ENTER untuk lanjut.
+18:48:41.223 >   Mulai dalam 3.. 2.. 1.. REKAM   (x + ENTER = batal; angka + ENTER = HR smartwatch saat ini)
+18:48:44.224 > #BEGIN,accel6,180,21421524,logger
+18:48:44.224 > 
+18:48:44.224 >   >> SEGMEN 1/6: pos_+Z_atas   (ENTER = lanjut)
+18:48:45.229 >   [accel6  1/180s] IR    583 p-p   368 PI~63.12% ---- | T 31.35C RH 67.7% | GSR 3205mV | INA ack1 cfg 399F bus 0.000V | |a| 1.074g | err0
+18:48:46.229 >   [accel6  2/180s] IR    589 p-p    52 PI~8.83% ---- | T 31.32C RH 67.7% | GSR 3205mV | INA ack1 cfg 399F bus 0.000V | |a| 1.065g | err0
+18:48:48.229 >   [accel6  3/180s] IR    593 p-p    40 PI~6.75% ---- | T 31.32C RH 67.7% | GSR 3205mV | INA ack1 cfg 399F bus 0.000V | |a| 1.073g | err0
+18:48:48.230 >   [accel6  4/180s] IR    634 p-p   414 PI~65.30% ---- | T 31.35C RH 67.7% | GSR 3205mV | INA ack1 cfg 399F bus 0.000V | |a| 1.073g | err0
+18:48:49.229 >   [accel6  5/180s] IR    605 p-p   281 PI~46.45% ---- | T 31.35C RH 67.7% | GSR 3205mV | INA ack1 cfg 399F bus 0.000V | |a| 1.073g | err0
+18:48:50.230 >   [accel6  6/180s] IR    605 p-p    60 PI~9.92% ---- | T 31.31C RH 67.7% | GSR 3205mV | INA ack1 cfg 399F bus 0.000V | |a| 1.062g | err0
+18:48:51.229 >   [accel6  7/180s] IR    604 p-p    65 PI~10.76% ---- | T 31.29C RH 67.7% | GSR 3205mV | INA ack1 cfg 399F bus 0.000V | |a| 1.070g | err0
+18:48:52.229 >   [accel6  8/180s] IR    606 p-p    39 PI~6.44% ---- | T 31.29C RH 67.7% | GSR 3205mV | INA ack1 cfg 399F bus 0.000V | |a| 1.067g | err0
+18:48:53.230 >   [accel6  9/180s] IR    590 p-p    48 PI~8.14% ---- | T 31.25C RH 67.7% | GSR 3205mV | INA ack1 cfg 399F bus 0.000V | |a| 1.072g | err0
+18:48:54.229 >   [accel6 10/180s] IR    809 p-p   512 PI~63.29% ---- | T 31.28C RH 67.8% | GSR 3205mV | INA ack1 cfg 399F bus 0.000V | |a| 1.071g | err0
+18:48:56.230 >   [accel6 11/180s] IR    588 p-p   284 PI~48.30% ---- | T 31.26C RH 67.8% | GSR 3205mV | INA ack1 cfg 399F bus 0.000V | |a| 1.072g | err0
+18:48:56.230 >   [accel6 12/180s] IR    592 p-p    40 PI~6.76% ---- | T 31.26C RH 67.8% | GSR 3205mV | INA ack1 cfg 399F bus 0.000V | |a| 1.067g | err0
+18:48:57.229 >   [accel6 13/180s] IR    591 p-p    49 PI~8.29% ---- | T 31.28C RH 67.8% | GSR 3205mV | INA ack1 cfg 399F bus 0.000V | |a| 1.074g | err0
+18:48:58.230 >   [accel6 14/180s] IR    577 p-p    41 PI~7.11% ---- | T 31.25C RH 67.9% | GSR 3205mV | INA ack1 cfg 399F bus 0.000V | |a| 1.073g | err0
+18:48:59.229 >   [accel6 15/180s] IR    418 p-p   209 PI~50.00% ---- | T 31.28C RH 67.9% | GSR 3205mV | INA ack1 cfg 399F bus 0.000V | |a| 1.066g | err0
+18:49:01.230 >   [accel6 16/180s] IR    586 p-p   514 PI~87.71% ---- | T 31.26C RH 68.0% | GSR 3205mV | INA ack1 cfg 399F bus 0.000V | |a| 1.074g | err0
+18:49:01.230 >   [accel6 17/180s] IR    588 p-p    62 PI~10.54% ---- | T 31.28C RH 67.9% | GSR 3205mV | INA ack1 cfg 399F bus 0.000V | |a| 1.067g | err0
+18:49:02.229 >   [accel6 18/180s] IR    571 p-p    50 PI~8.76% ---- | T 31.24C RH 67.9% | GSR 3205mV | INA ack1 cfg 399F bus 0.000V | |a| 1.069g | err0
+18:49:03.229 >   [accel6 19/180s] IR    589 p-p    49 PI~8.32% ---- | T 31.25C RH 67.9% | GSR 3205mV | INA ack1 cfg 399F bus 0.000V | |a| 1.068g | err0
+18:49:05.230 >   [accel6 20/180s] IR    584 p-p    40 PI~6.85% ---- | T 31.26C RH 68.0% | GSR 3205mV | INA ack1 cfg 399F bus 0.000V | |a| 1.070g | err0
+18:49:05.231 >   [accel6 21/180s] IR    658 p-p   383 PI~58.21% ---- | T 31.22C RH 67.9% | GSR 3205mV | INA ack1 cfg 399F bus 0.000V | |a| 1.066g | err0
+18:49:06.230 >   [accel6 22/180s] IR    598 p-p   525 PI~87.79% ---- | T 31.22C RH 68.0% | GSR 3205mV | INA ack1 cfg 399F bus 0.000V | |a| 1.067g | err0
+18:49:07.229 >   [accel6 23/180s] IR    582 p-p    97 PI~16.67% ---- | T 31.22C RH 68.0% | GSR 3205mV | INA ack1 cfg 399F bus 0.000V | |a| 1.069g | err0
+18:49:08.229 >   [accel6 24/180s] IR    586 p-p   101 PI~17.24% ---- | T 31.24C RH 68.0% | GSR 3205mV | INA ack1 cfg 399F bus 0.000V | |a| 1.075g | err0
+18:49:10.230 >   [accel6 25/180s] IR    594 p-p    38 PI~6.40% ---- | T 31.22C RH 67.9% | GSR 3205mV | INA ack1 cfg 399F bus 0.000V | |a| 1.071g | err0
+18:49:10.230 >   [accel6 26/180s] IR    582 p-p    52 PI~8.93% ---- | T 31.24C RH 68.0% | GSR 3205mV | INA ack1 cfg 399F bus 0.000V | |a| 1.072g | err0
+18:49:11.229 >   [accel6 27/180s] IR    560 p-p   440 PI~78.57% ---- | T 31.22C RH 67.9% | GSR 3205mV | INA ack1 cfg 399F bus 0.000V | |a| 1.072g | err0
+18:49:13.229 >   [accel6 28/180s] IR    582 p-p   334 PI~57.39% ---- | T 31.24C RH 68.0% | GSR 3205mV | INA ack1 cfg 399F bus 0.000V | |a| 1.072g | err0
+18:49:13.230 >   [accel6 29/180s] IR    593 p-p    50 PI~8.43% ---- | T 31.21C RH 68.0% | GSR 3205mV | INA ack1 cfg 399F bus 0.000V | |a| 1.068g | err0
+18:49:15.230 >   [accel6 30/180s] IR    607 p-p   131 PI~21.58% ---- | T 31.21C RH 68.0% | GSR 3205mV | INA ack1 cfg 399F bus 0.000V | |a| 1.069g | err0
+18:49:15.230 >   [accel6 31/180s] IR    586 p-p    41 PI~7.00% ---- | T 31.22C RH 68.1% | GSR 3205mV | INA ack1 cfg 399F bus 0.000V | |a| 1.071g | err0
+18:49:16.229 >   [accel6 32/180s] IR    522 p-p   120 PI~22.99% ---- | T 31.24C RH 68.1% | GSR 3205mV | INA ack1 cfg 399F bus 0.000V | |a| 1.069g | err0
+18:49:17.230 >   [accel6 33/180s] IR    603 p-p   517 PI~85.74% ---- | T 31.21C RH 68.1% | GSR 3205mV | INA ack1 cfg 399F bus 0.000V | |a| 1.071g | err0
+18:49:18.230 >   [accel6 34/180s] IR    585 p-p    52 PI~8.89% ---- | T 31.20C RH 68.1% | GSR 3205mV | INA ack1 cfg 399F bus 0.000V | |a| 1.073g | err0
+18:49:19.229 >   [accel6 35/180s] IR    589 p-p   125 PI~21.22% ---- | T 31.20C RH 68.1% | GSR 3205mV | INA ack1 cfg 399F bus 0.000V | |a| 1.075g | err0
+18:49:20.230 >   [accel6 36/180s] IR    605 p-p    46 PI~7.60% ---- | T 31.17C RH 68.2% | GSR 3205mV | INA ack1 cfg 399F bus 0.000V | |a| 1.074g | err0
+18:49:21.229 >   [accel6 37/180s] IR    584 p-p    48 PI~8.22% ---- | T 31.15C RH 68.1% | GSR 3205mV | INA ack1 cfg 399F bus 0.000V | |a| 1.071g | err0
+18:49:23.230 >   [accel6 38/180s] IR    622 p-p   504 PI~81.03% ---- | T 31.18C RH 68.2% | GSR 3205mV | INA ack1 cfg 399F bus 0.000V | |a| 1.073g | err0
+18:49:23.230 >   [accel6 39/180s] IR    586 p-p   498 PI~84.98% ---- | T 31.15C RH 68.1% | GSR 3205mV | INA ack1 cfg 399F bus 0.000V | |a| 1.072g | err0
+18:49:24.229 >   [accel6 40/180s] IR    585 p-p   112 PI~19.15% ---- | T 31.17C RH 68.2% | GSR 3205mV | INA ack1 cfg 399F bus 0.000V | |a| 1.076g | err0
+18:49:26.229 >   [accel6 41/180s] IR    591 p-p   102 PI~17.26% ---- | T 31.14C RH 68.1% | GSR 3205mV | INA ack1 cfg 399F bus 0.000V | |a| 1.072g | err0
+18:49:26.230 >   [accel6 42/180s] IR    590 p-p   113 PI~19.15% ---- | T 31.18C RH 68.2% | GSR 3205mV | INA ack1 cfg 399F bus 0.000V | |a| 1.072g | err0
+18:49:27.230 >   [accel6 43/180s] IR    580 p-p    35 PI~6.03% ---- | T 31.14C RH 68.2% | GSR 3205mV | INA ack1 cfg 399F bus 0.000V | |a| 1.071g | err0
+18:49:28.230 >   [accel6 44/180s] IR    833 p-p   502 PI~60.26% ---- | T 31.15C RH 68.3% | GSR 3205mV | INA ack1 cfg 399F bus 0.000V | |a| 1.068g | err0
+18:49:29.229 >   [accel6 45/180s] IR    595 p-p   282 PI~47.39% ---- | T 31.14C RH 68.3% | GSR 3205mV | INA ack1 cfg 399F bus 0.000V | |a| 1.070g | err0
+18:49:30.230 >   [accel6 46/180s] IR    579 p-p    55 PI~9.50% ---- | T 31.14C RH 68.2% | GSR 3205mV | INA ack1 cfg 399F bus 0.000V | |a| 1.069g | err0
+18:49:31.229 >   [accel6 47/180s] IR    599 p-p    50 PI~8.35% ---- | T 31.15C RH 68.3% | GSR 3205mV | INA ack1 cfg 399F bus 0.000V | |a| 1.070g | err0
+18:49:32.230 >   [accel6 48/180s] IR    597 p-p    49 PI~8.21% ---- | T 31.17C RH 68.4% | GSR 3205mV | INA ack1 cfg 399F bus 0.000V | |a| 1.074g | err0
+18:49:33.230 >   [accel6 49/180s] IR    508 p-p   249 PI~49.02% ---- | T 31.15C RH 68.4% | GSR 3205mV | INA ack1 cfg 399F bus 0.000V | |a| 1.079g | err0
+18:49:34.230 >   [accel6 50/180s] IR    580 p-p   495 PI~85.34% ---- | T 31.17C RH 68.4% | GSR 3205mV | INA ack1 cfg 399F bus 0.000V | |a| 1.067g | err0
+18:49:35.229 >   [accel6 51/180s] IR    602 p-p    36 PI~5.98% ---- | T 31.17C RH 68.5% | GSR 3205mV | INA ack1 cfg 399F bus 0.000V | |a| 1.052g | err0
+18:49:36.229 >   [accel6 52/180s] IR    589 p-p    51 PI~8.66% ---- | T 31.15C RH 68.5% | GSR 3205mV | INA ack1 cfg 399F bus 0.000V | |a| 1.072g | err0
+18:49:37.230 >   [accel6 53/180s] IR    580 p-p    41 PI~7.07% ---- | T 31.15C RH 68.5% | GSR 3205mV | INA ack1 cfg 399F bus 0.000V | |a| 1.076g | err0
+18:49:39.230 >   [accel6 54/180s] IR    597 p-p    40 PI~6.70% ---- | T 31.17C RH 68.5% | GSR 3205mV | INA ack1 cfg 399F bus 0.000V | |a| 1.070g | err0
+18:49:39.231 >   [accel6 55/180s] IR    609 p-p   411 PI~67.49% ---- | T 31.20C RH 68.5% | GSR 3205mV | INA ack1 cfg 399F bus 0.000V | |a| 1.072g | err0
+18:49:40.230 >   [accel6 56/180s] IR    590 p-p   495 PI~83.90% ---- | T 31.17C RH 68.5% | GSR 3205mV | INA ack1 cfg 399F bus 0.000V | |a| 1.074g | err0
+18:49:41.259 >   [accel6 57/180s] IR   2421 p-p  1848 PI~76.33% ---- | T 31.20C RH 68.6% | GSR 3205mV | INA ack1 cfg 399F bus 0.000V | |a| 1.070g | err0
+18:49:41.261 > 
+18:49:41.261 > 
+18:49:41.261 >   >> SEGMEN 2/6: pos_-Z_bawah   (ENTER = lanjut)
+18:49:42.230 >   [accel6 58/180s] IR    987 p-p  1470 PI~148.94% ---- | T 31.20C RH 68.6% | GSR 3205mV | INA ack1 cfg 399F bus 0.000V | |a| 1.062g | err0
+18:49:43.230 >   [accel6 59/180s] IR   1669 p-p   784 PI~46.97% ---- | T 31.18C RH 68.5% | GSR 3205mV | INA ack1 cfg 399F bus 0.000V | |a| 1.037g | err0

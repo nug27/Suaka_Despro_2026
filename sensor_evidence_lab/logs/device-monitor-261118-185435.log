@@ -1,0 +1,32 @@
+B,GSR,4095.0,0.00,4095,4095,3205.0
+18:54:35.370 >    GSR D0   : 3205 mV (ADC 4095, min 4095 max 4095) -> MASALAH (pin floating / mentok)
+18:54:35.370 > B,FOUND,1,1,1,1
+18:54:35.370 > #END,diag
+18:54:35.370 > ===== selesai, ketik 'help' untuk menu =====
+18:54:35.370 > 
+18:54:35.370 > 
+18:54:35.370 > ================ SUAKA EVIDENCE ================
+18:54:35.370 >  Ketik perintah lalu ENTER:
+18:54:35.370 >   0 / diag          diagnosa pin, scan I2C, register ID, uji idle INA219
+18:54:35.370 >   1 / idle [s]      tanpa kontak (default 30 s)
+18:54:35.370 >   2 / finger [s]    jari di MAX30102 + elektroda GSR (default 60 s)
+18:54:35.370 >   3 / motor [s]     motor + respons arus INA219 (default 20 s)
+18:54:35.372 >   4 / skin [s]      SHT31 ditempel kulit (default 60 s)
+18:54:35.372 >   5 / all           diag -> idle -> finger -> motor (ENTER tiap fase)
+18:54:35.372 >   6 / ledsweep      sweep arus LED IR 0x10..0xBF, 8 s/langkah, jari diam
+18:54:35.372 >   7 / gsrcal [R..]  kalibrasi GSR: open + resistor, mis. 'gsrcal 100k,470k,1M'
+18:54:35.372 >   8 / accel6        kalibrasi accel 6 posisi (+Z,-Z,+X,-X,+Y,-Y)
+18:54:35.372 >   9 / motion [s]    jari + gerakan pelan (uji gate gerak, default 60 s)
+18:54:35.372 >   cfg logger|teman  konfigurasi MAX30102 (teman = SparkFun setup firmware suaka_sensor_ai)
+18:54:35.372 >   led <0-255>       set arus LED IR (0x24 = ~7.2 mA, 0x3F = ~12.6 mA)
+18:54:35.372 >   hr 95,97          catat HR smartwatch (di luar tes). SAAT TES: ketik angka saja, mis. 95
+18:54:35.373 >   src / room 29.5,60 / vbat 3.95 / skint 34.2 / note <teks>   referensi lain
+18:54:35.373 >   m / on / off      motor pulse 0.5 s / ON / OFF
+18:54:35.373 >   help              menu ini   (saat tes: x = batal)
+18:54:35.373 >  MAX cfg aktif: logger | buffer 95325 record (~340 s)
+18:54:35.373 > =================================================
+18:54:35.373 > 
+18:54:35.373 > suaka> 999
+18:54:37.801 >   perintah '999' tidak dikenal, ketik help
+18:54:37.801 > 
+18:54:37.801 > suaka> 

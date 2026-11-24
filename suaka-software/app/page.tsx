@@ -23,6 +23,7 @@ export default function LoginPage() {
         body: JSON.stringify({ email, password }),
       });
       if (res?.success) {
+        sessionStorage.setItem("suaka_user", JSON.stringify({ full_name: res.user?.full_name, email: res.user?.email }));
         router.push("/dashboard");
       } else {
         setError(res?.message || "Login gagal.");
@@ -58,7 +59,7 @@ export default function LoginPage() {
                   name="email"
                   type="email"
                   autoComplete="email"
-                  placeholder="example@email.com"
+                  placeholder="Masukkan email Anda"
                   required
                 />
 

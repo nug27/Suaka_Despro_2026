@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { Edit, MoreVertical, Trash2 } from "lucide-react";
 import {
   Table,
@@ -12,6 +12,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/src/components/ui/table";
+import { ActionPopover } from "@/src/components/ui/action-popover";
 import { StatusBadge } from "@/src/components/ui/status-badge";
 
 export interface ManagementColumn<T> {
@@ -41,13 +42,6 @@ function ActionMenu<T extends { id: string }>({
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const close = (event: MouseEvent) => {
-      if (!ref.current?.contains(event.target as Node)) setOpen(false);
-    };
-    document.addEventListener("mousedown", close);
-    return () => document.removeEventListener("mousedown", close);
-  }, []);
   return (
     <div ref={ref} className="relative flex justify-center">
       <button
@@ -59,10 +53,10 @@ function ActionMenu<T extends { id: string }>({
       >
         <MoreVertical className="h-4 w-4" />
       </button>
-      {open ? (
-        <div className="absolute right-0 top-10 z-20 min-w-32 overflow-hidden rounded-lg border border-suaka-border bg-suaka-surface p-1 text-left shadow-[0_12px_24px_rgba(29,41,57,0.12)]">
+      <ActionPopover open={open} anchorRef={ref} onClose={() => setOpen(false)}>
           <Link
             href={`${editBasePath}/${row.id}/edit`}
+            onClick={() => setOpen(false)}
             className="flex items-center gap-2 rounded-md px-3 py-2.5 text-sm text-suaka-text-main hover:bg-suaka-badge-gray"
           >
             <Edit className="h-4 w-4" /> Edit
@@ -77,8 +71,7 @@ function ActionMenu<T extends { id: string }>({
           >
             <Trash2 className="h-4 w-4" /> Hapus
           </button>
-        </div>
-      ) : null}
+      </ActionPopover>
     </div>
   );
 }

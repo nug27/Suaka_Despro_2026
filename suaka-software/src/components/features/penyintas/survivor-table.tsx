@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { MoreVertical, Eye, Edit, Trash2 } from "lucide-react";
+import { ActionPopover } from "@/src/components/ui/action-popover";
 import { StatusBadge } from "@/src/components/ui/status-badge";
 import {
   Table,
@@ -75,13 +76,6 @@ function ActionMenu({
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    const close = (event: MouseEvent) => {
-      if (!containerRef.current?.contains(event.target as Node)) setOpen(false);
-    };
-    document.addEventListener("mousedown", close);
-    return () => document.removeEventListener("mousedown", close);
-  }, []);
 
   return (
     <div ref={containerRef} className="relative flex justify-center">
@@ -95,8 +89,7 @@ function ActionMenu({
       >
         <MoreVertical className="h-4 w-4" />
       </button>
-      {open ? (
-        <div className="absolute right-0 top-10 z-20 min-w-32 overflow-hidden rounded-lg border border-suaka-border bg-suaka-surface p-1 text-left shadow-[0_12px_24px_rgba(29,41,57,0.12)]">
+      <ActionPopover open={open} anchorRef={containerRef} onClose={() => setOpen(false)}>
           <Link
             href={`/penyintas/${row.id}`}
             onClick={() => setOpen(false)}
@@ -125,8 +118,7 @@ function ActionMenu({
               </button>
             </>
           ) : null}
-        </div>
-      ) : null}
+      </ActionPopover>
     </div>
   );
 }

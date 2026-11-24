@@ -3,17 +3,14 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Pagination } from "@/src/components/ui/pagination";
 import { StatCard } from "@/src/components/dashboard/stat-card";
+import { Button } from "@/src/components/ui/button";
 import { apiRequest } from "@/src/lib/api";
 import {
-  dashboardMockMeta,
-  dashboardMockSurvivors,
   getDeviceStatus,
   getPhysiologicalStatus,
   isWithinDataRange,
   type DashboardSurvivor,
-  type DeviceStatus,
   type PhysiologicalStatus,
-  USE_DASHBOARD_MOCK_DATA,
 } from "@/src/data/dashboard-mock-data";
 import {
   DashboardFilters,
@@ -34,43 +31,68 @@ const initialFilters: DashboardFilterValues = {
   dataRange: "all",
 };
 
+type DashboardStats = { totalDevices: number; activeDevices: number; inactiveDevices: number; totalStaff: number; totalPosko: number };
+type DashboardItem = {
+  id: string; name: string; posko: string;
+  device: { currentStatus: DashboardSurvivor["deviceSystemStatus"]; isOnline: boolean; lastSync: string | null } | null;
+  telemetry: { recordedAt: string; stressPrediction: 0 | 1 | null } | null;
+};
+
 export default function DashboardPage() {
   const [filters, setFilters] = useState<DashboardFilterValues>(initialFilters);
   const [currentPage, setCurrentPage] = useState(1);
-  const [dashboardSurvivors, setDashboardSurvivors] = useState<DashboardSurvivor[]>(
-    USE_DASHBOARD_MOCK_DATA ? dashboardMockSurvivors : []
-  );
-  const [isLoading, setIsLoading] = useState(false);
+  const [dashboardSurvivors, setDashboardSurvivors] = useState<DashboardSurvivor[]>([]);
+  const [stats, setStats] = useState<DashboardStats | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [updatedAt, setUpdatedAt] = useState<number | null>(null);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
-    setIsLoading(true);
-    apiRequest("/dashboard")
-      .then((res) => {
-        if (res?.success && Array.isArray(res.data) && res.data.length > 0) {
-          setDashboardSurvivors(
-            res.data.map((item: any) => ({
-              id: item.id,
-              name: item.name,
-              posko: item.posko,
-              deviceSystemStatus: item.device?.currentStatus || "offline",
-              lastSyncAt: item.device?.lastSync || item.telemetry?.recordedAt || null,
-              stressPrediction: item.telemetry?.stressPrediction ?? null,
-            }))
-          );
-        }
-      })
-      .catch((err) => console.error("Gagal memuat API dashboard:", err))
-      .finally(() => setIsLoading(false));
-  }, []);
+    const controller = new AbortController();
+    let inFlight = false;
+    async function load() {
+      if (inFlight) return;
+      inFlight = true;
+      setIsLoading(true);
+      try {
+        const res = await apiRequest("/dashboard", { signal: controller.signal, cache: "no-store" });
+        if (!res?.success || !Array.isArray(res.data) || !res.stats || !["totalDevices", "activeDevices", "inactiveDevices", "totalStaff", "totalPosko"].every((key) => Number.isInteger(res.stats[key]) && res.stats[key] >= 0)) throw new Error("Data ringkasan dashboard tidak lengkap. Pastikan backend menggunakan versi terbaru.");
+        if (controller.signal.aborted) return;
+        setDashboardSurvivors(res.data.map((item: DashboardItem) => ({
+          id: item.id,
+          name: item.name,
+          posko: item.posko,
+          deviceSystemStatus: item.device?.isOnline ? item.device.currentStatus : "offline",
+          lastSyncAt: item.device?.lastSync || item.telemetry?.recordedAt || null,
+          telemetryRecordedAt: item.telemetry?.recordedAt ?? null,
+          stressPrediction: item.telemetry?.stressPrediction ?? null,
+        })));
+        setStats(res.stats);
+        setUpdatedAt(Date.now());
+        setError("");
+      } catch (err) {
+        if (!controller.signal.aborted) setError(err instanceof Error ? err.message : "Gagal memuat dashboard.");
+      } finally {
+        inFlight = false;
+        if (!controller.signal.aborted) setIsLoading(false);
+      }
+    }
+    void load();
+    const timer = window.setInterval(() => { void load(); }, 30000);
+    const onFocus = () => { void load(); };
+    window.addEventListener("focus", onFocus);
+    return () => { controller.abort(); window.clearInterval(timer); window.removeEventListener("focus", onFocus); };
+  }, [refreshKey]);
 
   const rows = useMemo<DashboardTableRow[]>(
     () =>
       dashboardSurvivors.map((survivor) => ({
         ...survivor,
         deviceStatus: getDeviceStatus(survivor.deviceSystemStatus),
-        physiologicalStatus: getPhysiologicalStatus(survivor),
+        physiologicalStatus: getPhysiologicalStatus(survivor, updatedAt ?? Date.now()),
       })),
-    [dashboardSurvivors],
+    [dashboardSurvivors, updatedAt],
   );
 
   const poskoOptions = useMemo(
@@ -102,6 +124,7 @@ export default function DashboardPage() {
       const matchesDataRange = isWithinDataRange(
         row.lastSyncAt,
         filters.dataRange as "all" | "1h" | "24h",
+        updatedAt ?? Date.now(),
       );
 
       return (
@@ -112,7 +135,7 @@ export default function DashboardPage() {
         matchesDataRange
       );
     });
-  }, [filters, rows]);
+  }, [filters, rows, updatedAt]);
 
   const kpis = useMemo(() => {
     const physiologicalCounts = rows.reduce<
@@ -124,32 +147,25 @@ export default function DashboardPage() {
       },
       { Normal: 0, Stress: 0, "No Data": 0 },
     );
-    const deviceCounts = rows.reduce<Record<DeviceStatus, number>>(
-      (counts, row) => {
-        counts[row.deviceStatus] += 1;
-        return counts;
-      },
-      { Aktif: 0, "Tidak Aktif": 0 },
-    );
 
     return [
       {
         title: "TOTAL PENYINTAS",
-        value: rows.length,
+        value: stats ? rows.length : "-",
         actionHref: "/penyintas",
         miniItems: [
           {
-            value: physiologicalCounts.Normal,
+            value: stats ? physiologicalCounts.Normal : "-",
             label: "Normal",
             tone: "success" as const,
           },
           {
-            value: physiologicalCounts.Stress,
+            value: stats ? physiologicalCounts.Stress : "-",
             label: "Stress",
             tone: "danger" as const,
           },
           {
-            value: physiologicalCounts["No Data"],
+            value: stats ? physiologicalCounts["No Data"] : "-",
             label: "No Data",
             tone: "neutral" as const,
           },
@@ -157,16 +173,16 @@ export default function DashboardPage() {
       },
       {
         title: "TOTAL PERANGKAT",
-        value: rows.length,
+        value: stats?.totalDevices ?? "-",
         actionHref: "/perangkat",
         miniItems: [
           {
-            value: deviceCounts.Aktif,
+            value: stats?.activeDevices ?? "-",
             label: "Aktif",
             tone: "success" as const,
           },
           {
-            value: deviceCounts["Tidak Aktif"],
+            value: stats?.inactiveDevices ?? "-",
             label: "Tidak Aktif",
             tone: "neutral" as const,
           },
@@ -174,16 +190,16 @@ export default function DashboardPage() {
       },
       {
         title: "TOTAL STAFF POSKO",
-        value: dashboardMockMeta.totalStaff,
+        value: stats?.totalStaff ?? "-",
         actionHref: "/staff",
       },
       {
         title: "TOTAL POSKO",
-        value: poskoOptions.length - 1,
+        value: stats?.totalPosko ?? "-",
         actionHref: "/lokasi",
       },
     ];
-  }, [poskoOptions.length, rows]);
+  }, [stats, rows]);
 
   const totalPages = Math.max(
     1,
@@ -215,11 +231,16 @@ export default function DashboardPage() {
         className="pointer-events-none absolute -top-24 right-0 -z-10 h-72 w-72 rounded-full bg-[radial-gradient(circle,rgba(76,175,79,0.07),rgba(33,148,243,0.035)_42%,transparent_70%)] blur-2xl"
       />
       <div className="space-y-6">
-        <header className="py-1 sm:py-2">
+        <header className="flex flex-wrap items-center justify-between gap-3 py-1 sm:py-2">
           <h1 className="font-display text-4xl font-bold tracking-[-0.02em] text-suaka-text-main">
             Dashboard
           </h1>
+          <div className="flex flex-wrap items-center gap-3">
+            <p role="status" className="text-sm text-suaka-text-muted">{isLoading ? "Memuat data..." : updatedAt ? `Diperbarui ${new Date(updatedAt).toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit", second: "2-digit" })} WIB | otomatis setiap 30 detik` : "Data belum tersedia"}</p>
+            <Button variant="outline" disabled={isLoading} onClick={() => setRefreshKey((key) => key + 1)}>Muat ulang</Button>
+          </div>
         </header>
+        {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}{updatedAt ? " Menampilkan data dari pembaruan terakhir." : " Belum ada data yang berhasil dimuat."}</div>}
 
         <section
           aria-label="Ringkasan operasional"
@@ -242,7 +263,7 @@ export default function DashboardPage() {
           totalFilteredRows={filteredRows.length}
           startItem={startItem}
           endItem={endItem}
-          isLoading={isLoading}
+          isLoading={isLoading && updatedAt === null}
           footer={
             totalPages > 1 ? (
               <Pagination

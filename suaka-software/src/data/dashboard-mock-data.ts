@@ -28,6 +28,7 @@ export interface DashboardSurvivor {
   deviceSystemStatus: DeviceSystemStatus;
   /** Last device communication / physiological telemetry timestamp. */
   lastSyncAt: string | null;
+  telemetryRecordedAt?: string | null;
   /** 0 is Normal, 1 is Stress, null means no valid inference is available. */
   stressPrediction: 0 | 1 | null;
 }
@@ -175,14 +176,15 @@ export function getDeviceStatus(
 /** The 30-minute freshness rule is independent from the selected table range. */
 export function getPhysiologicalStatus(
   survivor: DashboardSurvivor,
-  now = DASHBOARD_MOCK_REFERENCE_TIME,
+  now = Date.now(),
 ): PhysiologicalStatus {
-  if (!survivor.lastSyncAt || survivor.stressPrediction === null) {
+  const recordedAt = survivor.telemetryRecordedAt === undefined ? survivor.lastSyncAt : survivor.telemetryRecordedAt;
+  if (survivor.deviceSystemStatus !== "running" || !recordedAt || survivor.stressPrediction === null) {
     return "No Data";
   }
 
-  const ageInMinutes = (now - new Date(survivor.lastSyncAt).getTime()) / 60000;
-  if (ageInMinutes > 30) {
+  const ageInMinutes = (now - new Date(recordedAt).getTime()) / 60000;
+  if (!Number.isFinite(ageInMinutes) || ageInMinutes < 0 || ageInMinutes > 30) {
     return "No Data";
   }
 
@@ -192,12 +194,12 @@ export function getPhysiologicalStatus(
 export function isWithinDataRange(
   lastSyncAt: string | null,
   range: "all" | "1h" | "24h",
-  now = DASHBOARD_MOCK_REFERENCE_TIME,
+  now = Date.now(),
 ) {
   if (range === "all") return true;
   if (!lastSyncAt) return false;
 
   const ageInMilliseconds = now - new Date(lastSyncAt).getTime();
   const rangeInMilliseconds = range === "1h" ? 60 * 60 * 1000 : 24 * 60 * 60 * 1000;
-  return ageInMilliseconds <= rangeInMilliseconds;
+  return ageInMilliseconds >= 0 && ageInMilliseconds <= rangeInMilliseconds;
 }

@@ -35,10 +35,8 @@ interface SurvivorTableProps {
   onDelete?: (row: SurvivorTableRow) => void;
 }
 
-const referenceTime = new Date("2026-10-06T14:40:00+07:00").getTime();
-
 function LastConnected({ lastSyncAt }: { lastSyncAt: string | null }) {
-  if (!lastSyncAt) {
+  if (!lastSyncAt || !Number.isFinite(Date.parse(lastSyncAt))) {
     return (
       <span className="text-sm text-suaka-text-muted">Belum tersedia</span>
     );
@@ -51,7 +49,7 @@ function LastConnected({ lastSyncAt }: { lastSyncAt: string | null }) {
   }).format(new Date(lastSyncAt));
   const minutes = Math.max(
     0,
-    Math.floor((referenceTime - new Date(lastSyncAt).getTime()) / 60000),
+    Math.floor((Date.now() - new Date(lastSyncAt).getTime()) / 60000),
   );
   const relative =
     minutes < 60

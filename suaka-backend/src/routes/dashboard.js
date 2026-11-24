@@ -43,7 +43,10 @@ router.get("/", async (req, res) => {
         END AS devices
       FROM survivors s
       LEFT JOIN posko p ON s.posko_id = p.id
-      LEFT JOIN devices d ON d.survivor_id = s.id
+      LEFT JOIN LATERAL (
+        SELECT * FROM devices WHERE survivor_id = s.id
+        ORDER BY last_sync DESC NULLS LAST, id LIMIT 1
+      ) d ON true
       WHERE 1=1
     `;
     const params = [];
@@ -171,15 +174,23 @@ router.get("/", async (req, res) => {
     // Urutkan Anomali paling atas sesuai Wireframe Aturan P02
     formattedList.sort((a, b) => a.priority - b.priority);
 
-    // Ambil total staff
-    const { rows: staffCountRows } = await query("SELECT COUNT(*)::int AS count FROM posko_staff");
-    const totalStaff = staffCountRows[0]?.count || 0;
+    // Count each entity directly, including unpaired devices and empty camps.
+    const { rows: summaryRows } = await query(`
+      SELECT
+        (SELECT COUNT(*)::int FROM posko_staff) AS "totalStaff",
+        (SELECT COUNT(*)::int FROM posko) AS "totalPosko",
+        COUNT(*)::int AS "totalDevices",
+        COUNT(*) FILTER (WHERE is_online = true AND current_status <> 'offline')::int AS "activeDevices"
+      FROM devices
+    `);
+    const summary = summaryRows[0];
 
     return res.json({
       success: true,
       stats: {
         ...counts,
-        totalStaff,
+        ...summary,
+        inactiveDevices: summary.totalDevices - summary.activeDevices,
       },
       data: formattedList,
     });

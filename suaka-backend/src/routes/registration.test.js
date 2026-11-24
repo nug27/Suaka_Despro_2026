@@ -16,7 +16,7 @@ async function serve(t, router) {
 }
 const id = "a1000000-0000-0000-0000-000000000001";
 
-test("register device validates MAC, battery and references, and handles duplicate MAC", async (t) => {
+test("register device validates MAC and references, rejects manual battery, and handles duplicate MAC", async (t) => {
   const post = await serve(t, deviceRouter);
   const calls = [];
   let error;
@@ -25,11 +25,11 @@ test("register device validates MAC, battery and references, and handles duplica
     calls.push(values);
     return { rows: [{ id, mac_address: values[0] }] };
   });
-  const body = { mac_address: "aa:bb:cc:dd:ee:99", posko_id: id, battery_percentage: "90" };
-  for (const invalid of [{ mac_address: "invalid" }, { posko_id: "POS-001" }, { survivor_id: "rina" }, { battery_percentage: "101" }, { battery_percentage: "NaN" }, { battery_percentage: "1.5" }]) assert.equal((await post({ ...body, ...invalid })).status, 400);
+  const body = { mac_address: "aa:bb:cc:dd:ee:99", posko_id: id };
+  for (const invalid of [{ mac_address: "invalid" }, { posko_id: "POS-001" }, { survivor_id: "rina" }, { battery_percentage: "90" }, { battery_percentage: "NaN" }, { battery_percentage: "1.5" }]) assert.equal((await post({ ...body, ...invalid })).status, 400);
   assert.equal(calls.length, 0);
   assert.equal((await post(body)).status, 201);
-  assert.deepEqual(calls[0], ["AA:BB:CC:DD:EE:99", id, null, 90]);
+  assert.deepEqual(calls[0], ["AA:BB:CC:DD:EE:99", id, null]);
   error = "23505";
   assert.equal((await post(body)).status, 409);
   error = "23503";

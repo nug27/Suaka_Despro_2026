@@ -2,27 +2,48 @@ import { Router } from "express";
 import { query } from "../config/db.js";
 
 const router = Router();
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-router.post("/", async (req, res) => {
-  const { mac_address, posko_id, survivor_id, battery_percentage } = req.body || {};
-  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+router.param("id", (req, res, next, id) => {
+  if (!uuid.test(id)) return res.status(400).json({ success: false, message: "ID perangkat tidak valid." });
+  next();
+});
+
+router.get("/:id", async (req, res) => {
+  try {
+    const { rows } = await query("SELECT * FROM devices WHERE id = $1", [req.params.id]);
+    if (!rows[0]) return res.status(404).json({ success: false, message: "Perangkat tidak ditemukan." });
+    return res.json({ success: true, data: rows[0] });
+  } catch (err) {
+    console.error("Read device error:", err);
+    return res.status(500).json({ success: false, message: "Gagal memuat perangkat." });
+  }
+});
+
+async function saveDevice(req, res) {
+  const { mac_address, posko_id, survivor_id } = req.body || {};
+  if (Object.hasOwn(req.body || {}, "battery_percentage")) return res.status(400).json({ success: false, message: "Baterai hanya diperbarui dari perangkat dan tidak dapat diubah manual." });
   if (typeof mac_address !== "string" || !/^([0-9a-f]{2}:){5}[0-9a-f]{2}$/i.test(mac_address.trim())) return res.status(400).json({ success: false, message: "MAC address harus berformat AA:BB:CC:DD:EE:FF." });
   if (typeof posko_id !== "string" || !uuid.test(posko_id) || (survivor_id && (typeof survivor_id !== "string" || !uuid.test(survivor_id)))) return res.status(400).json({ success: false, message: "Pilih posko dan penyintas dari daftar yang tersedia." });
-  const battery = battery_percentage == null || battery_percentage === "" ? null : Number(battery_percentage);
-  if (battery !== null && (!Number.isInteger(battery) || battery < 0 || battery > 100 || !["string", "number"].includes(typeof battery_percentage))) return res.status(400).json({ success: false, message: "Baterai harus berupa bilangan bulat 0–100." });
   try {
-    const { rows } = await query(
-      `INSERT INTO devices (mac_address, posko_id, survivor_id, battery_percentage) VALUES ($1, $2, $3, $4) RETURNING *`,
-      [mac_address.trim().toUpperCase(), posko_id, survivor_id || null, battery]
-    );
-    return res.status(201).json({ success: true, data: rows[0] });
+    const values = [mac_address.trim().toUpperCase(), posko_id, survivor_id || null];
+    const sql = req.params.id
+      ? "UPDATE devices SET mac_address = $1, posko_id = $2, survivor_id = $3 WHERE id = $4 RETURNING *"
+      : "INSERT INTO devices (mac_address, posko_id, survivor_id) VALUES ($1, $2, $3) RETURNING *";
+    if (req.params.id) values.push(req.params.id);
+    const { rows } = await query(sql, values);
+    if (!rows[0]) return res.status(404).json({ success: false, message: "Perangkat tidak ditemukan." });
+    return res.status(req.params.id ? 200 : 201).json({ success: true, data: rows[0] });
   } catch (err) {
     if (err.code === "23505") return res.status(409).json({ success: false, message: "MAC address sudah terdaftar." });
     if (err.code === "23503") return res.status(400).json({ success: false, message: "Posko atau penyintas tidak ditemukan. Muat ulang halaman." });
-    console.error("Create device error:", err);
+    console.error("Save device error:", err);
     return res.status(500).json({ success: false, message: "Gagal menyimpan perangkat." });
   }
-});
+}
+
+router.post("/", saveDevice);
+router.put("/:id", saveDevice);
 
 /**
  * GET /api/devices

@@ -1,0 +1,47 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import express from "express";
+import { pool } from "../config/db.js";
+import deviceRouter from "./devices.js";
+
+test("edit device loads stored battery and only updates editable fields", async (t) => {
+  const app = express();
+  app.use(express.json());
+  app.use("/devices", deviceRouter);
+  const server = app.listen(0, "127.0.0.1");
+  await new Promise((resolve) => server.once("listening", resolve));
+  t.after(() => new Promise((resolve) => server.close(resolve)));
+  const id = "b1000000-0000-0000-0000-000000000001";
+  const calls = [];
+  let missing = false;
+  let error;
+  t.mock.method(pool, "query", async (sql, values) => {
+    if (error) throw Object.assign(new Error("db error"), { code: error });
+    calls.push({ sql, values });
+    return { rows: missing ? [] : [{ id, mac_address: "AA:BB:CC:DD:EE:99", battery_percentage: 73 }] };
+  });
+  const url = `http://127.0.0.1:${server.address().port}/devices/${id}`;
+  const put = (body) => fetch(url, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const body = { mac_address: "aa:bb:cc:dd:ee:99", posko_id: id, survivor_id: "" };
+  assert.equal((await fetch(url.replace(id, "bad"))).status, 400);
+  const read = await (await fetch(url)).json();
+  assert.equal(read.data.battery_percentage, 73);
+  const before = calls.length;
+  for (const battery of [0, 100, null, "73"]) assert.equal((await put({ ...body, battery_percentage: battery })).status, 400);
+  assert.equal(calls.length, before);
+  const result = await put(body);
+  assert.equal(result.status, 200);
+  assert.equal((await result.json()).data.battery_percentage, 73);
+  const update = calls.at(-1);
+  assert.deepEqual(update.values, ["AA:BB:CC:DD:EE:99", id, null, id]);
+  assert.match(update.sql, /UPDATE devices.*WHERE id = \$4/);
+  assert.doesNotMatch(update.sql.split("RETURNING")[0], /battery_percentage|is_online|last_sync|current_status/);
+  error = "23505";
+  assert.equal((await put(body)).status, 409);
+  error = "23503";
+  assert.equal((await put(body)).status, 400);
+  error = undefined;
+  missing = true;
+  assert.equal((await fetch(url)).status, 404);
+  assert.equal((await put(body)).status, 404);
+});

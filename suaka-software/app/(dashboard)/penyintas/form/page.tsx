@@ -6,6 +6,7 @@ import { Button } from "@/src/components/ui/button";
 import { InputField } from "@/src/components/ui/input-field";
 import { SelectField } from "@/src/components/ui/select-field";
 import { useRouter } from "next/navigation";
+import type { SurvivorDetail } from "@/src/lib/survivor";
 import { apiRequest } from "@/src/lib/api";
 import { ConfirmationModal } from "@/src/components/ui/confirmation-modal";
 
@@ -31,8 +32,10 @@ function FormSection({
 
 export function PenyintasFormPage({
   mode = "create",
+  survivorId,
 }: {
   mode?: "create" | "edit";
+  survivorId?: string;
 }) {
   const isEdit = mode === "edit";
   const [isConfirmationOpen, setIsConfirmationOpen] = useState(false);
@@ -47,28 +50,44 @@ export function PenyintasFormPage({
   const [posko, setPosko] = useState<Array<{ id: string; camp_id: string }>>([]);
   const [staff, setStaff] = useState<Array<{ id: string; full_name: string }>>([]);
   const [devices, setDevices] = useState<Array<{ id: string; mac_address: string; survivor_id: string | null }>>([]);
+  const [detail, setDetail] = useState<SurvivorDetail | null>(null);
   useEffect(() => {
     let active = true;
-    Promise.all([apiRequest("/staff/posko"), apiRequest("/staff?role=nakes"), apiRequest("/devices")])
-      .then(([camps, people, hardware]) => {
+    async function load() {
+      try {
+        if (isEdit && !survivorId) throw new Error("ID penyintas tidak tersedia.");
+        const [camps, people, hardware, record] = await Promise.all([
+          apiRequest("/staff/posko"), apiRequest("/staff"), apiRequest("/devices"),
+          isEdit ? apiRequest(`/survivors/${encodeURIComponent(survivorId!)}`) : Promise.resolve(null),
+        ]);
         if (![camps, people, hardware].every((result) => result?.success && Array.isArray(result.data))) throw new Error("Gagal memuat pilihan posko, nakes, dan perangkat.");
-        if (active) { setPosko(camps.data); setStaff(people.data); setDevices(hardware.data.filter((item: { survivor_id: string | null }) => !item.survivor_id)); }
-      })
-      .catch((err) => { if (active) setLoadError(err instanceof Error ? err.message : "Gagal memuat form."); })
-      .finally(() => { if (active) setLoading(false); });
+        if (isEdit && (!record?.success || !record.data?.profile)) throw new Error("Gagal memuat penyintas.");
+        if (active) {
+          setPosko(camps.data);
+          setStaff(people.data.filter((item: { id: string; role: string }) => item.role === "nakes" || item.id === record?.data?.profile?.assigned_staff_id));
+          setDevices(hardware.data.filter((item: { survivor_id: string | null }) => !item.survivor_id || item.survivor_id === survivorId));
+          setDetail(record?.data ?? null);
+        }
+      } catch (err) {
+        if (active) setLoadError(err instanceof Error ? err.message : "Gagal memuat form.");
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+    void load();
     return () => { active = false; };
-  }, []);
+  }, [isEdit, survivorId]);
 
   async function save() {
     if (savingRef.current || !formRef.current) return;
     setIsConfirmationOpen(false);
-    if (isEdit) { setError("Fitur edit penyintas belum tersedia."); return; }
     savingRef.current = true;
     setSaving(true);
     setError("");
     try {
       const data = Object.fromEntries(new FormData(formRef.current).entries());
-      const result = await apiRequest("/survivors", { method: "POST", body: JSON.stringify(data) });
+      const endpoint = isEdit ? `/survivors/${encodeURIComponent(survivorId!)}` : "/survivors";
+      const result = await apiRequest(endpoint, { method: isEdit ? "PUT" : "POST", body: JSON.stringify(data) });
       if (!result?.success) throw new Error(result?.message || "Gagal menyimpan penyintas.");
       router.push("/penyintas");
     } catch (err) {
@@ -102,21 +121,21 @@ export function PenyintasFormPage({
         <div className="space-y-8">
           <FormSection title="Informasi Penyintas">
             <InputField
-              name="full_name" label="Nama Lengkap"
+              name="full_name" defaultValue={detail?.profile.full_name ?? ""} label="Nama Lengkap"
               placeholder="Masukkan nama lengkap"
               required
               className="md:col-span-2"
             />
-            <SelectField name="gender" label="Jenis Kelamin" defaultValue="" required>
+            <SelectField name="gender" defaultValue={detail?.profile.gender ?? ""} label="Jenis Kelamin" required>
               <option value="" disabled>
                 Pilih jenis kelamin
               </option>
               <option value="L">Laki-laki</option>
               <option value="P">Perempuan</option>
             </SelectField>
-            <InputField name="date_of_birth" label="Tanggal Lahir" type="date" required />
+            <InputField name="date_of_birth" defaultValue={detail?.profile.date_of_birth?.slice(0, 10) ?? ""} label="Tanggal Lahir" type="date" required />
             <InputField
-              name="current_address" label="Alamat Tinggal Saat Ini"
+              name="current_address" defaultValue={detail?.profile.current_address ?? ""} label="Alamat Tinggal Saat Ini"
               placeholder="Masukkan alamat lengkap"
               required
               className="md:col-span-2"
@@ -125,19 +144,18 @@ export function PenyintasFormPage({
 
           <FormSection title="Kontak Darurat Penyintas">
             <InputField
-              name="emergency_contact_name" label="Nama Lengkap Kontak Darurat"
+              name="emergency_contact_name" defaultValue={detail?.profile.emergency_contact_name ?? ""} label="Nama Lengkap Kontak Darurat"
               placeholder="Masukkan nama kontak"
               required
             />
             <InputField
-              name="emergency_contact_phone" label="Nomor Telepon"
+              name="emergency_contact_phone" defaultValue={detail?.profile.emergency_contact_phone ?? ""} label="Nomor Telepon"
               placeholder="Masukkan nomor telepon"
               type="tel"
               required
             />
             <SelectField
-              name="emergency_contact_relation" label="Hubungan dengan Penyintas"
-              defaultValue=""
+              name="emergency_contact_relation" defaultValue={detail?.profile.emergency_contact_relation ?? ""} label="Hubungan dengan Penyintas"
               required
             >
               <option value="" disabled>
@@ -152,19 +170,19 @@ export function PenyintasFormPage({
           </FormSection>
 
           <FormSection title="Informasi Layanan & Perangkat">
-            <SelectField name="posko_id" label="Posko Pendampingan" defaultValue="" required>
+            <SelectField name="posko_id" defaultValue={detail?.profile.posko_id ?? ""} label="Posko Pendampingan" required>
               <option value="" disabled>
                 Pilih posko
               </option>
               {posko.map((item) => <option key={item.id} value={item.id}>{item.camp_id}</option>)}
             </SelectField>
-            <SelectField name="assigned_staff_id" label="Nakes Pendamping" defaultValue="" required>
+            <SelectField name="assigned_staff_id" defaultValue={detail?.profile.assigned_staff_id ?? ""} label="Nakes Pendamping" required>
               <option value="" disabled>
                 Pilih nakes
               </option>
               {staff.map((item) => <option key={item.id} value={item.id}>{item.full_name}</option>)}
             </SelectField>
-            <SelectField name="device_id" label="ID Perangkat SUAKA" defaultValue="">
+            <SelectField name="device_id" defaultValue={detail?.device?.id ?? ""} label="ID Perangkat SUAKA">
               <option value="">Belum dipasangkan</option>
               {devices.map((item) => <option key={item.id} value={item.id}>{item.mac_address}</option>)}
             </SelectField>

@@ -13,10 +13,10 @@ import {
 export interface TelemetryTableRow {
   id: string;
   recordedAt: string;
-  avgHrBpm: number;
-  avgEdaUs: number;
-  avgTempC: number;
-  stressPrediction: 0 | 1;
+  avgHrBpm: number | null;
+  avgEdaUs: number | null;
+  avgTempC: number | null;
+  stressPrediction: 0 | 1 | null;
   haptic?: { id: string };
 }
 
@@ -65,11 +65,11 @@ export function TelemetryTable({
                         minute: "2-digit",
                       })}
                     </TableCell>
-                    <TableCell align="center" className="tabular-nums">{row.avgHrBpm}</TableCell>
-                    <TableCell align="center" className="tabular-nums">{row.avgEdaUs}</TableCell>
-                    <TableCell align="center" className="tabular-nums">{row.avgTempC}</TableCell>
+                    <TableCell align="center" className="tabular-nums">{row.avgHrBpm ?? "-"}</TableCell>
+                    <TableCell align="center" className="tabular-nums">{row.avgEdaUs ?? "-"}</TableCell>
+                    <TableCell align="center" className="tabular-nums">{row.avgTempC ?? "-"}</TableCell>
                     <TableCell align="center">
-                      <StatusBadge status={row.stressPrediction === 1 ? "Stress" : "Normal"} />
+                      <StatusBadge status={row.stressPrediction === null ? "No Data" : row.stressPrediction === 1 ? "Stress" : "Normal"} />
                     </TableCell>
                     <TableCell align="center">
                       {row.haptic ? <StatusBadge status="Aktif" variant="inline" /> : <span className="text-sm text-suaka-text-muted">—</span>}

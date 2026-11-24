@@ -31,17 +31,17 @@ export function TelemetryMobileRow({ row }: { row: TelemetryTableRow }) {
 
       <div className="grid grid-cols-2 gap-4">
         <Field label="HR (BPM)">
-          <span className="font-medium tabular-nums">{row.avgHrBpm}</span>
+          <span className="font-medium tabular-nums">{row.avgHrBpm ?? "-"}</span>
         </Field>
         <Field label="EDA (μS)">
-          <span className="font-medium tabular-nums">{row.avgEdaUs}</span>
+          <span className="font-medium tabular-nums">{row.avgEdaUs ?? "-"}</span>
         </Field>
         <Field label="Suhu (°C)">
-          <span className="font-medium tabular-nums">{row.avgTempC}</span>
+          <span className="font-medium tabular-nums">{row.avgTempC ?? "-"}</span>
         </Field>
         <Field label="Status Fisiologis">
           <StatusBadge
-            status={row.stressPrediction === 1 ? "Stress" : "Normal"}
+            status={row.stressPrediction === null ? "No Data" : row.stressPrediction === 1 ? "Stress" : "Normal"}
             variant="inline"
           />
         </Field>

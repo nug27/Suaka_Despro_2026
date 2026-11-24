@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, BatteryCharging, ShieldCheck } from "lucide-react";
 
 import { Button } from "@/src/components/ui/button";
@@ -12,161 +12,35 @@ import { TelemetryFilters } from "@/src/components/features/penyintas/telemetry-
 import { TelemetryTable } from "@/src/components/features/penyintas/table-telemetry";
 import { GrafikHrEda } from "@/src/components/features/penyintas/grafik-hr-eda";
 import { PhysiologicalCharts } from "@/src/components/features/penyintas/physiological-charts";
-import {
-  DASHBOARD_MOCK_REFERENCE_TIME,
-  dashboardMockSurvivors,
-  getDeviceStatus,
-} from "@/src/data/dashboard-mock-data";
+import { getDeviceStatus, getPhysiologicalStatus } from "@/src/data/dashboard-mock-data";
+import { apiRequest } from "@/src/lib/api";
+import type { SurvivorDetail } from "@/src/lib/survivor";
 
-const profileFields = [
-  { label: "Jenis Kelamin", value: "Perempuan" },
-  { label: "Tanggal Lahir", value: "19 Mei 1990" },
-  {
-    label: "Alamat Tinggal Saat Ini",
-    value: "Jl. Merpati No. 12, Kota Bandung",
-  },
-  { label: "Nakes Terkait", value: "Dr. Ayu Saputra" },
-];
-
-const emergencyContactFields = [
-  { label: "Nama", value: "Budi Hartono" },
-  { label: "Nomor Telepon", value: "+62 812-3456-7890" },
-  { label: "Hubungan", value: "Saudara" },
-];
-
-interface TelemetryLog {
-  id: string;
-  deviceId: string;
-  recordedAt: string;
-  avgHrBpm: number;
-  avgEdaUs: number;
-  avgTempC: number;
-  stressPrediction: 0 | 1;
-}
-
-interface HapticEvent {
-  id: string;
-  triggeredAt: string;
-  telemetryLogId: string;
-}
-
-const telemetryLogs: TelemetryLog[] = [
-  {
-    id: "log-1933",
-    deviceId: "device-1",
-    recordedAt: "2026-10-07T19:33:00+07:00",
-    avgHrBpm: 84,
-    avgEdaUs: 2.8,
-    avgTempC: 36.6,
-    stressPrediction: 0,
-  },
-  {
-    id: "log-1932",
-    deviceId: "device-1",
-    recordedAt: "2026-10-07T19:32:00+07:00",
-    avgHrBpm: 115,
-    avgEdaUs: 7.1,
-    avgTempC: 36.8,
-    stressPrediction: 1,
-  },
-  {
-    id: "log-1931",
-    deviceId: "device-1",
-    recordedAt: "2026-10-07T19:31:00+07:00",
-    avgHrBpm: 118,
-    avgEdaUs: 7.4,
-    avgTempC: 36.8,
-    stressPrediction: 1,
-  },
-  {
-    id: "log-1930",
-    deviceId: "device-1",
-    recordedAt: "2026-10-07T19:30:00+07:00",
-    avgHrBpm: 82,
-    avgEdaUs: 2.4,
-    avgTempC: 36.5,
-    stressPrediction: 0,
-  },
-  {
-    id: "log-1820",
-    deviceId: "device-1",
-    recordedAt: "2026-10-07T18:20:00+07:00",
-    avgHrBpm: 79,
-    avgEdaUs: 2.2,
-    avgTempC: 36.4,
-    stressPrediction: 0,
-  },
-  {
-    id: "log-1510",
-    deviceId: "device-1",
-    recordedAt: "2026-10-07T15:10:00+07:00",
-    avgHrBpm: 110,
-    avgEdaUs: 6.8,
-    avgTempC: 36.9,
-    stressPrediction: 1,
-  },
-];
-
-const hapticEvents: HapticEvent[] = [
-  {
-    id: "haptic-1931",
-    triggeredAt: "2026-10-07T19:31:08+07:00",
-    telemetryLogId: "log-1931",
-  },
-  {
-    id: "haptic-1510",
-    triggeredAt: "2026-10-07T15:10:12+07:00",
-    telemetryLogId: "log-1510",
-  },
-];
-
-const telemetry = {
-  hr: [
-    { timestamp: "15:10", value: 52 },
-    { timestamp: "18:20", value: 60 },
-    { timestamp: "19:30", value: 82 },
-    { timestamp: "19:31", value: 118 },
-    { timestamp: "19:32", value: 115 },
-    { timestamp: "19:33", value: 84 },
-  ],
-  eda: [
-    { timestamp: "15:10", value: 3.1 },
-    { timestamp: "18:20", value: 2.2 },
-    { timestamp: "19:30", value: 2.4 },
-    { timestamp: "19:31", value: 7.4 },
-    { timestamp: "19:32", value: 7.1 },
-    { timestamp: "19:33", value: 2.8 },
-  ],
-  temperature: [
-    { timestamp: "15:10", value: 36.9 },
-    { timestamp: "18:20", value: 36.4 },
-    { timestamp: "19:30", value: 36.5 },
-    { timestamp: "19:31", value: 36.8 },
-    { timestamp: "19:32", value: 36.8 },
-    { timestamp: "19:33", value: 36.6 },
-  ],
-};
+const relationLabels: Record<string, string> = { orang_tua: "Orang Tua", saudara_kandung: "Saudara Kandung", kerabat: "Kerabat", teman: "Teman", lainnya: "Lainnya" };
+const numberValue = (value: number | string | null) => value == null || !Number.isFinite(Number(value)) ? null : Number(value);
+const clock = (value: string) => new Date(value).toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit" });
 
 function formatLastConnected(lastSyncAt: string | null) {
-  if (!lastSyncAt) return { time: "Belum tersedia", relative: "" };
+  if (!lastSyncAt || !Number.isFinite(Date.parse(lastSyncAt))) return { time: "Belum tersedia", relative: "" };
   const date = new Date(lastSyncAt);
   const age = Math.max(
     0,
-    Math.round((DASHBOARD_MOCK_REFERENCE_TIME - date.getTime()) / 60000),
+    Math.round((Date.now() - date.getTime()) / 60000),
   );
   const relative =
     age < 60 ? `${age} menit lalu` : `${Math.floor(age / 60)} jam lalu`;
   return {
-    time: date.toLocaleTimeString("id-ID", {
-      hour: "2-digit",
-      minute: "2-digit",
-    }),
+    time: clock(lastSyncAt),
     relative,
   };
 }
 
 export default function PenyintasDetailPage() {
   const params = useParams<{ id: string }>();
+  const [detail, setDetail] = useState<SurvivorDetail | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [observedAt, setObservedAt] = useState(0);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [hrRange, setHrRange] = useState<"1 Jam" | "6 Jam" | "24 Jam">(
     "24 Jam",
@@ -187,49 +61,35 @@ export default function PenyintasDetailPage() {
     "1 Jam" | "6 Jam" | "24 Jam"
   >("24 Jam");
 
-  const survivor = useMemo(
-    () =>
-      dashboardMockSurvivors.find((item) => item.id === params.id) ??
-      dashboardMockSurvivors[0],
-    [params.id],
-  );
-  const deviceStatus = getDeviceStatus(survivor.deviceSystemStatus);
-  const lastConnected = formatLastConnected(survivor.lastSyncAt);
-  const selectedDeviceId =
-    survivor.id === "1" ? "device-1" : `device-${survivor.id}`;
-  const rows = useMemo(
-    () =>
-      telemetryLogs
-        .filter((row) => row.deviceId === selectedDeviceId)
-        .map((row) => ({
-          ...row,
-          haptic: hapticEvents.find((event) => event.telemetryLogId === row.id),
-        })),
-    [selectedDeviceId],
-  );
-  const latestTelemetry = rows[0];
-  const physiologicalStatus = latestTelemetry
-    ? latestTelemetry.stressPrediction === 1
-      ? "Stress"
-      : "Normal"
-    : "No Data";
-  const hasTelemetry = rows.length > 0;
-  const filteredRows = useMemo(() => {
-    const rangeMinutes =
-      telemetryRange === "1 Jam" ? 60 : telemetryRange === "6 Jam" ? 360 : 1440;
-    const newest = rows[0] ? new Date(rows[0].recordedAt).getTime() : 0;
-    return rows.filter((row) => {
-      const status = row.stressPrediction === 1 ? "Stress" : "Normal";
-      const inRange =
-        newest - new Date(row.recordedAt).getTime() <= rangeMinutes * 60 * 1000;
-      return (
-        inRange &&
-        (physiologicalFilter === "all" || physiologicalFilter === status) &&
-        (hapticFilter === "all" ||
-          (hapticFilter === "occurred" ? Boolean(row.haptic) : !row.haptic))
-      );
-    });
-  }, [hapticFilter, physiologicalFilter, rows, telemetryRange]);
+  useEffect(() => {
+    const controller = new AbortController();
+    setLoading(true);
+    setError("");
+    setDetail(null);
+    apiRequest(`/survivors/${encodeURIComponent(params.id)}`, { signal: controller.signal, cache: "no-store" })
+      .then((result) => {
+        if (!result?.success || !result.data?.profile || !Array.isArray(result.data.telemetryHistory) || !Array.isArray(result.data.hapticEvents)) throw new Error("Data detail penyintas tidak lengkap.");
+        if (!controller.signal.aborted) { setDetail(result.data); setObservedAt(Date.now()); setCurrentPage(1); }
+      })
+      .catch((err) => { if (!controller.signal.aborted) setError(err instanceof Error ? err.message : "Gagal memuat penyintas."); })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, [params.id]);
+
+  const rows = useMemo(() => (detail?.telemetryHistory ?? []).map((row) => ({
+    id: row.id, recordedAt: row.recorded_at,
+    avgHrBpm: numberValue(row.avg_hr_bpm), avgEdaUs: numberValue(row.avg_eda_us), avgTempC: numberValue(row.avg_temp_c),
+    stressPrediction: row.stress_prediction,
+    haptic: detail?.hapticEvents.find((event) => event.telemetry_log_id === row.id),
+  })).sort((a, b) => Date.parse(b.recordedAt) - Date.parse(a.recordedAt)), [detail]);
+  const inRange = (recordedAt: string, range: "1 Jam" | "6 Jam" | "24 Jam") => {
+    const age = observedAt - Date.parse(recordedAt);
+    return age >= 0 && age <= (range === "1 Jam" ? 1 : range === "6 Jam" ? 6 : 24) * 3600000;
+  };
+  const filteredRows = rows.filter((row) => {
+    const status = row.stressPrediction === null ? "No Data" : row.stressPrediction === 1 ? "Stress" : "Normal";
+    return inRange(row.recordedAt, telemetryRange) && (physiologicalFilter === "all" || physiologicalFilter === status) && (hapticFilter === "all" || (hapticFilter === "occurred" ? Boolean(row.haptic) : !row.haptic));
+  });
   const telemetryPageSize = 5;
   const totalPages = Math.max(
     1,
@@ -240,22 +100,33 @@ export default function PenyintasDetailPage() {
     (safePage - 1) * telemetryPageSize,
     safePage * telemetryPageSize,
   );
-  const hapticMarkerTimes = hapticEvents
-    .filter((event) => event.telemetryLogId.startsWith("log-"))
-    .map((event) =>
-      new Date(event.triggeredAt).toLocaleTimeString("id-ID", {
-        hour: "2-digit",
-        minute: "2-digit",
-      }),
-    );
-  const correlationValues = telemetry.hr.map((point, index) => ({
-    timestamp: point.timestamp,
-    hr: point.value,
-    eda: telemetry.eda[index]?.value ?? 0,
-  }));
-  const hapticCount = hapticEvents.filter((event) =>
-    rows.some((row) => row.id === event.telemetryLogId),
-  ).length;
+  const chartValues = (key: "avgHrBpm" | "avgEdaUs" | "avgTempC", range: "1 Jam" | "6 Jam" | "24 Jam") => rows.filter((row) => row[key] !== null && inRange(row.recordedAt, range)).reverse().map((row) => ({ timestamp: clock(row.recordedAt), value: row[key]! }));
+  const telemetry = { hr: chartValues("avgHrBpm", hrRange), eda: chartValues("avgEdaUs", edaRange), temperature: chartValues("avgTempC", temperatureRange) };
+  const hapticMarkerTimes = (detail?.hapticEvents ?? []).map((event) => clock(event.triggered_at));
+  const correlationValues = rows.filter((row) => row.avgHrBpm !== null && row.avgEdaUs !== null && inRange(row.recordedAt, correlationRange)).reverse().map((row) => ({ timestamp: clock(row.recordedAt), hr: row.avgHrBpm!, eda: row.avgEdaUs! }));
+
+  if (loading) return <p role="status">Memuat detail penyintas...</p>;
+  if (error || !detail) return <div role="alert"><p>{error || "Penyintas tidak ditemukan."}</p><Link href="/penyintas">Kembali ke Penyintas</Link></div>;
+  const profile = detail.profile;
+  const survivor = { id: profile.id, name: profile.full_name, posko: profile.posko?.camp_id || profile.camp_location || "-" };
+  const deviceState = detail.device?.is_online ? detail.device.current_status : "offline";
+  const deviceStatus = getDeviceStatus(deviceState);
+  const lastConnected = formatLastConnected(detail.device?.last_sync ?? null);
+  const latest = rows[0];
+  const physiologicalStatus = getPhysiologicalStatus({ id: profile.id, name: profile.full_name, posko: survivor.posko, deviceSystemStatus: deviceState, lastSyncAt: detail.device?.last_sync ?? null, telemetryRecordedAt: latest?.recordedAt ?? null, stressPrediction: latest?.stressPrediction ?? null }, observedAt);
+  const hasTelemetry = rows.some((row) => row.avgHrBpm !== null || row.avgEdaUs !== null || row.avgTempC !== null);
+  const hapticCount = detail.hapticEventCount24h;
+  const profileFields = [
+    { label: "Jenis Kelamin", value: profile.gender === "L" ? "Laki-laki" : profile.gender === "P" ? "Perempuan" : "-" },
+    { label: "Tanggal Lahir", value: profile.date_of_birth ? new Date(profile.date_of_birth).toLocaleDateString("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "long", year: "numeric" }) : "-" },
+    { label: "Alamat Tinggal Saat Ini", value: profile.current_address || "-" },
+    { label: "Nakes Terkait", value: profile.posko_staff?.full_name || "-" },
+  ];
+  const emergencyContactFields = [
+    { label: "Nama", value: profile.emergency_contact_name || "-" },
+    { label: "Nomor Telepon", value: profile.emergency_contact_phone || "-" },
+    { label: "Hubungan", value: relationLabels[profile.emergency_contact_relation || ""] || "-" },
+  ];
 
   return (
     <div className="space-y-6">
@@ -273,10 +144,8 @@ export default function PenyintasDetailPage() {
           <h1 className="font-display text-3xl font-bold tracking-[-0.02em] text-suaka-text-main">
             {survivor.name}
           </h1>
-          <p className="mt-1 text-sm text-[#7A7A7A]">
-            {survivor.id === "1"
-              ? "ID Penyintas PS-001"
-              : `ID Penyintas PS-${survivor.id.padStart(3, "0")}`}
+          <p className="mt-1 break-all text-sm text-[#7A7A7A]">
+            ID Penyintas {survivor.id}
           </p>
         </div>
         <div className="flex flex-col gap-2 sm:flex-row">
@@ -371,17 +240,17 @@ export default function PenyintasDetailPage() {
               <span className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#7A7A7A]">
                 <BatteryCharging className="h-4 w-4 text-[#4CAF4F]" /> Battery
               </span>
-              <span className="text-sm font-medium text-[#1D2939]">78%</span>
+              <span className="text-sm font-medium text-[#1D2939]">{detail.device?.battery_percentage == null ? "Belum tersedia" : `${detail.device.battery_percentage}%`}</span>
             </div>
             <div className="mt-2 h-2 overflow-hidden rounded-full bg-[#EAECF0]">
               <div
                 className="h-full rounded-full bg-[#4CAF4F]"
-                style={{ width: "78%" }}
+                style={{ width: `${detail.device?.battery_percentage ?? 0}%` }}
               />
             </div>
           </div>
 
-          {!hasTelemetry && (
+          {physiologicalStatus === "No Data" && (
             <div className="mt-5 flex items-start gap-3 border-t border-[#EAECF0] pt-4 text-sm text-[#7A7A7A]">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#98A2B3]" />
               <p>

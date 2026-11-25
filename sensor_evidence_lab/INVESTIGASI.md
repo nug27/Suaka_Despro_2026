@@ -210,6 +210,20 @@ perlu referensi EKG atau penentuan puncak yang lebih teliti sebelum SDNN/RMSSD d
 Catatan: angka jam diketik `hr 82` (bukan `82`) di tes A/B sehingga tidak tercatat sebagai `W`; diambil dari
 cap waktu ketikan di log.
 
+**E19. Kalibrasi MPU6050 6 posisi** (2026-11-26 00:52, `accel6` manual ENTER, `logs/device-monitor-261126-002214.log`;
+3.5 s terakhir tiap segmen):
+
+| Sumbu | +1 g | −1 g | Offset (g / LSB) | Skala |
+|---|---|---|---|---|
+| X | +1.012 | −0.956 (segmen bergerak, std 85 mg) | +0.028 / +457 | 0.984 (kurang pasti) |
+| Y | +0.974 | −1.022 | −0.024 / −392 | 0.998 |
+| Z | +1.070 | −0.941 | **+0.064 / +1053** | 1.006 |
+
+Bias gyro diam (median 6 segmen): X **−7.91**, Y +0.51, Z +1.87 °/s (LSB −1036, +67, +245); sama dengan
+25 Nov (−7.96, +0.55, +1.85) → stabil. Koreksi: `a = (raw − offset) / skala`, `g = raw − bias`.
+Catatan: 23 error I2C (kode 99, MPU/MAX) + 13 overrun semuanya saat segmen terbalik (−Z) → curiga kabel
+I2C tertekan/longgar saat board dibalik.
+
 ## Fitur tool yang ditambahkan 2026-11-18 (lihat README)
 
 `cfg teman` (paritas config MAX30102 firmware teman), HR smartwatch ber-timestamp saat tes, fase

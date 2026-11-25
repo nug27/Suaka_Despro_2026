@@ -186,6 +186,14 @@ Bug tool yang ditemukan & diperbaiki di sesi ini (semua di firmware/analyzer evi
 | accel6 (jadwal otomatis 20 s/posisi; pemilik tidak mengikuti jadwal) | Hanya ±Z valid: +1.075 / −0.92 g → offset Z **+0.077 g**, skala 1.00. Noise diam 2.4 mg, gyro 0.03 °/s. Bias gyro diam X **−7.96**, Y +0.55, Z +1.85 °/s (dalam spek ±20) | `logs/device-monitor-261125-102350.log` |
 | Motor 20 s (USB tercolok) | Getar terdeteksi MPU tepat di ON 5-7 s (std 58-71 mg vs 4-17 mg OFF) dan pulse 12 s; D8 LOW saat OFF. INA219 stabil (CONFIG 100 %, bus 4.05 V), tapi **Δ arus ON-OFF ≈ 0** → arus motor tidak lewat shunt (motor+ ke 5V/3V3, atau VSYS disuplai charger XIAO dari USB) | `sessions/pio_261125-105610` |
 
+**E17. Firmware uji on-battery `battery_ap/`** (2026-11-25): semua sensor dilog 1 Hz ke LittleFS
+(`/log.csv`, flush 10 s, tahan baterai habis), HR di board (metode robust), motor 3×300 ms tiap 20 s,
+WiFi AP terbuka `SUAKA-TEST-B0CC` → `http://192.168.4.1` (live, unduh CSV, motor ON/OFF, hapus log).
+Cek awal via USB (baterai + USB): ok_mask 15 (4/4 sensor), 0 error I2C, 0 reset INA; AP terlihat dari laptop.
+Arus +116.7 mA (USB mengisi); detik motor ON turun ke 83.6 mA (motor ±33 mA terlihat di shunt), getar
+std 27-32 mg vs 2 mg diam, motor_ms 900 per siklus (3×300) tepat tiap 20 s. Catatan: WiFi AP menambah
+konsumsi ±80-120 mA dibanding SUAKA asli (MQTT mati), jadi hasil daya tahan = batas bawah.
+
 ## Fitur tool yang ditambahkan 2026-11-18 (lihat README)
 
 `cfg teman` (paritas config MAX30102 firmware teman), HR smartwatch ber-timestamp saat tes, fase

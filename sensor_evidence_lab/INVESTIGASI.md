@@ -201,7 +201,10 @@ sensor = median IBI metode robust di 10 s sebelum tiap angka jam):
 |---|---|---|---|---|---|
 | A istirahat | 63-67 | 65.9 | 2.6 / +1.2 (5) | 107 / 118 ms | `logs/device-monitor-261126-001128.log` |
 | B setelah aktivitas | 75-84 | 82.2 | 4.3 / +2.8 (9); +6..+9 di detik 60-92 | 68 / 49 ms | `-261126-002214.log` fase 1 |
-| C napas 4/6 s | 66-80 | 73.2 | 2.4 / +1.3 (7) | 103 / 107 ms | `-261126-002214.log` fase 2 |
+| C napas 4/6 s | 66-80 | 73.2 | 2.9 / +0.4 (7)* | 103 / 107 ms | `-261126-002214.log` fase 2 |
+
+\* Koreksi: hitungan awal di chat 2.4 / +1.3; hasil skrip `tools/plot_kalibrasi_261126.py` (yang bisa diulang)
+2.9 / +0.4. Angka skrip yang dipakai.
 
 Algoritma pada tes A: firmware teman 76.3 (+11), pipeline AI 90.1 (+25, rasio puncak 1.41). Kesimpulan: sensor
 valid untuk HR (MAE 2-4 bpm). **HRV belum tervalidasi**: RMSSD istirahat 118 ms (tinggi) dan tes C tidak
@@ -241,6 +244,34 @@ bus 0) sepanjang sesi → VCC INA219 masih putus-sambung.
   → **−1.1 °C** walau di udara terbaca +2 °C → sensor mengukur udara di celah, bukan kulit (kontak termal
   lemah, konstanta waktu menit). RH turun 50.7 → 44.6 % (tidak tertutup kulit).
 Implikasi: suhu kulit absolut tidak valid; ΔT hanya bisa untuk tren lambat (menit) dan rentan panas board.
+
+### Grafik ringkasan validasi & kalibrasi 25-26 Nov (E16-E21)
+
+Dibuat ulang dengan `py -3.13 tools/plot_kalibrasi_261126.py` (dari log di `logs/`).
+
+**HR MAX30102 vs smartwatch** (E18): garis = HR sensor (median IBI 10 s, metode robust), titik = angka jam.
+![HR vs smartwatch](analyses/2026-11-26_kalibrasi/hr_vs_smartwatch.png)
+
+**Algoritma HR vs smartwatch** (E16, E18): sensor benar, selisih besar datang dari algoritma tim.
+![HR per algoritma](analyses/2026-11-26_kalibrasi/hr_algoritma.png)
+
+**MPU6050** (E19): offset accel terbesar di Z, bias gyro terbesar di X.
+![Kalibrasi MPU6050](analyses/2026-11-26_kalibrasi/mpu6050_kalibrasi.png)
+
+**GSR Grove v1.2** (E20): titik terukur jatuh di kurva rumus Seeed; kulit jari 10.9-15.3 µS.
+![Kalibrasi GSR](analyses/2026-11-26_kalibrasi/gsr_kalibrasi.png)
+
+**SHT31** (E21): di udara +2.0 °C, di kulit −1.2 °C (rata-rata 30 s terakhir) dan belum stabil setelah 3 menit.
+![SHT31 vs termometer](analyses/2026-11-26_kalibrasi/sht31_vs_termometer.png)
+
+| Sensor | Status | Angka kunci |
+|---|---|---|
+| MAX30102 | HR valid; HRV belum | MAE 2.6 / 4.3 / 2.9 bpm (A/B/C); teman +11, pipeline AI +24..25 |
+| MPU6050 | Terkalibrasi | offset X/Y/Z +28 / −24 / +64 mg; gyro X/Y/Z −7.91 / +0.51 / +1.87 °/s |
+| GSR | Terkalibrasi | V_open 1645 mV; 43 mV/µS; kulit 10.9-15.3 µS |
+| SHT31 | Terbatas | udara +2.0 °C; kulit −1.2 °C; τ > 3 menit |
+| INA219 | Benar, kabel VCC putus-sambung | arus motor ±33 mA (E17) |
+| Motor | OK | 3×300 ms, getar 27-71 mg |
 
 ## Fitur tool yang ditambahkan 2026-11-18 (lihat README)
 

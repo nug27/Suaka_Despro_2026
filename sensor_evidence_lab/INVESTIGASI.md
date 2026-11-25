@@ -194,6 +194,22 @@ Arus +116.7 mA (USB mengisi); detik motor ON turun ke 83.6 mA (motor ±33 mA ter
 std 27-32 mg vs 2 mg diam, motor_ms 900 per siklus (3×300) tepat tiap 20 s. Catatan: WiFi AP menambah
 konsumsi ±80-120 mA dibanding SUAKA asli (MQTT mati), jadi hasil daya tahan = batas bawah.
 
+**E18. Validasi HR MAX30102 vs smartwatch** (2026-11-26, firmware evidence `cfg logger`, `finger 120`;
+sensor = median IBI metode robust di 10 s sebelum tiap angka jam):
+
+| Tes | HR jam | Sensor median | MAE / bias (n) | SDNN / RMSSD | Log |
+|---|---|---|---|---|---|
+| A istirahat | 63-67 | 65.9 | 2.6 / +1.2 (5) | 107 / 118 ms | `logs/device-monitor-261126-001128.log` |
+| B setelah aktivitas | 75-84 | 82.2 | 4.3 / +2.8 (9); +6..+9 di detik 60-92 | 68 / 49 ms | `-261126-002214.log` fase 1 |
+| C napas 4/6 s | 66-80 | 73.2 | 2.4 / +1.3 (7) | 103 / 107 ms | `-261126-002214.log` fase 2 |
+
+Algoritma pada tes A: firmware teman 76.3 (+11), pipeline AI 90.1 (+25, rasio puncak 1.41). Kesimpulan: sensor
+valid untuk HR (MAE 2-4 bpm). **HRV belum tervalidasi**: RMSSD istirahat 118 ms (tinggi) dan tes C tidak
+menunjukkan osilasi RSA 0.1 Hz (puncak spektrum 0.05 Hz) → jitter titik puncak PPG / artefak masih dominan;
+perlu referensi EKG atau penentuan puncak yang lebih teliti sebelum SDNN/RMSSD dipakai model.
+Catatan: angka jam diketik `hr 82` (bukan `82`) di tes A/B sehingga tidak tercatat sebagai `W`; diambil dari
+cap waktu ketikan di log.
+
 ## Fitur tool yang ditambahkan 2026-11-18 (lihat README)
 
 `cfg teman` (paritas config MAX30102 firmware teman), HR smartwatch ber-timestamp saat tes, fase

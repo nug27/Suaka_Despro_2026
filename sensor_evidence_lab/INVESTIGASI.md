@@ -234,6 +234,14 @@ Rentang tengah (100k-1M) belum diverifikasi resistor. Konstanta firmware tim `GS
 1645 mV (ADC ESP32 tidak linear) → pakai `analogReadMilliVolts` + V_open. INA219 kembali reset (cfg 0x399F,
 bus 0) sepanjang sesi → VCC INA219 masih putus-sambung.
 
+**E21. SHT31 vs termometer** (2026-11-26, `logs/device-monitor-261126-020424.log`):
+- Ruang (`idle 180`, menit terakhir): SHT31 **27.51 °C** (±0.02), RH 46.8 % vs pembanding **25.5 °C** → **+2.0 °C**.
+  Spek SHT31 ±0.3 °C → kemungkinan besar panas board (ESP32/regulator/LED) di sekitar sensor.
+- Kulit (`skin 180`): SHT31 naik 28.56 → **29.77 °C** (masih naik ~0.1 °C/menit) vs termometer kulit **30.9 °C**
+  → **−1.1 °C** walau di udara terbaca +2 °C → sensor mengukur udara di celah, bukan kulit (kontak termal
+  lemah, konstanta waktu menit). RH turun 50.7 → 44.6 % (tidak tertutup kulit).
+Implikasi: suhu kulit absolut tidak valid; ΔT hanya bisa untuk tren lambat (menit) dan rentan panas board.
+
 ## Fitur tool yang ditambahkan 2026-11-18 (lihat README)
 
 `cfg teman` (paritas config MAX30102 firmware teman), HR smartwatch ber-timestamp saat tes, fase

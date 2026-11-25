@@ -224,6 +224,16 @@ Bias gyro diam (median 6 segmen): X **−7.91**, Y +0.51, Z +1.87 °/s (LSB −1
 Catatan: 23 error I2C (kode 99, MPU/MAX) + 13 overrun semuanya saat segmen terbalik (−Z) → curiga kabel
 I2C tertekan/longgar saat board dibalik.
 
+**E20. Kalibrasi GSR (Grove GSR v1.2)** (2026-11-26 01:25-01:40, `logs/device-monitor-261126-012505.log`):
+trimpot belum pernah disetel (open 2050 mV, H7). Disetel saat `idle` → open **1645 mV** (±6), ≈ Vcc/2.
+`gsrcal 10k,1k,100`: open 1646; 10k → **0 mV**; 100 Ω → **0 mV**; 1k campur 0 mV dan open (resistor terlepas
+saat ganti). Cocok rumus Seeed: output 0 untuk R ≤ 20 kΩ. Konversi (tanpa perlu Vcc, pakai V_open):
+`v = mV/(2·V_open)`, `R = 20k·(1+2v)/(1−2v)`, `G = 1/R`. Kulit (`finger 60`): 842→1087 mV = **15.2→10.9 µS**
+(66-92 kΩ), wajar. Sensitivitas ±43 mV/µS di 12 µS; noise open ±5 mV → resolusi ±0.1 µS.
+Rentang tengah (100k-1M) belum diverifikasi resistor. Konstanta firmware tim `GSR_ADC_OPEN=2048` count ≠
+1645 mV (ADC ESP32 tidak linear) → pakai `analogReadMilliVolts` + V_open. INA219 kembali reset (cfg 0x399F,
+bus 0) sepanjang sesi → VCC INA219 masih putus-sambung.
+
 ## Fitur tool yang ditambahkan 2026-11-18 (lihat README)
 
 `cfg teman` (paritas config MAX30102 firmware teman), HR smartwatch ber-timestamp saat tes, fase

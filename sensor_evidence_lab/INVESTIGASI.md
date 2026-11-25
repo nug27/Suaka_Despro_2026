@@ -174,6 +174,18 @@ Bug tool yang ditemukan & diperbaiki di sesi ini (semua di firmware/analyzer evi
 5. Gate kualitas menilai "baik" saat tanpa jari (IR 313) → ditambah syarat DC ≥ 10 000.
 6. Satu blok 100 ms (26 record) hilang di transfer USB saat dump → terdeteksi cek integritas (0.16 %).
 
+**E16. Sesi hardware 2026-11-24/25** (firmware evidence, `cfg logger`, via `tools/serial_bridge.py`):
+
+| Tes | Hasil | Log / sesi |
+|---|---|---|
+| diag 24 Nov | SDA 147 mV → keempat sensor I2C hilang. Penyebab: kabel SDA MAX30102 putus menyentuh GND | `logs/device-monitor-261124-115510.log` |
+| diag 25 Nov setelah kabel diperbaiki | SDA/SCL 3205 mV, 4/4 sensor ACK 100/100, ID register OK, motor D8 LOW saat OFF | `logs/device-monitor-261125-090821.log` |
+| INA219 dengan baterai | Bus 3.26 V lalu 4.05 V, shunt +11.65 mV (≈ +117 mA charge). CONFIG kadang tetap, kadang reset ke 0x399F 1 ms setelah ditulis → **VCC INA219 putus-sambung** | `-100036`, `-101036`, `-101810` |
+| GSR | V_open 2055 mV (±5); kontak kulit 1550-1760 mV; drift naik pelan; **SCR tidak terlihat** saat tarik napas ×3 (elektroda kering, sensitivitas belum dikalibrasi) | `logs/device-monitor-261125-101036.log` |
+| **Finger 90 s** (jari diam; smartwatch **60, 60, 59**) | PI 1.84 %, 34/40 window 'baik'. Rujukan autocorr **61.9**, spectral **60.0**, robust **65.9**; firmware teman **70.9** (+11, 7 % detak ≥140); pipeline AI **84.4** (+24, rasio puncak 1.40) | `sessions/pio_261125-101810` |
+| accel6 (jadwal otomatis 20 s/posisi; pemilik tidak mengikuti jadwal) | Hanya ±Z valid: +1.075 / −0.92 g → offset Z **+0.077 g**, skala 1.00. Noise diam 2.4 mg, gyro 0.03 °/s. Bias gyro diam X **−7.96**, Y +0.55, Z +1.85 °/s (dalam spek ±20) | `logs/device-monitor-261125-102350.log` |
+| Motor 20 s (USB tercolok) | Getar terdeteksi MPU tepat di ON 5-7 s (std 58-71 mg vs 4-17 mg OFF) dan pulse 12 s; D8 LOW saat OFF. INA219 stabil (CONFIG 100 %, bus 4.05 V), tapi **Δ arus ON-OFF ≈ 0** → arus motor tidak lewat shunt (motor+ ke 5V/3V3, atau VSYS disuplai charger XIAO dari USB) | `sessions/pio_261125-105610` |
+
 ## Fitur tool yang ditambahkan 2026-11-18 (lihat README)
 
 `cfg teman` (paritas config MAX30102 firmware teman), HR smartwatch ber-timestamp saat tes, fase
@@ -212,3 +224,6 @@ Yang akan menjawab:
 | `sessions/pio_261118-202220` | Uji LED v3 (tulis di tick) pantulan meja | LED & ADC linear, sehat |
 | `logs/device-monitor-261118-194438.log` | Board ternyata menjalankan firmware `suaka_hw_logger` (baris D) sebelum di-flash ulang | Arsip |
 | `sessions/hwlogger_suaka_*` (5) | Log teman diimpor ulang dengan analyzer baru (gate kualitas) | Baseline regresi, lihat E12 |
+| `logs/device-monitor-261124-*.log`, `-261125-*.log` | Perbaikan kabel MAX30102, baterai terpasang, uji GSR | E16 |
+| `sessions/pio_261125-101810` | Finger 90 s, smartwatch 60/60/59 | Rujukan 60-62 OK; teman +11; pipeline AI +24 |
+| `sessions/pio_261125-105610` | Motor 20 s, baterai + USB | Motor & driver OK; arus motor tidak lewat shunt INA219 |

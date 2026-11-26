@@ -6,6 +6,7 @@ export function transferRow(table, row, restoreCoordinator = false) {
   // Local credentials and auth.users IDs do not belong to the cloud identity store.
   if (table === "posko_staff") {
     delete data.password;
+    delete data.password_hash;
     delete data.auth_user_id;
   }
   return data;

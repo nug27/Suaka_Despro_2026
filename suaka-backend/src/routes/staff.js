@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { query } from "../config/db.js";
+import bcrypt from "bcrypt";
 
 const router = Router();
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -11,6 +12,7 @@ function validateStaff(body, partial = false) {
   if ((!partial || body.email !== undefined) && (typeof body.email !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email.trim()))) return "Isi alamat email yang valid.";
   if (body.posko_id != null && body.posko_id !== "" && (typeof body.posko_id !== "string" || !uuidPattern.test(body.posko_id))) return "Pilih posko dari daftar yang tersedia.";
   if ([body.contact_number, body.current_address, body.password].some((value) => value != null && typeof value !== "string")) return "Kontak, alamat, dan kata sandi harus berupa teks.";
+  if ((!partial || body.password !== undefined) && (typeof body.password !== "string" || body.password.length < 8 || Buffer.byteLength(body.password, "utf8") > 72)) return "Kata sandi wajib minimal 8 karakter dan maksimal 72 byte.";
 }
 
 router.param("id", (req, res, next, id) => {
@@ -99,8 +101,9 @@ router.post("/", async (req, res) => {
     const message = validateStaff(req.body || {});
     if (message) return res.status(400).json({ success: false, message });
 
+    const passwordHash = await bcrypt.hash(password, 12);
     const { rows } = await query(
-      `INSERT INTO posko_staff (full_name, role, email, contact_number, current_address, posko_id, password)
+      `INSERT INTO posko_staff (full_name, role, email, contact_number, current_address, posko_id, password_hash)
        VALUES ($1, $2, $3, $4, $5, $6, $7)
        RETURNING id, full_name, role, email, contact_number, current_address, posko_id, created_at`,
       [
@@ -110,7 +113,7 @@ router.post("/", async (req, res) => {
         contact_number?.trim() || null,
         current_address?.trim() || null,
         posko_id || null,
-        password || "Admin123!",
+        passwordHash,
       ]
     );
 
@@ -133,7 +136,7 @@ router.put("/:id", async (req, res) => {
     const body = req.body || {};
     const message = validateStaff(body, true);
     if (message) return res.status(400).json({ success: false, message });
-    const allowed = ["full_name", "role", "email", "contact_number", "current_address", "posko_id", "password"];
+    const allowed = ["full_name", "role", "email", "contact_number", "current_address", "posko_id"];
     const updates = [];
     const params = [id];
 
@@ -143,6 +146,11 @@ router.put("/:id", async (req, res) => {
         params.push(["posko_id", "contact_number", "current_address"].includes(key) ? value || null : value);
         updates.push(`${key} = $${params.length}`);
       }
+    }
+
+    if (body.password !== undefined) {
+      params.push(await bcrypt.hash(body.password, 12));
+      updates.push(`password_hash = $${params.length}`);
     }
 
     if (updates.length === 0) {

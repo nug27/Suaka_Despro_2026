@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import express from "express";
+import bcrypt from "bcrypt";
 import { pool } from "../config/db.js";
 import staffRouter from "./staff.js";
 
@@ -21,8 +22,8 @@ test("create staff validates fields, saves posko UUID, and handles duplicate ema
   const post = (body) => fetch(`http://127.0.0.1:${server.address().port}/api/staff`, {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
   });
-  const body = { full_name: " Test Staff ", email: " test@example.com ", role: "nakes", posko_id: "a1000000-0000-0000-0000-000000000001", contact_number: " 123 ", current_address: " Alamat " };
-  for (const invalid of [{ full_name: " " }, { role: "invalid" }, { email: "invalid" }, { posko_id: "POS-001" }, { contact_number: [] }]) {
+  const body = { full_name: " Test Staff ", email: " test@example.com ", role: "nakes", posko_id: "a1000000-0000-0000-0000-000000000001", contact_number: " 123 ", current_address: " Alamat ", password: "TestPassword123!" };
+  for (const invalid of [{ full_name: " " }, { role: "invalid" }, { email: "invalid" }, { posko_id: "POS-001" }, { contact_number: [] }, { password: undefined }, { password: "short" }, { password: "x".repeat(73) }, { password: "é".repeat(37) }]) {
     assert.equal((await post({ ...body, ...invalid })).status, 400);
   }
   assert.equal(calls.length, 0);
@@ -30,6 +31,9 @@ test("create staff validates fields, saves posko UUID, and handles duplicate ema
   assert.equal(result.status, 201);
   assert.equal((await result.json()).data.posko_id, body.posko_id);
   assert.deepEqual(calls[0].values.slice(0, 6), ["Test Staff", "nakes", "test@example.com", "123", "Alamat", body.posko_id]);
+  assert.match(calls[0].sql, /posko_id, password_hash/);
+  assert.notEqual(calls[0].values[6], body.password);
+  assert.equal(await bcrypt.compare(body.password, calls[0].values[6]), true);
   assert.doesNotMatch(calls[0].sql.split("RETURNING")[1], /password/);
   errorCode = "23505";
   const duplicate = await post(body);
@@ -73,6 +77,12 @@ test("edit staff loads public fields, validates changes, and updates only the re
   assert.deepEqual(calls[1].values, [id, "Updated", "nakes", "New address"]);
   assert.match(calls[1].sql, /UPDATE posko_staff.*WHERE id = \$1/);
   assert.doesNotMatch(calls[1].sql, /password/);
+  const changed = await put({ password: "UpdatedPassword123!" });
+  assert.equal(changed.status, 200);
+  const passwordUpdate = calls.at(-1);
+  assert.match(passwordUpdate.sql, /SET password_hash = \$2/);
+  assert.equal(await bcrypt.compare("UpdatedPassword123!", passwordUpdate.values[1]), true);
+  assert.doesNotMatch(passwordUpdate.sql.split("RETURNING")[1], /password/);
   errorCode = "23505";
   assert.equal((await put({ email: "taken@example.com" })).status, 409);
   errorCode = "23503";

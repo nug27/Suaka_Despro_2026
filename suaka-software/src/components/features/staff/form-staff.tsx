@@ -48,6 +48,7 @@ export function StaffForm({ mode = "create", staffId }: { mode?: "create" | "edi
   return <ManagementForm title={mode === "edit" ? "Edit Staff" : "Tambah Staff"} backHref="/staff" fields={[
     { name: "full_name", label: "Nama Lengkap", required: true, defaultValue: staff?.full_name },
     { name: "email", label: "Email", type: "email", required: true, defaultValue: staff?.email ?? "" },
+    ...(mode === "create" ? [{ name: "password", label: "Kata Sandi", type: "password" as const, required: true, minLength: 8, maxLength: 72 }] : []),
     { name: "contact_number", label: "Nomor Kontak", type: "tel", required: true, defaultValue: staff?.contact_number ?? "" },
     { name: "role", label: "Role", required: true, defaultValue: staff?.role, options: [{ value: "admin", label: "Admin" }, { value: "nakes", label: "Nakes" }] },
     { name: "posko_id", label: "Posko", required: true, defaultValue: staff?.posko_id ?? "", options: posko.map((item) => ({ value: item.id, label: item.camp_id })) },

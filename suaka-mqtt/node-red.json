@@ -50,7 +50,7 @@
     "type": "mqtt in",
     "z": "suaka-tab",
     "name": "ESP32 SUAKA telemetry",
-    "topic": "wokwi/project/esp32-suaka-demo/#",
+    "topic": "suaka/test/#",
     "qos": "0",
     "datatype": "auto-detect",
     "broker": "suaka-broker",
@@ -76,7 +76,23 @@
     "libs": [],
     "x": 420,
     "y": 120,
-    "wires": [["suaka-debug", "suaka-pg-prepare"]]
+    "wires": [["suaka-debug", "suaka-normalize"]]
+  },
+  {
+    "id": "suaka-normalize",
+    "type": "function",
+    "z": "suaka-tab",
+    "name": "Pertahankan null telemetry",
+    "func": "const envelope = msg.payload || {};\nconst data = envelope.data;\nif (envelope.key === 'telemetry' && data && typeof data === 'object') {\n    for (const field of ['avg_hr_bpm', 'avg_eda_us', 'avg_temp_c', 'stress_prediction']) {\n        if (data[field] === null || data[field] === undefined || data[field] === '') delete data[field];\n        else {\n            const number = Number(data[field]);\n            if (Number.isFinite(number)) data[field] = number;\n            else delete data[field];\n        }\n    }\n}\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 660,
+    "y": 120,
+    "wires": [["suaka-pg-prepare"]]
   },
   {
     "id": "suaka-pg-prepare",

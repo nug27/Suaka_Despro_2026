@@ -21,6 +21,7 @@
 */
 
 #include <Arduino.h>
+#include <algorithm>
 #include <Wire.h>
 #include "mqtt_link.h"
 
@@ -43,6 +44,7 @@ const uint32_t I2C_HZ = 100000;
 const unsigned long STATUS_MS = 1000;
 const unsigned long SHT_PERIOD_MS = 250;    // 4 Hz
 const unsigned long INA_PERIOD_MS = 100;    // 10 Hz
+const int32_t FINGER_IR = 50000;
 
 bool hasMpu, hasMax, hasSht, hasIna, hasGsr;
 uint32_t errMpu = 0, errMax = 0, errSht = 0, errIna = 0, overrun = 0;
@@ -58,6 +60,82 @@ unsigned long motorOffAt = 0;
 unsigned long nextTickUs, lastStatusMs, lastShtMs, lastInaMs;
 bool shtPending = false;
 SuakaMqttLink mqttLink;
+
+// HR tervalidasi dari sensor_evidence_lab/battery_ap:
+// band-pass 0,7-3,5 Hz, peak detection, lalu median 8 IBI.
+struct Biquad {
+    float b0, b1, b2, a1, a2, z1 = 0, z2 = 0;
+    void set(bool highPass, float f0, float fs) {
+        float w = 2.0f * PI * f0 / fs, c = cosf(w);
+        float alpha = sinf(w) / (2.0f * 0.7071f), a0 = 1.0f + alpha;
+        if (highPass) { b0 = (1.0f + c) / 2.0f; b1 = -(1.0f + c); b2 = b0; }
+        else { b0 = (1.0f - c) / 2.0f; b1 = 1.0f - c; b2 = b0; }
+        b0 /= a0; b1 /= a0; b2 /= a0;
+        a1 = -2.0f * c / a0; a2 = (1.0f - alpha) / a0;
+    }
+    float step(float x) {
+        float y = b0 * x + z1;
+        z1 = b1 * x - a1 * y + z2;
+        z2 = b2 * x - a2 * y;
+        return y;
+    }
+    void reset() { z1 = z2 = 0.0f; }
+};
+
+Biquad hrHighPass, hrLowPass;
+float irDc = 0.0f, hrS1 = 0.0f, hrS2 = 0.0f, hrAmpAvg = 0.0f;
+uint32_t hrSampleNo = 0, hrLastPeakMs = 0;
+uint16_t hrIbi[8];
+int hrIbiCount = 0, hrIbiIndex = 0;
+float hrNow = 0.0f;
+
+void resetHr() {
+    hrHighPass.reset(); hrLowPass.reset();
+    hrS1 = hrS2 = hrAmpAvg = 0.0f;
+    hrLastPeakMs = 0; hrIbiCount = hrIbiIndex = 0; hrNow = 0.0f;
+}
+
+float medianHrIbi() {
+    uint16_t sorted[8];
+    memcpy(sorted, hrIbi, hrIbiCount * sizeof(uint16_t));
+    std::sort(sorted, sorted + hrIbiCount);
+    return hrIbiCount % 2 ? sorted[hrIbiCount / 2]
+                           : (sorted[hrIbiCount / 2 - 1] + sorted[hrIbiCount / 2]) / 2.0f;
+}
+
+void sampleHeartRate(int32_t irValue) {
+    const uint32_t tMs = hrSampleNo * 10U;
+    hrSampleNo++;
+    if (irDc == 0.0f) irDc = static_cast<float>(irValue);
+    irDc += (static_cast<float>(irValue) - irDc) * 0.01f;
+    if (irValue < FINGER_IR) {
+        if (hrLastPeakMs || hrIbiCount) resetHr();
+        return;
+    }
+    // Pada kanal IR, volume darah berupa lembah, sehingga sinyal dibalik.
+    const float filtered = -hrLowPass.step(hrHighPass.step(static_cast<float>(irValue) - irDc));
+    hrAmpAvg *= 0.9995f;
+    if (hrS1 > hrS2 && hrS1 >= filtered && hrS1 > 0.0f) {
+        const uint32_t peakMs = tMs - 10U;
+        if ((!hrLastPeakMs || peakMs - hrLastPeakMs >= 330U) && hrS1 >= 0.5f * hrAmpAvg) {
+            if (hrLastPeakMs) {
+                const uint32_t ibiMs = peakMs - hrLastPeakMs;
+                if (ibiMs >= 300U && ibiMs <= 1500U) {
+                    hrIbi[hrIbiIndex] = static_cast<uint16_t>(ibiMs);
+                    hrIbiIndex = (hrIbiIndex + 1) % 8;
+                    if (hrIbiCount < 8) hrIbiCount++;
+                } else if (ibiMs > 1500U) hrIbiCount = 0;
+            }
+            hrLastPeakMs = peakMs;
+            hrAmpAvg = hrAmpAvg == 0.0f ? hrS1 : 0.8f * hrAmpAvg + 0.2f * hrS1;
+        }
+    }
+    if (hrLastPeakMs && tMs - hrLastPeakMs > 3000U) {
+        hrIbiCount = 0; hrLastPeakMs = 0; hrAmpAvg = 0.0f;
+    }
+    hrNow = hrIbiCount >= 4 ? 60000.0f / medianHrIbi() : 0.0f;
+    hrS2 = hrS1; hrS1 = filtered;
+}
 
 // ---------------- I2C helper ----------------
 bool i2cPresent(uint8_t addr) {
@@ -178,6 +256,7 @@ void readMax() {
         if (!readRegs(ADDR_MAX30102, 0x07, b, 6)) { errMax++; return; }
         red = (((uint32_t)b[0] << 16) | ((uint32_t)b[1] << 8) | b[2]) & 0x3FFFF;
         ir  = (((uint32_t)b[3] << 16) | ((uint32_t)b[4] << 8) | b[5]) & 0x3FFFF;
+        sampleHeartRate(static_cast<int32_t>(ir));
     }
 }
 
@@ -310,6 +389,8 @@ void setup() {
     Wire.begin(SDA_PIN, SCL_PIN, I2C_HZ);
     Wire.setTimeOut(20);
     detectAll();
+    hrHighPass.set(true, 0.7f, 100.0f);
+    hrLowPass.set(false, 3.5f, 100.0f);
     printHeader();
     printStatus();
     mqttLink.begin();
@@ -340,7 +421,7 @@ void loop() {
     if (hasSht && nowMs - lastShtMs >= SHT_PERIOD_MS) { lastShtMs = nowMs; updateSht(); }
     if (hasIna && nowMs - lastInaMs >= INA_PERIOD_MS) { lastInaMs = nowMs; readIna(); }
 
-    mqttLink.publishTelemetry(nowMs, gsrMv, tempC);
+    mqttLink.publishTelemetry(nowMs, gsrMv, tempC, hrNow > 0.0f ? hrNow : NAN, motorOn);
 
     Serial.printf("D,%lu,%lu,%lu,%.4f,%.4f,%.4f,%.2f,%.2f,%.2f,%.0f,%.2f,%.1f,%.3f,%.2f,%.1f,%.1f,%d\n",
                   nowMs, ir, red, ax, ay, az, gx, gy, gz, gsrMv, tempC, rh,

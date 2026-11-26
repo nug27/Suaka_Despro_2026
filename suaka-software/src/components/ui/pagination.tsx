@@ -23,7 +23,21 @@ export function Pagination({
   onPrev,
   onNext,
 }: PaginationProps) {
-  const pages = Array.from({ length: totalPages }, (_, index) => index + 1);
+  const pages: Array<number | "ellipsis"> = React.useMemo(() => {
+    if (totalPages <= 5) {
+      return Array.from({ length: totalPages }, (_, index) => index + 1);
+    }
+
+    if (currentPage <= 3) {
+      return [1, 2, 3, "ellipsis", totalPages];
+    }
+
+    if (currentPage >= totalPages - 2) {
+      return [1, "ellipsis", totalPages - 2, totalPages - 1, totalPages];
+    }
+
+    return [1, "ellipsis", currentPage, "ellipsis", totalPages];
+  }, [currentPage, totalPages]);
 
   return (
     <div
@@ -45,23 +59,29 @@ export function Pagination({
 
         {onPageChange ? (
           <div className="flex items-center gap-2">
-            {pages.map((page) => (
-              <button
-                key={page}
-                type="button"
-                onClick={() => onPageChange(page)}
-                aria-current={currentPage === page ? "page" : undefined}
-                aria-label={`Halaman ${page}`}
-                className={cn(
-                  "inline-flex h-9 min-w-9 items-center justify-center rounded-lg px-2 text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-suaka-primary/25",
-                  currentPage === page
-                    ? "bg-[#F1F8F2] text-[#317d34]"
-                    : "text-suaka-text-muted hover:bg-slate-50 hover:text-suaka-text-main",
-                )}
-              >
-                {page}
-              </button>
-            ))}
+            {pages.map((page, index) =>
+              page === "ellipsis" ? (
+                <span key={`ellipsis-${index}`} className="inline-flex h-9 min-w-5 items-center justify-center px-1 text-sm text-suaka-text-muted" aria-hidden="true">
+                  ...
+                </span>
+              ) : (
+                <button
+                  key={page}
+                  type="button"
+                  onClick={() => onPageChange(page)}
+                  aria-current={currentPage === page ? "page" : undefined}
+                  aria-label={`Halaman ${page}`}
+                  className={cn(
+                    "inline-flex h-9 min-w-9 items-center justify-center rounded-lg px-2 text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-suaka-primary/25",
+                    currentPage === page
+                      ? "bg-[#F1F8F2] text-[#317d34]"
+                      : "text-suaka-text-muted hover:bg-slate-50 hover:text-suaka-text-main",
+                  )}
+                >
+                  {page}
+                </button>
+              ),
+            )}
           </div>
         ) : (
           <p className="px-2 text-sm text-[#344054]">

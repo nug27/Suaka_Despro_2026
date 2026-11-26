@@ -184,7 +184,7 @@ export function PenyintasFormPage({
             </SelectField>
             <SelectField name="device_id" defaultValue={detail?.device?.id ?? ""} label="ID Perangkat SUAKA">
               <option value="">Belum dipasangkan</option>
-              {devices.map((item) => <option key={item.id} value={item.id}>{item.mac_address}</option>)}
+              {devices.map((item) => <option key={item.id} value={item.id}>{item.id}</option>)}
             </SelectField>
           </FormSection>
 

@@ -1,0 +1,37 @@
+{
+  "source": "hw_logger_csv: suaka_20261107_121548.csv",
+  "phases": [
+    {
+      "name": "finger_b1",
+      "duration_s": 221.98,
+      "cfg": "logger"
+    },
+    {
+      "name": "finger_b2",
+      "duration_s": 40.94,
+      "cfg": "logger"
+    },
+    {
+      "name": "nocontact_b3",
+      "duration_s": 144.63,
+      "cfg": "logger"
+    },
+    {
+      "name": "finger_b3",
+      "duration_s": 171.04,
+      "cfg": "logger"
+    },
+    {
+      "name": "nocontact_b5",
+      "duration_s": 22.55,
+      "cfg": "logger"
+    },
+    {
+      "name": "finger",
+      "duration_s": 255.63,
+      "cfg": "logger"
+    }
+  ],
+  "reference": {},
+  "session": "hwlogger_suaka_20261107_121548"
+}

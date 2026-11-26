@@ -1,0 +1,11 @@
+{
+  "phases": [
+    {
+      "name": "finger",
+      "duration_s": 90.0,
+      "cfg": "logger"
+    }
+  ],
+  "reference": {},
+  "session": "pio_261125-101810"
+}

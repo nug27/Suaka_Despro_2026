@@ -20,23 +20,26 @@ export function SensorChartCard({
   activeTimeRange,
   onTimeRangeChange,
 }: SensorChartCardProps) {
-  const chartWidth = 320;
+  const chartWidth = 360;
   const chartHeight = 150;
-  const paddingX = 28;
-  const paddingY = 16;
+  const paddingX = 42;
+  const paddingY = 18;
 
   const maxVal = Math.max(...values.map((v) => v.value), 100);
+  const formatValue = (value: number) =>
+    Number.isInteger(value) ? String(value) : value.toFixed(1);
+  const yFor = (value: number) =>
+    chartHeight -
+    paddingY -
+    (value / maxVal) * (chartHeight - paddingY * 2);
+  const xFor = (index: number) =>
+    paddingX +
+    (index / Math.max(values.length - 1, 1)) *
+      (chartWidth - paddingX * 2);
 
   const points = values
     .map((item, index) => {
-      const x =
-        paddingX +
-        (index / Math.max(values.length - 1, 1)) * (chartWidth - paddingX * 2);
-      const y =
-        chartHeight -
-        paddingY -
-        (item.value / maxVal) * (chartHeight - paddingY * 2);
-      return `${x},${y}`;
+      return `${xFor(index)},${yFor(item.value)}`;
     })
     .join(" ");
 
@@ -82,16 +85,14 @@ export function SensorChartCard({
         >
           {[0, 1, 2, 3, 4].map((line) => {
             const y = paddingY + (line / 4) * (chartHeight - paddingY * 2);
+            const value = maxVal * (1 - line / 4);
             return (
-              <line
-                key={line}
-                x1={paddingX}
-                x2={chartWidth - paddingX}
-                y1={y}
-                y2={y}
-                stroke="#CCCCCC"
-                strokeDasharray="4 4"
-              />
+              <g key={line}>
+                <line x1={paddingX} x2={chartWidth - paddingX} y1={y} y2={y} stroke="#CCCCCC" strokeDasharray="4 4" />
+                <text x={paddingX - 7} y={y + 3} textAnchor="end" className="fill-[#7A7A7A] text-[9px]">
+                  {formatValue(value)}
+                </text>
+              </g>
             );
           })}
 
@@ -105,20 +106,16 @@ export function SensorChartCard({
           />
 
           {values.map((item, index) => {
-            const x =
-              paddingX +
-              (index / Math.max(values.length - 1, 1)) *
-                (chartWidth - paddingX * 2);
-            const y =
-              chartHeight -
-              paddingY -
-              (item.value / maxVal) * (chartHeight - paddingY * 2);
+            const x = xFor(index);
+            const y = yFor(item.value);
 
             const isHapticTriggered = hapticTimestamps.includes(item.timestamp);
 
             return (
               <g key={`${title}-${index}`}>
-                <circle cx={x} cy={y} r={2.5} fill="#4975BC" />
+                <circle cx={x} cy={y} r={2.5} fill="#4975BC">
+                  <title>{`${item.timestamp}: ${formatValue(item.value)} ${unit}`}</title>
+                </circle>
                 {isHapticTriggered && (
                   <circle cx={x} cy={y - 8} r={3.5} fill="#EF4444">
                     <title>Haptic Triggered</title>
@@ -127,6 +124,11 @@ export function SensorChartCard({
               </g>
             );
           })}
+          {values.length > 0 && [0, Math.floor((values.length - 1) / 2), values.length - 1].filter((index, i, all) => all.indexOf(index) === i).map((index) => (
+            <text key={`time-${index}`} x={xFor(index)} y={chartHeight - 4} textAnchor="middle" className="fill-[#7A7A7A] text-[9px]">
+              {values[index].timestamp}
+            </text>
+          ))}
         </svg>
       </div>
 

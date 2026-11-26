@@ -1,0 +1,563 @@
+{
+  "session": "pio_261118-194744",
+  "reference": {},
+  "verdict": {
+    "I2C bus": "NORMAL",
+    "Transfer": "NORMAL",
+    "Timing": "PERINGATAN",
+    "Firmware": "PERINGATAN",
+    "MAX30102": "BERMASALAH",
+    "Firmware teman": "TIDAK DIUJI",
+    "MPU6050": "PERINGATAN",
+    "SHT31": "BERMASALAH",
+    "INA219": "BERMASALAH",
+    "GSR": "NORMAL"
+  },
+  "hr_methods": [],
+  "findings": [
+    {
+      "module": "I2C bus",
+      "check": "SDA (GPIO5) idle: level=1, dg pulldown=1, 3205 mV",
+      "value": 3205,
+      "expected": "HIGH walau pulldown internal, 3.0-3.3 V (ada pull-up eksternal)",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "I2C bus",
+      "check": "SCL (GPIO6) idle: level=1, dg pulldown=1, 3205 mV",
+      "value": 3205,
+      "expected": "HIGH walau pulldown internal, 3.0-3.3 V (ada pull-up eksternal)",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "INA219",
+      "check": "ACK I2C 0x40 (100x)",
+      "value": 100,
+      "expected": "100/100",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "SHT31",
+      "check": "ACK I2C 0x44 (100x)",
+      "value": 100,
+      "expected": "100/100",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "MAX30102",
+      "check": "ACK I2C 0x57 (100x)",
+      "value": 100,
+      "expected": "100/100",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "MPU6050",
+      "check": "ACK I2C 0x68 (100x)",
+      "value": 100,
+      "expected": "100/100",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "Transfer",
+      "check": "Record diterima / dikirim board [idle]",
+      "value": "4148 / 4148",
+      "expected": "sama",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "Timing",
+      "check": "Laju MAX30102 FIFO [idle_try1]",
+      "value": 100.3668,
+      "expected": "100 Hz ±3%, tanpa gap",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "Timing",
+      "check": "Laju MAX30102 FIFO [idle]",
+      "value": 100.4673,
+      "expected": "100 Hz ±3%, tanpa gap",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "Timing",
+      "check": "Laju MAX die temp [idle_try1]",
+      "value": 1.0,
+      "expected": "1 Hz ±3%, tanpa gap",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "Timing",
+      "check": "Laju MAX die temp [idle]",
+      "value": 1.0,
+      "expected": "1 Hz ±3%, tanpa gap",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "Timing",
+      "check": "Laju MPU6050 [idle_try1]",
+      "value": 100.0001,
+      "expected": "100 Hz ±3%, tanpa gap",
+      "verdict": "PERINGATAN",
+      "explanation": "gap=1, max dt=28.9 ms"
+    },
+    {
+      "module": "Timing",
+      "check": "Laju MPU6050 [idle]",
+      "value": 100.0002,
+      "expected": "100 Hz ±3%, tanpa gap",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "Timing",
+      "check": "Laju SHT31 [idle_try1]",
+      "value": 4.0033,
+      "expected": "4 Hz ±3%, tanpa gap",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "Timing",
+      "check": "Laju SHT31 [idle]",
+      "value": 4.004,
+      "expected": "4 Hz ±3%, tanpa gap",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "Timing",
+      "check": "Laju SHT31 status [idle_try1]",
+      "value": 0.9999,
+      "expected": "1 Hz ±3%, tanpa gap",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "Timing",
+      "check": "Laju SHT31 status [idle]",
+      "value": 1.0,
+      "expected": "1 Hz ±3%, tanpa gap",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "Timing",
+      "check": "Laju INA219 [idle_try1]",
+      "value": 10.0,
+      "expected": "10 Hz ±3%, tanpa gap",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "Timing",
+      "check": "Laju INA219 [idle]",
+      "value": 10.0,
+      "expected": "10 Hz ±3%, tanpa gap",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "Timing",
+      "check": "Laju GSR ADC [idle_try1]",
+      "value": 50.0396,
+      "expected": "50 Hz ±3%, tanpa gap",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "Timing",
+      "check": "Laju GSR ADC [idle]",
+      "value": 50.0458,
+      "expected": "50 Hz ±3%, tanpa gap",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "Timing",
+      "check": "Laju health/pin [idle_try1]",
+      "value": 10.0,
+      "expected": "10 Hz ±3%, tanpa gap",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "Timing",
+      "check": "Laju health/pin [idle]",
+      "value": 10.0,
+      "expected": "10 Hz ±3%, tanpa gap",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "Firmware",
+      "check": "Loop maks (us)",
+      "value": "28852",
+      "expected": "< 10000 us (1 tick)",
+      "verdict": "PERINGATAN",
+      "explanation": "Tick melebihi 10 ms -> sampel telat"
+    },
+    {
+      "module": "Firmware",
+      "check": "Tick overrun",
+      "value": 0,
+      "expected": "0",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "I2C bus",
+      "check": "Total error I2C selama stream",
+      "value": 0,
+      "expected": "0",
+      "verdict": "NORMAL",
+      "explanation": "Lihat baris E di evidence_long.csv untuk modul & kode"
+    },
+    {
+      "module": "MAX30102",
+      "check": "Kontinuitas nomor sampel FIFO",
+      "value": 0,
+      "expected": "0 loncatan",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "MAX30102",
+      "check": "FIFO overflow counter (sampel hilang di chip)",
+      "value": 31,
+      "expected": "0",
+      "verdict": "BERMASALAH",
+      "explanation": "Host telat menguras FIFO -> sampel hilang"
+    },
+    {
+      "module": "MAX30102",
+      "check": "Laju sampel aktual (clock internal chip)",
+      "value": 100.4003,
+      "expected": "100 sps ±2%",
+      "verdict": "NORMAL",
+      "explanation": "HR dihitung dengan asumsi 100 sps; selisih clock = selisih HR yang sama (%)"
+    },
+    {
+      "module": "MAX30102",
+      "check": "ALC overflow (cahaya ambien berlebih)",
+      "value": 0,
+      "expected": "0",
+      "verdict": "NORMAL",
+      "explanation": "Cahaya sekitar masuk sensor -> sinyal rusak"
+    },
+    {
+      "module": "MAX30102",
+      "check": "Suhu die MAX30102 (°C)",
+      "value": 35.4773,
+      "expected": "25-40 °C",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "MAX30102",
+      "check": "[idle_try1] IR DC rata-rata (count, cfg teman)",
+      "value": 67941.3474,
+      "expected": "jari: 40k-110k; tanpa jari: < 10k",
+      "verdict": "PERINGATAN",
+      "explanation": "Rentang dari log asli board ini; 0 = FIFO mati; >250k = saturasi"
+    },
+    {
+      "module": "MAX30102",
+      "check": "[idle] IR DC rata-rata (count, cfg teman)",
+      "value": 313.1281,
+      "expected": "jari: 40k-110k; tanpa jari: < 10k",
+      "verdict": "NORMAL",
+      "explanation": "Rentang dari log asli board ini; 0 = FIFO mati; >250k = saturasi"
+    },
+    {
+      "module": "MPU6050",
+      "check": "Fraksi baca sukses",
+      "value": 1.0,
+      "expected": "1.0",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "MPU6050",
+      "check": "WHO_AM_I",
+      "value": 104,
+      "expected": "104 (0x68)",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "MPU6050",
+      "check": "[idle] |a| saat diam (g)",
+      "value": 1.0669,
+      "expected": "1.000 ± 0.03 g",
+      "verdict": "PERINGATAN",
+      "explanation": "Offset/skala accel belum dikalibrasi"
+    },
+    {
+      "module": "MPU6050",
+      "check": "[idle] noise |a| std (g)",
+      "value": 0.0048,
+      "expected": "< 0.01 g",
+      "verdict": "NORMAL",
+      "explanation": "Besar = board bergetar / tidak diam"
+    },
+    {
+      "module": "MPU6050",
+      "check": "[idle] bias gx (°/s)",
+      "value": -8.2837,
+      "expected": "|bias| < 3 °/s (spek pabrik ±20)",
+      "verdict": "PERINGATAN",
+      "explanation": "Perlu kalibrasi offset gyro (rata-rata saat diam dikurangkan)"
+    },
+    {
+      "module": "MPU6050",
+      "check": "[idle] noise gx std (°/s)",
+      "value": 0.5299,
+      "expected": "< 0.3 °/s",
+      "verdict": "PERINGATAN",
+      "explanation": ""
+    },
+    {
+      "module": "MPU6050",
+      "check": "[idle] bias gy (°/s)",
+      "value": 0.5554,
+      "expected": "|bias| < 3 °/s (spek pabrik ±20)",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "MPU6050",
+      "check": "[idle] noise gy std (°/s)",
+      "value": 1.1071,
+      "expected": "< 0.3 °/s",
+      "verdict": "PERINGATAN",
+      "explanation": ""
+    },
+    {
+      "module": "MPU6050",
+      "check": "[idle] bias gz (°/s)",
+      "value": 1.8946,
+      "expected": "|bias| < 3 °/s (spek pabrik ±20)",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "MPU6050",
+      "check": "[idle] noise gz std (°/s)",
+      "value": 0.248,
+      "expected": "< 0.3 °/s",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "MPU6050",
+      "check": "Suhu die MPU (°C)",
+      "value": 31.555,
+      "expected": "suhu ruang + 0..10 °C",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "SHT31",
+      "check": "Fraksi CRC valid",
+      "value": 0.75,
+      "expected": "1.0",
+      "verdict": "BERMASALAH",
+      "explanation": "CRC salah = data korup di bus I2C"
+    },
+    {
+      "module": "SHT31",
+      "check": "Heater internal aktif (status bit13)",
+      "value": 0,
+      "expected": "0",
+      "verdict": "NORMAL",
+      "explanation": "Heater ON menaikkan suhu terbaca beberapa °C"
+    },
+    {
+      "module": "SHT31",
+      "check": "Reset terdeteksi (status bit4) selama stream",
+      "value": 0,
+      "expected": "0",
+      "verdict": "NORMAL",
+      "explanation": "Brown-out / suplai sensor turun"
+    },
+    {
+      "module": "SHT31",
+      "check": "Command/CRC error (status bit1/0)",
+      "value": 0,
+      "expected": "0",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "SHT31",
+      "check": "[idle_try1] Suhu (°C) mean/std",
+      "value": "31.25 / 0.014",
+      "expected": "ruang 20-35; kulit 30-36",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "SHT31",
+      "check": "[idle_try1] Noise sampel-ke-sampel suhu (°C)",
+      "value": 0.0137,
+      "expected": "< 0.05 °C (spek repeatability 0.04)",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "SHT31",
+      "check": "[idle_try1] RH (%) mean",
+      "value": 67.5985,
+      "expected": "10-90 %",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "SHT31",
+      "check": "[idle] Suhu (°C) mean/std",
+      "value": "31.17 / 0.016",
+      "expected": "ruang 20-35; kulit 30-36",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "SHT31",
+      "check": "[idle] Noise sampel-ke-sampel suhu (°C)",
+      "value": 0.0135,
+      "expected": "< 0.05 °C (spek repeatability 0.04)",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "SHT31",
+      "check": "[idle] RH (%) mean",
+      "value": 67.8023,
+      "expected": "10-90 %",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "SHT31",
+      "check": "Tren suhu (°C/menit) seluruh sesi",
+      "value": -0.052,
+      "expected": "|tren| < 0.2 °C/mnt saat lingkungan stabil",
+      "verdict": "NORMAL",
+      "explanation": "Naik terus = pemanasan sendiri dari board/ESP32 (sensor dekat sumber panas)"
+    },
+    {
+      "module": "SHT31",
+      "check": "Suhu SHT31 - suhu die MPU (°C)",
+      "value": -0.3331,
+      "expected": "informasi",
+      "verdict": "NORMAL",
+      "explanation": "Pembanding silang: keduanya di PCB yang sama"
+    },
+    {
+      "module": "INA219",
+      "check": "Fraksi ACK sebelum baca",
+      "value": 1.0,
+      "expected": "1.0",
+      "verdict": "NORMAL",
+      "explanation": "NACK = chip mati / kehilangan suplai"
+    },
+    {
+      "module": "INA219",
+      "check": "Fraksi baca register gagal",
+      "value": 0.0,
+      "expected": "0",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "INA219",
+      "check": "CONFIG tetap 0x0B9F (yang ditulis)",
+      "value": 0.0,
+      "expected": "1.0",
+      "verdict": "BERMASALAH",
+      "explanation": "Config balik ke default 0x399F = chip ter-reset (power-on reset berulang)"
+    },
+    {
+      "module": "INA219",
+      "check": "Jumlah baca dengan CONFIG = default reset 0x399F",
+      "value": 450,
+      "expected": "0",
+      "verdict": "BERMASALAH",
+      "explanation": "Bukti chip kehilangan daya -> VCC INA219 tidak tersambung 3V3"
+    },
+    {
+      "module": "INA219",
+      "check": "Register CALIBRATION",
+      "value": 0,
+      "expected": "0 di firmware ini",
+      "verdict": "NORMAL",
+      "explanation": "Cal=0 -> register CURRENT/POWER selalu 0; arus harus dihitung dari shunt (sudah dilakukan)"
+    },
+    {
+      "module": "INA219",
+      "check": "Tegangan bus (V)",
+      "value": 0.6714,
+      "expected": "3.0-4.25 V (1 sel Li-ion)",
+      "verdict": "BERMASALAH",
+      "explanation": "≈0 V = pin VIN- tidak tersambung ke baterai (INA mengukur tegangan di VIN- terhadap GND)"
+    },
+    {
+      "module": "INA219",
+      "check": "Tegangan shunt (mV) mean/std",
+      "value": "0.000 / 0.029",
+      "expected": "≠0 saat ada beban",
+      "verdict": "PERINGATAN",
+      "explanation": "≈0 = tidak ada arus lewat shunt (beban/baterai tidak lewat VIN+→VIN-)"
+    },
+    {
+      "module": "INA219",
+      "check": "Fraksi CNVR=1 (konversi baru)",
+      "value": 0.2,
+      "expected": "> 0.5",
+      "verdict": "PERINGATAN",
+      "explanation": ""
+    },
+    {
+      "module": "INA219",
+      "check": "Uji idle: config hilang/NACK setelah bus diam (ms)",
+      "value": "1,2,5,10,20,50,100",
+      "expected": "tidak ada",
+      "verdict": "BERMASALAH",
+      "explanation": "Chip hidup parasit dari SDA/SCL; begitu bus diam ia mati -> VCC INA219 harus disambung 3V3"
+    },
+    {
+      "module": "GSR",
+      "check": "[idle_try1] Tegangan output (mV) mean/std",
+      "value": "2061.9 / 4.89",
+      "expected": "idle≈V_open (~1.5-2.2 V); dipakai: lebih rendah dari V_open",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "GSR",
+      "check": "[idle] Tegangan output (mV) mean/std",
+      "value": "2060.8 / 5.09",
+      "expected": "idle≈V_open (~1.5-2.2 V); dipakai: lebih rendah dari V_open",
+      "verdict": "NORMAL",
+      "explanation": ""
+    },
+    {
+      "module": "GSR",
+      "check": "V_open dipakai (gsrcal 'open' > fase idle > boot) (mV)",
+      "value": 2060.8385,
+      "expected": "dipakai sbg konstanta kalibrasi",
+      "verdict": "NORMAL",
+      "explanation": "Firmware lama pakai GSR_ADC_OPEN=2048 (asumsi) / 1850 mV di GUI"
+    }
+  ]
+}

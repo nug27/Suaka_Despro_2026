@@ -46,12 +46,25 @@ export function GrafikHrEda({ values, hapticTimes, range, onRangeChange }: Grafi
         <svg viewBox={`0 0 ${width} ${height}`} className="block h-auto max-h-56 w-full" role="img" aria-label="Grafik korelasi HR, EDA, dan haptic">
           {[0, 1, 2, 3].map((step) => {
             const y = pad.top + (step / 3) * plotHeight;
-            return <line key={step} x1={pad.left} x2={width - pad.right} y1={y} y2={y} stroke="#D0D5DC" strokeDasharray="4 4" />;
+            const hrValue = 140 * (1 - step / 3);
+            const edaValue = 10 * (1 - step / 3);
+            return (
+              <g key={step}>
+                <line x1={pad.left} x2={width - pad.right} y1={y} y2={y} stroke="#D0D5DC" strokeDasharray="4 4" />
+                <text x={pad.left - 6} y={y + 3} textAnchor="end" className="fill-[#4CAF4F] text-[9px]">{hrValue.toFixed(0)}</text>
+                <text x={width - pad.right + 6} y={y + 3} textAnchor="start" className="fill-[#2194F3] text-[9px]">{edaValue.toFixed(1)}</text>
+              </g>
+            );
           })}
           <polyline points={line("hr", 140)} fill="none" stroke="#4CAF4F" strokeWidth="2.5" />
           <polyline points={line("eda", 10)} fill="none" stroke="#2194F3" strokeWidth="2.5" />
           {values.map((value, index) => hapticTimes.includes(value.timestamp) ? <line key={value.timestamp} x1={xFor(index)} x2={xFor(index)} y1={pad.top} y2={height - pad.bottom} stroke="#E53835" strokeDasharray="5 4" /> : null)}
-          {values.map((value, index) => <text key={`${value.timestamp}-label`} x={xFor(index)} y={height - 10} textAnchor="middle" className="fill-[#7A7A7A] text-[10px]">{value.timestamp}</text>)}
+          {values.map((value, index) => (
+            <g key={`${value.timestamp}-label`}>
+              <text x={xFor(index)} y={height - 10} textAnchor="middle" className="fill-[#7A7A7A] text-[10px]">{value.timestamp}</text>
+              <title>{`${value.timestamp}: HR ${value.hr.toFixed(0)} bpm, EDA ${value.eda.toFixed(1)} μS`}</title>
+            </g>
+          ))}
         </svg>
       </div>
       <div className="mt-3 flex flex-wrap gap-4 text-xs text-[#7A7A7A]">

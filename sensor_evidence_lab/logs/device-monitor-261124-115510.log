@@ -1,0 +1,30 @@
+11:55:18.453 > diag
+11:55:18.453 > #BEGIN,diag,0,0
+11:55:18.453 > 
+11:55:18.453 > ===== DIAGNOSA PIN & I2C =====
+11:55:18.453 > I,chip ESP32-S3 rev 0, cpu 240 MHz, flash 16777216 B, psram 8386279 B, sdk v4.4.7-dirty
+11:55:18.453 > B,RESET,1,poweron,145218
+11:55:18.453 >    Reset terakhir: poweron (uptime 145218 ms)
+11:55:18.453 > B,PIN,SDA,5,1,0,147
+11:55:18.453 >    SDA GPIO5 : HIGH, 147 mV  -> MASALAH (tidak ada pull-up / tertarik ke GND)
+11:55:18.453 > B,PIN,SCL,6,1,1,3205
+11:55:18.453 >    SCL GPIO6 : HIGH, 3205 mV  -> OK (ada pull-up eksternal)
+11:55:18.453 > B,PIN,MOTOR,7,0,-1,-1
+11:55:18.453 >    Scan I2C : 
+11:55:18.453 > B,SCANCOUNT,0
+11:55:18.453 > B,ACK100,0x40,0
+11:55:18.453 >    INA219   0x40 : ACK 0/100 MASALAH
+11:55:18.453 > B,ACK100,0x44,0
+11:55:18.453 >    SHT31    0x44 : ACK 0/100 MASALAH
+11:55:18.453 > B,ACK100,0x57,0
+11:55:18.453 >    MAX30102 0x57 : ACK 0/100 MASALAH
+11:55:18.453 > B,ACK100,0x68,0
+11:55:18.453 >    MPU6050  0x68 : ACK 0/100 MASALAH
+11:55:18.453 >    INA219   : tidak menjawab di 0x40 -> MASALAH
+11:55:18.514 > B,GSR,2334.1,10.81,2310,2379,2047.7
+11:55:18.514 >    GSR D0   : 2048 mV (ADC 2334, min 2310 max 2379) -> dalam rentang
+11:55:18.514 > B,FOUND,0,0,0,0
+11:55:18.514 > #END,diag
+11:55:18.514 > ===== selesai, ketik 'help' untuk menu =====
+11:55:18.514 > 
+11:55:18.514 > 

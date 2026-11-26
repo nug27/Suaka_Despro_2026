@@ -1,0 +1,41 @@
+00:05:03.362 > 62
+00:05:11.059 >   perintah '62' tidak dikenal, ketik help
+00:05:11.059 > 
+00:05:11.059 > suaka> 61
+00:06:09.026 >   perintah '61' tidak dikenal, ketik help
+00:06:09.026 > 
+00:06:09.026 > suaka> debug
+00:06:17.863 >   perintah 'debug' tidak dikenal, ketik help
+00:06:17.863 > 
+00:06:17.863 > suaka> help
+00:06:22.585 > 
+00:06:22.585 > ================ SUAKA EVIDENCE ================
+00:06:22.585 >  Ketik perintah lalu ENTER:
+00:06:22.585 >   0 / diag          diagnosa pin, scan I2C, register ID, uji idle INA219
+00:06:22.585 >   1 / idle [s]      tanpa kontak (default 30 s)
+00:06:22.585 >   2 / finger [s]    jari di MAX30102 + elektroda GSR (default 60 s)
+00:06:22.588 >   3 / motor [s]     motor + respons arus INA219 (default 20 s)
+00:06:22.588 >   4 / skin [s]      SHT31 ditempel kulit (default 60 s)
+00:06:22.588 >   5 / all           diag -> idle -> finger -> motor (ENTER tiap fase)
+00:06:22.588 >   6 / ledsweep      sweep arus LED IR 0x10..0xBF, 8 s/langkah, jari diam
+00:06:22.588 >   7 / gsrcal [R..]  kalibrasi GSR: open + resistor, mis. 'gsrcal 100k,470k,1M'
+00:06:22.588 >   8 / accel6        kalibrasi accel 6 posisi (+Z,-Z,+X,-X,+Y,-Y)
+00:06:22.588 >   9 / motion [s]    jari + gerakan pelan (uji gate gerak, default 60 s)
+00:06:22.588 >   cfg logger|teman  konfigurasi MAX30102 (teman = SparkFun setup firmware suaka_sensor_ai)
+00:06:22.588 >   led <0-255>       set arus LED IR (0x24 = ~7.2 mA, 0x3F = ~12.6 mA)
+00:06:22.588 >   hr 95,97          catat HR smartwatch (di luar tes). SAAT TES: ketik angka saja, mis. 95
+00:06:22.588 >   src / room 29.5,60 / vbat 3.95 / skint 34.2 / note <teks>   referensi lain
+00:06:22.588 >   m / on / off      motor pulse 0.5 s / ON / OFF
+00:06:22.589 >   help              menu ini   (saat tes: x = batal)
+00:06:22.590 >  MAX cfg aktif: logger | buffer 95325 record (~340 s)
+00:06:22.590 > =================================================
+00:06:22.590 > 
+00:06:22.590 > suaka> hr 57,59
+00:06:55.366 > R,hr,57,59
+00:06:55.366 >   referensi 'hr' = 57,59 dicatat
+00:06:55.366 > 
+00:06:55.366 > suaka> hr 60,64,61,63,64
+00:07:35.681 > R,hr,60,64,61,63,64
+00:07:35.681 >   referensi 'hr' = 60,64,61,63,64 dicatat
+00:07:35.681 > 
+00:07:35.681 > suaka> 

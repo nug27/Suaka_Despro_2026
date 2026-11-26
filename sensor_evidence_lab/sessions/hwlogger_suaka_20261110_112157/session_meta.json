@@ -1,0 +1,12 @@
+{
+  "source": "hw_logger_csv: suaka_20261110_112157.csv",
+  "phases": [
+    {
+      "name": "finger",
+      "duration_s": 142.19,
+      "cfg": "logger"
+    }
+  ],
+  "reference": {},
+  "session": "hwlogger_suaka_20261110_112157"
+}

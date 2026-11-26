@@ -1,0 +1,47 @@
+B,INAIDLE,10,1,0,14751
+18:50:53.953 > B,INAIDLE,20,1,0,14751
+18:50:54.004 > B,INAIDLE,50,1,0,14751
+18:50:54.106 > B,INAIDLE,100,1,0,14751
+18:50:54.106 >    INA219 idle : CONFIG hilang/NACK setelah bus diam 1 ms -> MASALAH (VCC INA219 tidak tersuplai?)
+18:50:54.237 > B,GSR,4095.0,0.00,4095,4095,3205.0
+18:50:54.238 >    GSR D0   : 3205 mV (ADC 4095, min 4095 max 4095) -> MASALAH (pin floating / mentok)
+18:50:54.238 > B,FOUND,1,1,1,1
+18:50:54.238 > #END,diag
+18:50:54.238 > ===== selesai, ketik 'help' untuk menu =====
+18:50:54.238 > 
+18:50:54.238 > 
+18:50:54.238 > ================ SUAKA EVIDENCE ================
+18:50:54.238 >  Ketik perintah lalu ENTER:
+18:50:54.240 >   0 / diag          diagnosa pin, scan I2C, register ID, uji idle INA219
+18:50:54.240 >   1 / idle [s]      tanpa kontak (default 30 s)
+18:50:54.240 >   2 / finger [s]    jari di MAX30102 + elektroda GSR (default 60 s)
+18:50:54.240 >   3 / motor [s]     motor + respons arus INA219 (default 20 s)
+18:50:54.240 >   4 / skin [s]      SHT31 ditempel kulit (default 60 s)
+18:50:54.240 >   5 / all           diag -> idle -> finger -> motor (ENTER tiap fase)
+18:50:54.240 >   6 / ledsweep      sweep arus LED IR 0x10..0xBF, 8 s/langkah, jari diam
+18:50:54.240 >   7 / gsrcal [R..]  kalibrasi GSR: open + resistor, mis. 'gsrcal 100k,470k,1M'
+18:50:54.240 >   8 / accel6        kalibrasi accel 6 posisi (+Z,-Z,+X,-X,+Y,-Y)
+18:50:54.240 >   9 / motion [s]    jari + gerakan pelan (uji gate gerak, default 60 s)
+18:50:54.240 >   cfg logger|teman  konfigurasi MAX30102 (teman = SparkFun setup firmware suaka_sensor_ai)
+18:50:54.241 >   led <0-255>       set arus LED IR (0x24 = ~7.2 mA, 0x3F = ~12.6 mA)
+18:50:54.241 >   hr 95,97          catat HR smartwatch (di luar tes). SAAT TES: ketik angka saja, mis. 95
+18:50:54.241 >   src / room 29.5,60 / vbat 3.95 / skint 34.2 / note <teks>   referensi lain
+18:50:54.241 >   m / on / off      motor pulse 0.5 s / ON / OFF
+18:50:54.241 >   help              menu ini   (saat tes: x = batal)
+18:50:54.241 >  MAX cfg aktif: logger | buffer 95325 record (~340 s)
+18:50:54.241 > =================================================
+18:50:54.241 > 
+18:50:54.241 > suaka> 9
+18:50:55.983 > 
+18:50:55.983 > ===== TES 'motion' 60 s =====
+18:50:55.983 >   Seperti finger, tapi gerakkan tangan pelan (angkat-turun) sesekali. Ketik HR jam beberapa kali.
+18:50:55.983 >   Mulai dalam 3.. 2.. 1.. REKAM   (x + ENTER = batal; angka + ENTER = HR smartwatch saat ini)
+18:50:58.983 > #BEGIN,motion,60,6019511,logger
+18:50:59.988 >   [motion  1/60s] IR 134662 p-p  2112 PI~1.57% jari | T 31.36C RH 69.1% | GSR 3205mV | INA ack1 cfg 399F bus 0.000V | |a| 1.067g | err0
+18:51:00.989 >   [motion  2/60s] IR 133213 p-p  2111 PI~1.58% jari | T 31.36C RH 69.2% | GSR 3205mV | INA ack1 cfg 399F bus 0.000V | |a| 1.070g | err0
+18:51:01.989 >   [motion  3/60s] IR 132114 p-p  2130 PI~1.61% jari | T 31.38C RH 69.2% | GSR 3205mV | INA ack1 cfg 399F bus 0.000V | |a| 1.060g | err0
+18:51:02.988 >   [motion  4/60s] IR 133657 p-p  1832 PI~1.37% jari | T 31.34C RH 69.1% | GSR 3205mV | INA ack1 cfg 399F bus 0.000V | |a| 1.059g | err0
+18:51:02.997 > 78
+18:51:03.707 >   HR jam 78 bpm dicatat di t=4.7 s
+18:51:04.989 >   [motion  5/60s] IR 131974 p-p  2495 PI~1.89% jari | T 31.36C RH 68.9% | GSR 3205mV | INA ack1 cfg 399F bus 0.000V | |a| 1.065g | err0
+18:51:04.990 >   [motion  6/60s] IR 133196 p-p  2087 PI~1.57% jari | T 31.35C RH 68.8% | GSR 3205mV | INA ack1 cfg 399F bus 0.000V | |a| 1.060g | err0

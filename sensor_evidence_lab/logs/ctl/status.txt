@@ -1,0 +1,4 @@
+log=device-monitor-261118-202220.log
+lines=15559
+last_end=ledsweep
+t=1795008256.3

@@ -1,0 +1,2 @@
+sumbu,baca_+1g,baca_-1g,offset_g,skala,koreksi
+Z,1.022,-0.806,0.1081,0.9141,a_z = (raw_g - 0.1081) / 0.9141

@@ -1,0 +1,11 @@
+{
+  "phases": [
+    {
+      "name": "motor",
+      "duration_s": 20.0,
+      "cfg": "logger"
+    }
+  ],
+  "reference": {},
+  "session": "pio_261125-105610"
+}

@@ -1,0 +1,81 @@
+
+18:54:44.638 > B,SCAN,0x40,0
+18:54:44.638 > B,SCAN,0x44,0
+18:54:44.641 > B,SCAN,0x57,0
+18:54:44.643 > B,SCAN,0x68,0
+18:54:44.645 > B,SCANCOUNT,4
+18:54:44.660 > B,ACK100,0x40,100
+18:54:44.661 >    INA219   0x40 : ACK 100/100 OK
+18:54:44.676 > B,ACK100,0x44,100
+18:54:44.677 >    SHT31    0x44 : ACK 100/100 OK
+18:54:44.691 > B,ACK100,0x57,100
+18:54:44.692 >    MAX30102 0x57 : ACK 100/100 OK
+18:54:44.706 > B,ACK100,0x68,100
+18:54:44.706 >    MPU6050  0x68 : ACK 100/100 OK
+18:54:44.709 > B,REG,MPU,0x19,9
+18:54:44.709 > B,REG,MPU,0x1A,3
+18:54:44.710 > B,REG,MPU,0x1B,0
+18:54:44.710 > B,REG,MPU,0x1C,0
+18:54:44.711 > B,REG,MPU,0x6B,1
+18:54:44.711 > B,REG,MPU,0x75,104
+18:54:44.711 >    MPU6050  : WHO_AM_I=0x68 (asli 0x68) -> OK
+18:54:44.726 > B,REG,MAX,0x02,0
+18:54:44.727 > B,REG,MAX,0x03,2
+18:54:44.727 > B,REG,MAX,0x08,31
+18:54:44.727 > B,REG,MAX,0x09,3
+18:54:44.727 > B,REG,MAX,0x0A,39
+18:54:44.729 > B,REG,MAX,0x0C,36
+18:54:44.729 > B,REG,MAX,0x0D,36
+18:54:44.729 > B,REG,MAX,0xFE,3
+18:54:44.731 > B,REG,MAX,0xFF,21
+18:54:44.732 >    MAX30102 : PART_ID=0x15 (harus 0x15), MODE=0x03 (harus 0x03) -> OK
+18:54:44.732 > B,MAXCFG,logger,31,39,36,36
+18:54:44.732 >    MAX30102 cfg 'logger': FIFO 0x1F, SpO2 0x27, LED red 0x24, IR 0x24
+18:54:44.735 > B,REG,SHT,status,0
+18:54:44.735 >    SHT31    : status=0x0000, heater=off -> OK
+18:54:44.735 > B,REG,INA,0x00_before,14751
+18:54:44.736 > B,REG,INA,0x00_after,2975
+18:54:44.737 > B,REG,INA,0x01,0
+18:54:44.738 > B,REG,INA,0x02,0
+18:54:44.738 > B,REG,INA,0x03,0
+18:54:44.739 > B,REG,INA,0x04,0
+18:54:44.740 > B,REG,INA,0x05,0
+18:54:44.740 >    INA219   : CONFIG awal=0x399F, tulis 0x0B9F -> baca 0x0B9F OK; bus=3.184 V
+18:54:44.742 > B,INAIDLE,0,1,1,2975
+18:54:44.744 > B,INAIDLE,1,1,0,14751
+18:54:44.747 > B,INAIDLE,2,1,0,14751
+18:54:44.754 > B,INAIDLE,5,1,0,14751
+18:54:44.764 > B,INAIDLE,10,1,0,14751
+18:54:44.786 > B,INAIDLE,20,1,0,14751
+18:54:44.837 > B,INAIDLE,50,1,0,14751
+18:54:44.937 > B,INAIDLE,100,1,0,14751
+18:54:44.938 >    INA219 idle : CONFIG hilang/NACK setelah bus diam 1 ms -> MASALAH (VCC INA219 tidak tersuplai?)
+18:54:45.069 > B,GSR,4095.0,0.00,4095,4095,3205.0
+18:54:45.069 >    GSR D0   : 3205 mV (ADC 4095, min 4095 max 4095) -> MASALAH (pin floating / mentok)
+18:54:45.069 > B,FOUND,1,1,1,1
+18:54:45.069 > #END,diag
+18:54:45.069 > ===== selesai, ketik 'help' untuk menu =====
+18:54:45.069 > 
+18:54:45.070 > 
+18:54:45.070 > ================ SUAKA EVIDENCE ================
+18:54:45.070 >  Ketik perintah lalu ENTER:
+18:54:45.070 >   0 / diag          diagnosa pin, scan I2C, register ID, uji idle INA219
+18:54:45.070 >   1 / idle [s]      tanpa kontak (default 30 s)
+18:54:45.070 >   2 / finger [s]    jari di MAX30102 + elektroda GSR (default 60 s)
+18:54:45.070 >   3 / motor [s]     motor + respons arus INA219 (default 20 s)
+18:54:45.071 >   4 / skin [s]      SHT31 ditempel kulit (default 60 s)
+18:54:45.071 >   5 / all           diag -> idle -> finger -> motor (ENTER tiap fase)
+18:54:45.071 >   6 / ledsweep      sweep arus LED IR 0x10..0xBF, 8 s/langkah, jari diam
+18:54:45.071 >   7 / gsrcal [R..]  kalibrasi GSR: open + resistor, mis. 'gsrcal 100k,470k,1M'
+18:54:45.072 >   8 / accel6        kalibrasi accel 6 posisi (+Z,-Z,+X,-X,+Y,-Y)
+18:54:45.072 >   9 / motion [s]    jari + gerakan pelan (uji gate gerak, default 60 s)
+18:54:45.072 >   cfg logger|teman  konfigurasi MAX30102 (teman = SparkFun setup firmware suaka_sensor_ai)
+18:54:45.072 >   led <0-255>       set arus LED IR (0x24 = ~7.2 mA, 0x3F = ~12.6 mA)
+18:54:45.073 >   hr 95,97          catat HR smartwatch (di luar tes). SAAT TES: ketik angka saja, mis. 95
+18:54:45.073 >   src / room 29.5,60 / vbat 3.95 / skint 34.2 / note <teks>   referensi lain
+18:54:45.073 >   m / on / off      motor pulse 0.5 s / ON / OFF
+18:54:45.073 >   help              menu ini   (saat tes: x = batal)
+18:54:45.073 >  MAX cfg aktif: logger | buffer 95325 record (~340 s)
+18:54:45.073 > =================================================
+18:54:45.073 > 
+18:54:45.073 > suaka> 

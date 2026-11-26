@@ -1,0 +1,12 @@
+{
+  "phases": [
+    {
+      "name": "ledsweep",
+      "duration_s": 58.0,
+      "cfg": "teman"
+    }
+  ],
+  "reference": {},
+  "notes": "uji LED v3 (tulis LED di tick setelah baca FIFO): tanpa jari, board terbalik menghadap meja uji LED v3 (tulis LED di tick setelah baca FIFO): tanpa jari, board terbalik menghadap meja",
+  "session": "pio_261118-202220"
+}

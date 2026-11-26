@@ -20,6 +20,7 @@ export interface MockPosko {
   name: string;
   address: string;
   coordinatorId: string;
+  coordinatorName?: string;
   hotline: string;
 }
 

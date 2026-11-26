@@ -6,7 +6,7 @@ export function LokasiTable({ rows, onDelete, footer }: { rows: MockPosko[]; onD
   return <ManagementTable title="Daftar Posko" rows={rows} editBasePath="/lokasi" onDelete={onDelete} columns={[
     { header: "ID / Kode Posko", render: (row) => <span className="font-medium">{row.name}</span> },
     { header: "Alamat", render: (row) => row.address, mobileClassName: "col-span-2" },
-    { header: "Koordinator", render: (row) => row.coordinatorId },
+    { header: "Koordinator", render: (row) => row.coordinatorName || "-" },
     { header: "Hotline", render: (row) => row.hotline },
   ]} footer={footer} />;
 }

@@ -72,7 +72,12 @@ router.get("/", async (req, res) => {
  */
 router.get("/posko", async (req, res) => {
   try {
-    const { rows } = await query("SELECT * FROM posko ORDER BY camp_id");
+    const { rows } = await query(`
+      SELECT p.*, coordinator.full_name AS coordinator_name
+      FROM posko p
+      LEFT JOIN posko_staff coordinator ON coordinator.id = p.staff_coordinator_id
+      ORDER BY p.camp_id
+    `);
     return res.json({ success: true, data: rows });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });

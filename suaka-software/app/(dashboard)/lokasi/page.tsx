@@ -19,6 +19,7 @@ export default function Page() {
               name: item.camp_id,
               address: item.camp_address,
               coordinatorId: item.staff_coordinator_id || "-",
+              coordinatorName: item.coordinator_name || "-",
               hotline: item.hotline || "-",
             }))
           );
@@ -35,7 +36,7 @@ export default function Page() {
       rows={rows}
       showReset={false}
       getSearchText={(row) =>
-        `${row.id} ${row.name} ${row.address} ${row.coordinatorId}`
+        `${row.id} ${row.name} ${row.address} ${row.coordinatorName || ""}`
       }
       table={(rows, onDelete, footer) => (
         <LokasiTable rows={rows} onDelete={onDelete} footer={footer} />

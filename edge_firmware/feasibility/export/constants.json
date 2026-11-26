@@ -1,0 +1,24 @@
+{
+  "feature_order": [
+    "hr",
+    "eda"
+  ],
+  "variant": "V1",
+  "baseline_minutes": 2,
+  "baseline_formula": {
+    "hr": "hr-mean_baseline",
+    "rmssd": "log(rmssd/mean_baseline)",
+    "eda": "eda/mean_baseline-1"
+  },
+  "std_constants": {
+    "note": "per-feature std from non-calibration windows of all training data for exported full-data reference",
+    "values": {
+      "hr": 16.02678025778574,
+      "eda": 2.328327381022913
+    }
+  },
+  "window_sec": 60,
+  "stride_sec": 60,
+  "purity": 0.9,
+  "source": "WESAD wrist; no delta_temp"
+}

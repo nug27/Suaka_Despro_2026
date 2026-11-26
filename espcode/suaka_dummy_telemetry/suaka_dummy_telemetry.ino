@@ -20,9 +20,9 @@
   This file intentionally uses dummy values and does not require sensors.
 */
 
-const char* WIFI_SSID = "Oii";
-const char* WIFI_PASSWORD = "abshar27";
-const char* MQTT_SERVER = "broker.emqx.io";
+const char* WIFI_SSID = "Aveo_5G";
+const char* WIFI_PASSWORD = "aveosilver";
+const char* MQTT_SERVER = "192.168.1.30";
 const uint16_t MQTT_PORT = 1883;
 
 const char* DEVICE_ID = "esp32-suaka-demo";

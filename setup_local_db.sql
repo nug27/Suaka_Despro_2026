@@ -23,6 +23,7 @@ CREATE TABLE IF NOT EXISTS public.posko_staff (
   auth_user_id uuid,
   current_address text,
   posko_id uuid,
+  password_hash text,
   CONSTRAINT posko_staff_pkey PRIMARY KEY (id),
   CONSTRAINT posko_staff_posko_id_fkey FOREIGN KEY (posko_id) REFERENCES public.posko(id) ON DELETE SET NULL
 );

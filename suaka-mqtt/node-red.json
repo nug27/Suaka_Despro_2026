@@ -13,9 +13,9 @@
     "name": "PostgreSQL Local",
     "host": "localhost",
     "port": "5433",
-    "database": "postgres",
+    "database": "suaka_db",
     "username": "postgres",
-    "password": "abshar27",
+    "password": "wiello",
     "ssl": false,
     "max": "10",
     "min": "1",
@@ -60,11 +60,7 @@
     "inputs": 0,
     "x": 170,
     "y": 120,
-    "wires": [
-      [
-        "suaka-parse"
-      ]
-    ]
+    "wires": [["suaka-parse"]]
   },
   {
     "id": "suaka-parse",
@@ -80,12 +76,7 @@
     "libs": [],
     "x": 420,
     "y": 120,
-    "wires": [
-      [
-        "suaka-debug",
-        "suaka-pg-prepare"
-      ]
-    ]
+    "wires": [["suaka-debug", "suaka-pg-prepare"]]
   },
   {
     "id": "suaka-pg-prepare",
@@ -101,11 +92,7 @@
     "libs": [],
     "x": 430,
     "y": 160,
-    "wires": [
-      [
-        "suaka-pg-exec"
-      ]
-    ]
+    "wires": [["suaka-pg-exec"]]
   },
   {
     "id": "suaka-pg-exec",
@@ -120,11 +107,7 @@
     "outField": "payload",
     "x": 680,
     "y": 160,
-    "wires": [
-      [
-        "suaka-pg-result"
-      ]
-    ]
+    "wires": [["suaka-pg-result"]]
   },
   {
     "id": "suaka-pg-result",
@@ -171,11 +154,7 @@
     "swaggerDoc": "",
     "x": 180,
     "y": 220,
-    "wires": [
-      [
-        "suaka-http-read"
-      ]
-    ]
+    "wires": [["suaka-http-read"]]
   },
   {
     "id": "suaka-http-read",
@@ -191,11 +170,7 @@
     "libs": [],
     "x": 420,
     "y": 220,
-    "wires": [
-      [
-        "suaka-http-response"
-      ]
-    ]
+    "wires": [["suaka-http-response"]]
   },
   {
     "id": "suaka-http-response",

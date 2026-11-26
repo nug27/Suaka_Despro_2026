@@ -1,0 +1,27 @@
+{
+  "model_version": "v5-rf-4f-option2",
+  "feature_order": [
+    "hr",
+    "hrv_rmssd",
+    "eda_mean",
+    "delta_temp"
+  ],
+  "zscore_features": [
+    "hr",
+    "hrv_rmssd",
+    "eda_mean"
+  ],
+  "raw_features": [
+    "delta_temp"
+  ],
+  "delta_temp_definition": "temp_last_window_minus_temp_first_window_celsius",
+  "normalization_reference": "subject_label_0_baseline_windows",
+  "normalization_std": "population_std_of_subject_label_0_baseline_windows",
+  "runtime_normalization_reference": "30_second_boot_calibration",
+  "training_eda_unit": "WESAD_raw_signal",
+  "runtime_eda_unit": "12bit_ADC_counts",
+  "window_sec": 60,
+  "stride_sec": 60,
+  "estimators": 15,
+  "max_depth": 8
+}

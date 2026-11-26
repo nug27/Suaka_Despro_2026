@@ -1,0 +1,18 @@
+{
+  "feature_order": [
+    "hr"
+  ],
+  "variant": "V1",
+  "baseline_minutes": 2,
+  "baseline_formula": {
+    "hr": "hr-mean_baseline"
+  },
+  "std_constants": {
+    "values": {
+      "hr": 16.02678025778574
+    }
+  },
+  "window_sec": 60,
+  "stride_sec": 60,
+  "source": "WESAD wrist; no delta_temp"
+}

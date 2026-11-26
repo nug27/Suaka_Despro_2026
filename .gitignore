@@ -19,6 +19,9 @@ venv/
 __pycache__/
 *.py[cod]
 
+# PlatformIO build output
+.pio/
+
 # Temporary & Local folders
 Software/
 *.log

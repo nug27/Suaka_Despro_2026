@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS public.posko_staff (
   contact_number character varying,
   created_at timestamp with time zone DEFAULT now(),
   email character varying UNIQUE,
-  password character varying DEFAULT 'Admin123!',
+  password_hash text,
   auth_user_id uuid,
   current_address text,
   posko_id uuid,

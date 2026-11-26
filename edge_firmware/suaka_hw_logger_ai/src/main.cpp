@@ -24,6 +24,7 @@
 #include <algorithm>
 #include <Wire.h>
 #include "mqtt_link.h"
+#include "../../suaka_sensor_ai/src/model.h"
 
 #define SDA_PIN   5      // D4
 #define SCL_PIN   6      // D5
@@ -45,6 +46,11 @@ const unsigned long STATUS_MS = 1000;
 const unsigned long SHT_PERIOD_MS = 250;    // 4 Hz
 const unsigned long INA_PERIOD_MS = 100;    // 10 Hz
 const int32_t FINGER_IR = 50000;
+const uint32_t AI_CALIBRATION_MS = 30000UL;
+const uint32_t AI_WINDOW_MS = 60000UL;
+const uint32_t AI_GSR_SAMPLE_MS = 20UL;
+const size_t AI_MIN_BEATS = 4;
+const size_t AI_MAX_RR = 256;
 
 bool hasMpu, hasMax, hasSht, hasIna, hasGsr;
 uint32_t errMpu = 0, errMax = 0, errSht = 0, errIna = 0, overrun = 0;
@@ -60,6 +66,41 @@ unsigned long motorOffAt = 0;
 unsigned long nextTickUs, lastStatusMs, lastShtMs, lastInaMs;
 bool shtPending = false;
 SuakaMqttLink mqttLink;
+
+struct AiStats {
+    double sum = 0.0;
+    double sumSquares = 0.0;
+    uint32_t count = 0;
+    void reset() { sum = 0.0; sumSquares = 0.0; count = 0; }
+    void add(float value) {
+        if (isnan(value)) return;
+        sum += value;
+        sumSquares += static_cast<double>(value) * value;
+        count++;
+    }
+    float mean() const { return count ? static_cast<float>(sum / count) : NAN; }
+    float stddev() const {
+        if (count < 2) return 0.0f;
+        const double meanValue = sum / count;
+        return static_cast<float>(sqrt(max(0.0, (sumSquares / count) - meanValue * meanValue)));
+    }
+};
+
+AiStats aiCalibrationHr, aiCalibrationEda, aiWindowHr, aiWindowEda, aiWindowGsrMv;
+float aiCalibrationRr[AI_MAX_RR], aiWindowRr[AI_MAX_RR];
+size_t aiCalibrationRrCount = 0, aiWindowRrCount = 0;
+float aiBaselineHr = NAN, aiBaselineHrStd = NAN;
+float aiBaselineRmssd = NAN, aiBaselineRmssdStd = NAN;
+float aiBaselineEda = NAN, aiBaselineEdaStd = NAN;
+float aiFirstTemp = NAN, aiLastTemp = NAN;
+uint32_t aiCalibrationStartedMs = 0, aiWindowStartedMs = 0;
+uint32_t aiLastGsrSampleMs = 0;
+bool aiCalibrating = true, aiRunning = false;
+bool aiMotionSeen = false, currentMotion = false, currentFinger = false;
+uint32_t aiWindowPpgSamples = 0, aiWindowFingerSamples = 0;
+Eloquent::ML::Port::RandomForest classifier;
+
+void recordAiBeat(float bpm, float rrMs);
 
 // HR tervalidasi dari sensor_evidence_lab/battery_ap:
 // band-pass 0,7-3,5 Hz, peak detection, lalu median 8 IBI.
@@ -124,6 +165,7 @@ void sampleHeartRate(int32_t irValue) {
                     hrIbi[hrIbiIndex] = static_cast<uint16_t>(ibiMs);
                     hrIbiIndex = (hrIbiIndex + 1) % 8;
                     if (hrIbiCount < 8) hrIbiCount++;
+                    recordAiBeat(60000.0f / ibiMs, static_cast<float>(ibiMs));
                 } else if (ibiMs > 1500U) hrIbiCount = 0;
             }
             hrLastPeakMs = peakMs;
@@ -135,6 +177,137 @@ void sampleHeartRate(int32_t irValue) {
     }
     hrNow = hrIbiCount >= 4 ? 60000.0f / medianHrIbi() : 0.0f;
     hrS2 = hrS1; hrS1 = filtered;
+}
+
+void addAiRr(float* values, size_t& count, float rrMs) {
+    if (count < AI_MAX_RR) {
+        values[count++] = rrMs;
+        return;
+    }
+    memmove(values, values + 1, (AI_MAX_RR - 1) * sizeof(float));
+    values[AI_MAX_RR - 1] = rrMs;
+}
+
+float calculateAiRmssd(const float* values, size_t count) {
+    if (count < 2) return NAN;
+    double sumSquares = 0.0;
+    for (size_t i = 1; i < count; i++) {
+        const double delta = values[i] - values[i - 1];
+        sumSquares += delta * delta;
+    }
+    return static_cast<float>(sqrt(sumSquares / (count - 1)));
+}
+
+void recordAiBeat(float bpm, float rrMs) {
+    if (!aiCalibrating && !aiRunning) return;
+    if (aiCalibrating) {
+        aiCalibrationHr.add(bpm);
+        addAiRr(aiCalibrationRr, aiCalibrationRrCount, rrMs);
+    } else if (aiRunning && !currentMotion) {
+        aiWindowHr.add(bpm);
+        addAiRr(aiWindowRr, aiWindowRrCount, rrMs);
+    }
+}
+
+void resetAiWindow() {
+    aiWindowHr.reset();
+    aiWindowEda.reset();
+    aiWindowGsrMv.reset();
+    aiWindowRrCount = 0;
+    aiFirstTemp = NAN;
+    aiLastTemp = NAN;
+    aiMotionSeen = false;
+    aiWindowPpgSamples = 0;
+    aiWindowFingerSamples = 0;
+    aiWindowStartedMs = millis();
+}
+
+void resetAiCalibration() {
+    aiCalibrationHr.reset();
+    aiCalibrationEda.reset();
+    aiCalibrationRrCount = 0;
+    aiBaselineHr = aiBaselineHrStd = NAN;
+    aiBaselineRmssd = aiBaselineRmssdStd = NAN;
+    aiBaselineEda = aiBaselineEdaStd = NAN;
+    aiCalibrationStartedMs = millis();
+    aiCalibrating = true;
+    aiRunning = false;
+}
+
+bool finishAiCalibration() {
+    const float rmssd = calculateAiRmssd(aiCalibrationRr, aiCalibrationRrCount);
+    aiBaselineHr = aiCalibrationHr.mean();
+    aiBaselineHrStd = max(aiCalibrationHr.stddev(), 1.0f);
+    aiBaselineRmssd = rmssd;
+    aiBaselineRmssdStd = 1.0f;
+    aiBaselineEda = aiCalibrationEda.mean();
+    aiBaselineEdaStd = max(aiCalibrationEda.stddev(), 1.0f);
+    return aiCalibrationHr.count >= AI_MIN_BEATS &&
+           aiCalibrationRrCount >= AI_MIN_BEATS &&
+           !isnan(aiBaselineRmssd) && !isnan(aiBaselineEda);
+}
+
+void sampleAiGsrAndTemperature(uint32_t nowMs) {
+    if (nowMs - aiLastGsrSampleMs >= AI_GSR_SAMPLE_MS) {
+        aiLastGsrSampleMs = nowMs;
+        const float rawGsr = static_cast<float>(analogRead(GSR_PIN));
+        if (aiCalibrating) aiCalibrationEda.add(rawGsr);
+        if (aiRunning) {
+            aiWindowEda.add(rawGsr);
+            aiWindowGsrMv.add(gsrMv);
+        }
+    }
+    if (!isnan(tempC)) {
+        if (aiCalibrating) {
+            if (isnan(aiFirstTemp)) aiFirstTemp = tempC;
+            aiLastTemp = tempC;
+        } else if (aiRunning) {
+            if (isnan(aiFirstTemp)) aiFirstTemp = tempC;
+            aiLastTemp = tempC;
+        }
+    }
+}
+
+void runAiWindow(uint32_t nowMs) {
+    const float hr = aiWindowHr.mean();
+    const float rmssd = calculateAiRmssd(aiWindowRr, aiWindowRrCount);
+    const float edaMean = aiWindowEda.mean();
+    const float gsrMvMean = aiWindowGsrMv.mean();
+    const float deltaTemp = isnan(aiFirstTemp) || isnan(aiLastTemp) ? NAN : aiLastTemp - aiFirstTemp;
+    const float fingerFraction = aiWindowPpgSamples == 0
+        ? 0.0f
+        : static_cast<float>(aiWindowFingerSamples) / aiWindowPpgSamples;
+    int prediction = -1;
+    float confidence = NAN;
+    bool hapticOn = false;
+
+    const bool valid = aiWindowHr.count >= AI_MIN_BEATS &&
+                       aiWindowRrCount >= AI_MIN_BEATS &&
+                       aiWindowPpgSamples > 0 &&
+                       fingerFraction >= 0.80f &&
+                       !isnan(hr) && !isnan(rmssd) && !isnan(edaMean) &&
+                       !isnan(deltaTemp) && !isnan(aiBaselineHr);
+    if (valid) {
+        float features[4] = {
+            (hr - aiBaselineHr) / aiBaselineHrStd,
+            (rmssd - aiBaselineRmssd) / aiBaselineRmssdStd,
+            (edaMean - aiBaselineEda) / aiBaselineEdaStd,
+            deltaTemp,
+        };
+        prediction = classifier.predict(features);
+        confidence = NAN; // RandomForest artifact exposes class, not probability.
+        hapticOn = prediction == 1;
+        Serial.printf("[AI] hr=%.1f rmssd=%.1f eda_adc=%.1f dtemp=%.2f prediction=%d motion=%s\n",
+                      hr, rmssd, edaMean, deltaTemp, prediction, aiMotionSeen ? "true" : "false");
+    } else {
+        Serial.printf("[AI] window invalid hr=%s rmssd=%s eda=%s temp=%s finger=%.2f\n",
+                      isnan(hr) ? "null" : "ok", isnan(rmssd) ? "null" : "ok",
+                      isnan(edaMean) ? "null" : "ok", isnan(deltaTemp) ? "null" : "ok", fingerFraction);
+    }
+
+    mqttLink.publishTelemetry(nowMs, hr, rmssd, edaMean, gsrMvMean, aiLastTemp, aiMotionSeen,
+                              prediction, confidence, hapticOn);
+    resetAiWindow();
 }
 
 // ---------------- I2C helper ----------------
@@ -256,6 +429,11 @@ void readMax() {
         if (!readRegs(ADDR_MAX30102, 0x07, b, 6)) { errMax++; return; }
         red = (((uint32_t)b[0] << 16) | ((uint32_t)b[1] << 8) | b[2]) & 0x3FFFF;
         ir  = (((uint32_t)b[3] << 16) | ((uint32_t)b[4] << 8) | b[5]) & 0x3FFFF;
+        currentFinger = ir >= static_cast<uint32_t>(FINGER_IR);
+        if (aiCalibrating || aiRunning) {
+            aiWindowPpgSamples++;
+            if (currentFinger) aiWindowFingerSamples++;
+        }
         sampleHeartRate(static_cast<int32_t>(ir));
     }
 }
@@ -391,6 +569,8 @@ void setup() {
     detectAll();
     hrHighPass.set(true, 0.7f, 100.0f);
     hrLowPass.set(false, 3.5f, 100.0f);
+    resetAiCalibration();
+    resetAiWindow();
     printHeader();
     printStatus();
     mqttLink.begin();
@@ -417,11 +597,26 @@ void loop() {
     unsigned long nowMs = millis();
     if (hasMpu) readMpu();
     if (hasMax) readMax();
-    gsrMv = readGsrMv();   // selalu dikirim walau deteksi gagal, buat debug
+    gsrMv = readGsrMv();   // nilai diagnostik mV; AI memakai raw ADC di sampleAiGsrAndTemperature
     if (hasSht && nowMs - lastShtMs >= SHT_PERIOD_MS) { lastShtMs = nowMs; updateSht(); }
     if (hasIna && nowMs - lastInaMs >= INA_PERIOD_MS) { lastInaMs = nowMs; readIna(); }
 
-    mqttLink.publishTelemetry(nowMs, gsrMv, tempC, hrNow > 0.0f ? hrNow : NAN, motorOn);
+    currentMotion = fabs(sqrtf(ax * ax + ay * ay + az * az) - 1.0f) > 0.20f;
+    if (aiCalibrating || aiRunning) aiMotionSeen = aiMotionSeen || currentMotion;
+    sampleAiGsrAndTemperature(nowMs);
+    if (aiCalibrating && nowMs - aiCalibrationStartedMs >= AI_CALIBRATION_MS) {
+        if (finishAiCalibration()) {
+            aiCalibrating = false;
+            aiRunning = true;
+            resetAiWindow();
+            Serial.println("[AI] calibration complete; collecting 60-second window");
+        } else {
+            Serial.println("[AI] calibration failed; restarting 30-second baseline");
+            resetAiCalibration();
+        }
+    } else if (aiRunning && nowMs - aiWindowStartedMs >= AI_WINDOW_MS) {
+        runAiWindow(nowMs);
+    }
 
     Serial.printf("D,%lu,%lu,%lu,%.4f,%.4f,%.4f,%.2f,%.2f,%.2f,%.0f,%.2f,%.1f,%.3f,%.2f,%.1f,%.1f,%d\n",
                   nowMs, ir, red, ax, ay, az, gx, gy, gz, gsrMv, tempC, rh,

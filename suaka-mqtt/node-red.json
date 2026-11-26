@@ -50,7 +50,7 @@
     "type": "mqtt in",
     "z": "suaka-tab",
     "name": "ESP32 SUAKA telemetry",
-    "topic": "suaka/test/#",
+    "topic": "suaka/edge/telemetry",
     "qos": "0",
     "datatype": "auto-detect",
     "broker": "suaka-broker",
@@ -82,9 +82,9 @@
     "id": "suaka-normalize",
     "type": "function",
     "z": "suaka-tab",
-    "name": "Pertahankan null telemetry",
-    "func": "const envelope = msg.payload || {};\nconst data = envelope.data;\nif (envelope.key === 'telemetry' && data && typeof data === 'object') {\n    for (const field of ['avg_hr_bpm', 'avg_eda_us', 'avg_temp_c', 'stress_prediction']) {\n        if (data[field] === null || data[field] === undefined || data[field] === '') delete data[field];\n        else {\n            const number = Number(data[field]);\n            if (Number.isFinite(number)) data[field] = number;\n            else delete data[field];\n        }\n    }\n}\nreturn msg;",
-    "outputs": 1,
+    "name": "Normalisasi telemetry V5",
+    "func": "const envelope = msg.payload || {};\nconst data = envelope.data;\nif (envelope.key !== 'telemetry' || !data || typeof data !== 'object') return [null, msg];\n\nconst numberOrNull = (value) => {\n    if (value === null || value === undefined || value === '') return null;\n    const number = Number(value);\n    return Number.isFinite(number) ? number : null;\n};\nconst gsrToUs = (mv) => {\n    const vOpen = Number(flow.get('GSR_VOPEN_MV') ?? 1645);\n    const denominator = vOpen - mv;\n    if (!Number.isFinite(mv) || !Number.isFinite(vOpen) || denominator <= 1) return null;\n    const resistance = (3300 + 2 * mv) * 10000 / denominator;\n    return resistance > 0 ? 1000000 / resistance : null;\n};\nconst hr = data.avg_hr_bpm !== undefined ? numberOrNull(data.avg_hr_bpm) : numberOrNull(data.sensors?.hr);\nconst eda = data.avg_eda_us !== undefined ? numberOrNull(data.avg_eda_us) : data.sensors?.gsr_mv !== undefined ? gsrToUs(numberOrNull(data.sensors.gsr_mv)) : null;\nconst temp = data.avg_temp_c !== undefined ? numberOrNull(data.avg_temp_c) : numberOrNull(data.sensors?.temp_c);\nconst prediction = data.stress_prediction !== undefined ? numberOrNull(data.stress_prediction) : numberOrNull(data.edge_ai?.prediction);\n\nmsg.query = `\n    INSERT INTO telemetry_logs (device_id, recorded_at, avg_hr_bpm, avg_eda_us, avg_temp_c, stress_prediction)\n    VALUES ($1, NOW(), $2, $3, $4, $5)\n    RETURNING id;\n`;\nmsg.params = [data.device_id, hr, eda, temp, prediction];\nreturn [msg, null];",
+    "outputs": 2,
     "timeout": 0,
     "noerr": 0,
     "initialize": "",
@@ -92,7 +92,7 @@
     "libs": [],
     "x": 660,
     "y": 120,
-    "wires": [["suaka-pg-prepare"]]
+    "wires": [["suaka-pg-exec"], ["suaka-pg-prepare"]]
   },
   {
     "id": "suaka-pg-prepare",

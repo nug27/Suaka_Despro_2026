@@ -9,7 +9,9 @@ public:
     void begin();
     void service();
     bool connected();
-    void publishTelemetry(uint32_t now, float gsrMv, float tempC, float hrBpm, bool hapticOn);
+    void publishTelemetry(uint32_t now, float hrBpm, float rmssd, float gsrRaw,
+                         float gsrMv, float tempC, bool motion, int prediction,
+                         float confidence, bool hapticOn);
 
 private:
     WiFiClient wifiClient_;
@@ -21,12 +23,6 @@ private:
     uint32_t lastHeartbeatMs_ = 0;
     uint32_t lastTelemetryMs_ = 0;
     uint32_t telemetrySequence_ = 0;
-    double hrSum_ = 0.0;
-    double gsrSum_ = 0.0;
-    double tempSum_ = 0.0;
-    uint32_t hrCount_ = 0;
-    uint32_t gsrCount_ = 0;
-    uint32_t tempCount_ = 0;
     bool wifiAnnounced_ = false;
     bool mqttAnnounced_ = false;
 

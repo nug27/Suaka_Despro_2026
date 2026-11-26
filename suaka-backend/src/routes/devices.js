@@ -1,6 +1,8 @@
 import { Router } from "express";
 import { query } from "../config/db.js";
 
+import { liveDevicesCte } from "../services/device-presence.js";
+
 const router = Router();
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -11,7 +13,7 @@ router.param("id", (req, res, next, id) => {
 
 router.get("/:id", async (req, res) => {
   try {
-    const { rows } = await query("SELECT * FROM devices WHERE id = $1", [req.params.id]);
+    const { rows } = await query(`${liveDevicesCte} SELECT * FROM live_devices WHERE id = $1`, [req.params.id]);
     if (!rows[0]) return res.status(404).json({ success: false, message: "Perangkat tidak ditemukan." });
     return res.json({ success: true, data: rows[0] });
   } catch (err) {
@@ -29,7 +31,7 @@ async function saveDevice(req, res) {
     const values = [mac_address.trim().toUpperCase(), posko_id, survivor_id || null];
     const sql = req.params.id
       ? "UPDATE devices SET mac_address = $1, posko_id = $2, survivor_id = $3 WHERE id = $4 RETURNING *"
-      : "INSERT INTO devices (mac_address, posko_id, survivor_id) VALUES ($1, $2, $3) RETURNING *";
+      : "INSERT INTO devices (mac_address, posko_id, survivor_id, last_sync) VALUES ($1, $2, $3, NULL) RETURNING *";
     if (req.params.id) values.push(req.params.id);
     const { rows } = await query(sql, values);
     if (!rows[0]) return res.status(404).json({ success: false, message: "Perangkat tidak ditemukan." });
@@ -53,7 +55,7 @@ router.get("/", async (req, res) => {
   try {
     const { status, posko_id } = req.query;
 
-    let sql = `
+    let sql = `${liveDevicesCte}
       SELECT 
         d.id,
         d.mac_address,
@@ -67,7 +69,7 @@ router.get("/", async (req, res) => {
           WHEN s.id IS NOT NULL THEN json_build_object('id', s.id, 'full_name', s.full_name, 'camp_location', s.camp_location)
           ELSE NULL 
         END AS survivors
-      FROM devices d
+      FROM live_devices d
       LEFT JOIN survivors s ON d.survivor_id = s.id
       WHERE 1=1
     `;

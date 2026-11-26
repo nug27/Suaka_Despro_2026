@@ -18,7 +18,7 @@ test("dashboard counts devices and camps independently and returns real telemetr
       { id: "s1", full_name: "Test Survivor", posko: { camp_id: "PK1" }, devices: { id: "d1", current_status: "running", is_online: true, last_sync: new Date().toISOString() } },
       { id: "s2", full_name: "No Device", devices: null },
     ] };
-    if (sql.includes("FROM telemetry_logs")) return { rows: [{ device_id: "d1", stress_prediction: 1, recorded_at: new Date().toISOString() }] };
+    if (sql.includes("SELECT DISTINCT ON")) return { rows: [{ device_id: "d1", stress_prediction: 1, recorded_at: new Date().toISOString() }] };
     if (sql.includes('AS "totalDevices"')) return { rows: [{ totalDevices: 5, activeDevices: 2, totalStaff: 7, totalPosko: 4 }] };
     throw new Error("Unexpected query");
   });

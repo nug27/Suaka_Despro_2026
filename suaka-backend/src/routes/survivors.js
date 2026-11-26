@@ -1,6 +1,8 @@
 import { Router } from "express";
 import { query, pool } from "../config/db.js";
 
+import { liveDevicesCte } from "../services/device-presence.js";
+
 const router = Router();
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 router.param("id", (req, res, next, id) => {
@@ -16,7 +18,7 @@ router.get("/", async (req, res) => {
   try {
     const { search, posko_id, assigned_staff_id } = req.query;
 
-    let sql = `
+    let sql = `${liveDevicesCte}
       SELECT 
         s.id,
         s.full_name,
@@ -44,7 +46,7 @@ router.get("/", async (req, res) => {
         END AS devices
       FROM survivors s
       LEFT JOIN posko_staff ps ON s.assigned_staff_id = ps.id
-      LEFT JOIN devices d ON d.survivor_id = s.id
+      LEFT JOIN live_devices d ON d.survivor_id = s.id
       WHERE 1=1
     `;
     const params = [];
@@ -83,7 +85,7 @@ router.get("/:id", async (req, res) => {
     if (!["1h", "6h", "24h", "all"].includes(range)) return res.status(400).json({ success: false, message: "Rentang telemetri tidak valid." });
 
     // 1. Profil Penyintas & Perangkat
-    const sqlSurvivor = `
+    const sqlSurvivor = `${liveDevicesCte}
       SELECT 
         s.id,
         s.full_name,
@@ -121,7 +123,7 @@ router.get("/:id", async (req, res) => {
       LEFT JOIN posko_staff ps ON s.assigned_staff_id = ps.id
       LEFT JOIN posko p ON p.id = s.posko_id
       LEFT JOIN LATERAL (
-        SELECT * FROM devices WHERE survivor_id = s.id ORDER BY last_sync DESC NULLS LAST, id LIMIT 1
+        SELECT * FROM live_devices WHERE survivor_id = s.id ORDER BY last_sync DESC NULLS LAST, id LIMIT 1
       ) d ON true
       WHERE s.id = $1
       LIMIT 1

@@ -11,9 +11,10 @@ export default function Page() {
   const [rows, setRows] = useState<MockDevice[]>([]);
 
   useEffect(() => {
-    apiRequest("/devices")
+    let active = true;
+    const load = () => apiRequest("/devices")
       .then((res) => {
-        if (res?.success && Array.isArray(res.data)) {
+        if (active && res?.success && Array.isArray(res.data)) {
           setRows(
             res.data.map((item: any) => ({
               id: item.id,
@@ -28,6 +29,9 @@ export default function Page() {
         }
       })
       .catch((err) => console.error("Gagal memuat data perangkat:", err));
+    void load();
+    const timer = window.setInterval(() => { void load(); }, 30000);
+    return () => { active = false; window.clearInterval(timer); };
   }, []);
 
   const filters: ManagementFilter[] = useMemo(
@@ -67,7 +71,7 @@ export default function Page() {
       getFilterValue={(row, key) =>
         key === "posko"
           ? row.poskoId
-          : row.status === "running" || row.status === "calibrating"
+          : row.status !== "offline"
             ? "Aktif"
             : "Tidak Aktif"
       }

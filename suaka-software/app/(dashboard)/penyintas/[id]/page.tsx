@@ -66,14 +66,16 @@ export default function PenyintasDetailPage() {
     setLoading(true);
     setError("");
     setDetail(null);
-    apiRequest(`/survivors/${encodeURIComponent(params.id)}`, { signal: controller.signal, cache: "no-store" })
+    const load = () => apiRequest(`/survivors/${encodeURIComponent(params.id)}`, { signal: controller.signal, cache: "no-store" })
       .then((result) => {
         if (!result?.success || !result.data?.profile || !Array.isArray(result.data.telemetryHistory) || !Array.isArray(result.data.hapticEvents)) throw new Error("Data detail penyintas tidak lengkap.");
-        if (!controller.signal.aborted) { setDetail(result.data); setObservedAt(Date.now()); setCurrentPage(1); }
+        if (!controller.signal.aborted) { setDetail(result.data); setObservedAt(Date.now()); setError(""); }
       })
       .catch((err) => { if (!controller.signal.aborted) setError(err instanceof Error ? err.message : "Gagal memuat penyintas."); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
-    return () => controller.abort();
+    void load();
+    const timer = window.setInterval(() => { void load(); }, 30000);
+    return () => { controller.abort(); window.clearInterval(timer); };
   }, [params.id]);
 
   const rows = useMemo(() => (detail?.telemetryHistory ?? []).map((row) => ({

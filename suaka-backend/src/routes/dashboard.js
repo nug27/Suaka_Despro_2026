@@ -1,6 +1,8 @@
 import { Router } from "express";
 import { query } from "../config/db.js";
 
+import { liveDevicesCte } from "../services/device-presence.js";
+
 const router = Router();
 
 /**
@@ -14,7 +16,7 @@ router.get("/", async (req, res) => {
   try {
     const { posko_id, staff_id } = req.query;
 
-    let sql = `
+    let sql = `${liveDevicesCte}
       SELECT 
         s.id,
         s.full_name,
@@ -44,7 +46,7 @@ router.get("/", async (req, res) => {
       FROM survivors s
       LEFT JOIN posko p ON s.posko_id = p.id
       LEFT JOIN LATERAL (
-        SELECT * FROM devices WHERE survivor_id = s.id
+        SELECT * FROM live_devices WHERE survivor_id = s.id
         ORDER BY last_sync DESC NULLS LAST, id LIMIT 1
       ) d ON true
       WHERE 1=1
@@ -175,13 +177,13 @@ router.get("/", async (req, res) => {
     formattedList.sort((a, b) => a.priority - b.priority);
 
     // Count each entity directly, including unpaired devices and empty camps.
-    const { rows: summaryRows } = await query(`
+    const { rows: summaryRows } = await query(`${liveDevicesCte}
       SELECT
         (SELECT COUNT(*)::int FROM posko_staff) AS "totalStaff",
         (SELECT COUNT(*)::int FROM posko) AS "totalPosko",
         COUNT(*)::int AS "totalDevices",
         COUNT(*) FILTER (WHERE is_online = true AND current_status <> 'offline')::int AS "activeDevices"
-      FROM devices
+      FROM live_devices
     `);
     const summary = summaryRows[0];
 

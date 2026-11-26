@@ -173,7 +173,7 @@ export function ManagementTable<T extends { id: string }>({
 }
 
 export function deviceStatusLabel(status: string) {
-  return status === "running" || status === "calibrating"
+  return status !== "offline"
     ? "Aktif"
     : "Tidak Aktif";
 }

@@ -41,9 +41,10 @@ export default function PenyintasPage() {
   );
 
   useEffect(() => {
-    apiRequest("/survivors")
+    let active = true;
+    const load = () => apiRequest("/survivors")
       .then((res) => {
-        if (res?.success && Array.isArray(res.data)) {
+        if (active && res?.success && Array.isArray(res.data)) {
           setSurvivors(
             res.data.map((item: any) => ({
               id: item.id,
@@ -57,6 +58,9 @@ export default function PenyintasPage() {
         }
       })
       .catch((err) => console.error("Gagal memuat data penyintas:", err));
+    void load();
+    const timer = window.setInterval(() => { void load(); }, 30000);
+    return () => { active = false; window.clearInterval(timer); };
   }, []);
 
   const rows = useMemo(

@@ -58,9 +58,9 @@ export function GrafikHrEda({ values, hapticTimes, range, onRangeChange }: Grafi
           })}
           <polyline points={line("hr", 140)} fill="none" stroke="#4CAF4F" strokeWidth="2.5" />
           <polyline points={line("eda", 10)} fill="none" stroke="#2194F3" strokeWidth="2.5" />
-          {values.map((value, index) => hapticTimes.includes(value.timestamp) ? <line key={value.timestamp} x1={xFor(index)} x2={xFor(index)} y1={pad.top} y2={height - pad.bottom} stroke="#E53835" strokeDasharray="5 4" /> : null)}
+          {values.map((value, index) => hapticTimes.includes(value.timestamp) ? <line key={`haptic-${value.timestamp}-${index}`} x1={xFor(index)} x2={xFor(index)} y1={pad.top} y2={height - pad.bottom} stroke="#E53835" strokeDasharray="5 4" /> : null)}
           {values.map((value, index) => (
-            <g key={`${value.timestamp}-label`}>
+            <g key={`${value.timestamp}-${index}-label`}>
               <text x={xFor(index)} y={height - 10} textAnchor="middle" className="fill-[#7A7A7A] text-[10px]">{value.timestamp}</text>
               <title>{`${value.timestamp}: HR ${value.hr.toFixed(0)} bpm, EDA ${value.eda.toFixed(1)} μS`}</title>
             </g>

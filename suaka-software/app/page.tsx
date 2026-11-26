@@ -23,13 +23,14 @@ export default function LoginPage() {
         body: JSON.stringify({ email, password }),
       });
       if (res?.success) {
+        sessionStorage.setItem("suaka_token", res.token);
         sessionStorage.setItem("suaka_user", JSON.stringify({ full_name: res.user?.full_name, email: res.user?.email }));
         router.push("/dashboard");
       } else {
         setError(res?.message || "Login gagal.");
       }
-    } catch {
-      setError("Tidak dapat terhubung ke server.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Tidak dapat terhubung ke server.");
     } finally {
       setLoading(false);
     }

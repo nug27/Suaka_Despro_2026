@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useAuth } from "@/src/components/auth/auth-provider";
 import {
   Activity,
   Database,
@@ -37,6 +38,7 @@ export function Sidebar({
   onCloseMobile,
 }: SidebarProps) {
   const pathname = usePathname();
+  const { user } = useAuth();
 
   return (
     <>
@@ -84,7 +86,7 @@ export function Sidebar({
           </button>
         </div>
         <nav className="flex-1 space-y-2 overflow-y-auto px-3 py-6">
-          {navItems.map(({ href, label, icon: Icon }) => {
+          {navItems.filter((item) => item.href !== "/transfer" || user?.role === "admin").map(({ href, label, icon: Icon }) => {
             const isActive = pathname === href || pathname.startsWith(`${href}/`);
             return (
               <Link

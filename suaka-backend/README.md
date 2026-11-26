@@ -1,5 +1,13 @@
 # SUAKA Backend Service
 
+## Login dan hak akses
+
+`POST /api/auth/login` mengembalikan token sesi acak. Kirim `Authorization: Bearer <token>` untuk endpoint data `/api/*`. `GET /api/auth/me` mengembalikan profil dan role dari database; `POST /api/auth/logout` mencabut sesi.
+
+Nakes dapat melihat staf dan posko. Penambahan, perubahan, penghapusan staf/posko, endpoint setup, dan semua endpoint transfer hanya untuk admin. Role dan hash kata sandi diperiksa kembali dari database pada setiap request yang memerlukan sesi.
+
+Sesi berlaku 8 jam dan disimpan dalam proses backend, sehingga restart backend mengharuskan login ulang. Gunakan penyimpanan sesi bersama sebelum menjalankan beberapa instance backend.
+
 ## Transfer PostgreSQL lokal ke Supabase
 
 Buka menu **Transfer Data** (`/transfer`) pada `suaka-software`. Isi email dan password admin lokal, periksa jumlah data, lalu konfirmasi transfer.
@@ -13,7 +21,7 @@ SUPABASE_SERVICE_ROLE_KEY=<service-role-key>
 
 Restart backend setelah mengubah environment. Anon key tidak diperlukan untuk transfer. Jangan menaruh service key di frontend atau variabel `NEXT_PUBLIC_*`.
 
-Endpoint `POST /api/transfer/preview` dan `POST /api/transfer/run` memerlukan JSON `email` dan `password` admin lokal. Endpoint run juga memerlukan `confirm: true`. Gunakan HTTPS jika frontend/backend diakses melalui jaringan.
+Endpoint `POST /api/transfer/preview` dan `POST /api/transfer/run` memerlukan token sesi admin dan JSON `email` serta `password` milik admin yang sedang login. Endpoint run juga memerlukan `confirm: true`. Gunakan HTTPS jika frontend/backend diakses melalui jaringan.
 
 Siapkan enam tabel public pada Supabase sesuai `database.sql`: posko, posko_staff, survivors, devices, telemetry_logs, haptic_events. Fitur ini memindahkan data, tidak membuat schema atau akun Supabase Auth. Kolom lokal `password` dan `auth_user_id` pada staff tidak dikirim; identitas cloud yang sudah ada tetap dipertahankan.
 

@@ -5,9 +5,12 @@ import { StaffTable } from "@/src/components/features/staff/table-staff";
 import { ManagementListPage } from "@/src/components/management/management-list-page";
 import { type MockStaff } from "@/src/data/management-mock-data";
 import type { ManagementFilter } from "@/src/components/management/management-toolbar";
+import { useAuth } from "@/src/components/auth/auth-provider";
 import { apiRequest } from "@/src/lib/api";
 
 export default function Page() {
+  const { user } = useAuth();
+  const canManage = user?.role === "admin";
   const [rows, setRows] = useState<MockStaff[]>([]);
 
   useEffect(() => {
@@ -54,6 +57,7 @@ export default function Page() {
 
   return (
     <ManagementListPage
+      canManage={canManage}
       title="Manajemen Staff Posko"
       addLabel="Tambah Staff"
       addHref="/staff/new"
@@ -62,7 +66,7 @@ export default function Page() {
       getSearchText={(row) => `${row.fullName} ${row.email}`}
       getFilterValue={(row, key) => (key === "role" ? row.role : row.poskoId)}
       table={(rows, onDelete, footer) => (
-        <StaffTable rows={rows} onDelete={onDelete} footer={footer} />
+        <StaffTable canManage={canManage} rows={rows} onDelete={onDelete} footer={footer} />
       )}
     />
   );

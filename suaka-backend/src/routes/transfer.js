@@ -2,6 +2,7 @@ import { Router } from "express";
 import { createClient } from "@supabase/supabase-js";
 import { pool, query } from "../config/db.js";
 import { tables, transfer } from "../services/transfer.js";
+import bcrypt from "bcrypt";
 
 const router = Router();
 let running = false;
@@ -27,7 +28,7 @@ router.use(async (req, res, next) => {
    LIMIT 1`,
       [email.trim()],
     );
-    if (!rows.length)
+    if (!rows.length || rows[0].id !== req.user?.id || !rows[0].password_hash || !(await bcrypt.compare(password, rows[0].password_hash)))
       return res
         .status(403)
         .json({ success: false, message: "Kredensial admin tidak valid." });

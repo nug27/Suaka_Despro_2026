@@ -29,6 +29,7 @@ interface ManagementTableProps<T extends { id: string }> {
   editBasePath: string;
   onDelete: (row: T) => void;
   footer?: ReactNode;
+  canManage?: boolean;
 }
 
 function ActionMenu<T extends { id: string }>({
@@ -83,6 +84,7 @@ export function ManagementTable<T extends { id: string }>({
   editBasePath,
   onDelete,
   footer,
+  canManage = true,
 }: ManagementTableProps<T>) {
   return (
     <section className="overflow-hidden rounded-xl border border-suaka-border bg-suaka-surface shadow-soft">
@@ -126,11 +128,11 @@ export function ManagementTable<T extends { id: string }>({
                       </TableCell>
                     ))}
                     <TableActionCell>
-                      <ActionMenu
+                      {canManage && <ActionMenu
                         row={row}
                         editBasePath={editBasePath}
                         onDelete={onDelete}
-                      />
+                      />}
                     </TableActionCell>
                   </TableRow>
                 ))}
@@ -156,11 +158,11 @@ export function ManagementTable<T extends { id: string }>({
                       </div>
                     ))}
                   </div>
-                  <ActionMenu
+                  {canManage && <ActionMenu
                     row={row}
                     editBasePath={editBasePath}
                     onDelete={onDelete}
-                  />
+                  />}
                 </div>
               </article>
             ))}

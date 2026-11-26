@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { query } from "../config/db.js";
 import bcrypt from "bcrypt";
+import { createSession, requireUser, revokeSession } from "../middleware/access.js";
 
 const router = Router();
 
@@ -12,9 +13,9 @@ const router = Router();
  */
 router.post("/login", async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const { email, password } = req.body || {};
 
-    if (!email || !password) {
+    if (typeof email !== "string" || typeof password !== "string" || !email.trim() || !password) {
       return res.status(400).json({
         success: false,
         message: "Email dan kata sandi wajib diisi.",
@@ -24,7 +25,7 @@ router.post("/login", async (req, res) => {
     // Cari user di tabel posko_staff
     const { rows } = await query(
       "SELECT * FROM posko_staff WHERE email = $1 LIMIT 1",
-      [email],
+      [email.trim()],
     );
 
     const staffProfile = rows[0];
@@ -60,7 +61,7 @@ router.post("/login", async (req, res) => {
         posko_id: staffProfile.posko_id,
         contact_number: staffProfile.contact_number,
       },
-      token: `local-token-${staffProfile.id}`,
+      token: createSession(staffProfile),
     });
   } catch (err) {
     console.error("Auth login error:", err);
@@ -68,6 +69,16 @@ router.post("/login", async (req, res) => {
       .status(500)
       .json({ success: false, message: "Terjadi kesalahan server." });
   }
+});
+
+router.get("/me", requireUser, (req, res) => {
+  res.set("Cache-Control", "no-store");
+  res.json({ success: true, user: req.user });
+});
+
+router.post("/logout", requireUser, (req, res) => {
+  revokeSession(req.sessionToken);
+  res.json({ success: true });
 });
 
 export default router;

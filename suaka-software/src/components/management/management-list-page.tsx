@@ -20,6 +20,7 @@ export function ManagementListPage<T extends { id: string }>({
   getFilterValue,
   table,
   showReset = true,
+  canManage = true,
 }: {
   title: string;
   addLabel: string;
@@ -34,6 +35,7 @@ export function ManagementListPage<T extends { id: string }>({
     footer: ReactNode,
   ) => ReactNode;
   showReset?: boolean;
+  canManage?: boolean;
 }) {
   const [query, setQuery] = useState("");
   const [filterValues, setFilterValues] = useState<Record<string, string>>(
@@ -83,9 +85,9 @@ export function ManagementListPage<T extends { id: string }>({
         <h1 className="font-display text-4xl font-bold tracking-[-0.02em] text-suaka-text-main">
           {title}
         </h1>
-        <Link href={addHref}>
+        {canManage && <Link href={addHref}>
           <Button className="w-full sm:w-auto">{addLabel}</Button>
-        </Link>
+        </Link>}
       </header>
       <ManagementToolbar
         query={query}

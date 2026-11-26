@@ -8,8 +8,9 @@ test("API uses frontend origin, preserves headers, and explains failures", async
   const source = fs.readFileSync(`${__dirname}/api.ts`, "utf8");
   const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText;
   let request;
+  const events = [];
   let reply = () => Response.json({ success: true });
-  const scope = { exports: {}, Headers, fetch: async (url, options) => { request = { url, options }; return reply(); } };
+  const scope = { exports: {}, Headers, Event, window: { sessionStorage: { getItem: () => "test-session-token" }, dispatchEvent: (event) => events.push(event.type) }, fetch: async (url, options) => { request = { url, options }; return reply(); } };
   vm.runInNewContext(compiled, scope);
   const { apiRequest } = scope.exports;
   assert.equal((await apiRequest("/posko", { method: "POST", headers: { "X-Test": "yes" }, body: "{}" })).success, true);
@@ -17,6 +18,12 @@ test("API uses frontend origin, preserves headers, and explains failures", async
   assert.equal(request.options.method, "POST");
   assert.equal(request.options.headers.get("X-Test"), "yes");
   assert.equal(request.options.headers.get("Content-Type"), "application/json");
+  assert.equal(request.options.headers.get("Authorization"), "Bearer test-session-token");
+  reply = () => Response.json({ message: "Sesi berakhir" }, { status: 401 });
+  await assert.rejects(() => apiRequest("/auth/me"), /Sesi berakhir/);
+  assert.deepEqual(events, ["suaka-session-expired"]);
+  await assert.rejects(() => apiRequest("/auth/login"), /Sesi berakhir/);
+  assert.equal(events.length, 1);
   reply = () => Response.json({ message: "Koordinator tidak ditemukan." }, { status: 400 });
   await assert.rejects(() => apiRequest("/posko"), /Koordinator tidak ditemukan/);
   reply = () => new Response("Bad Gateway", { status: 502 });

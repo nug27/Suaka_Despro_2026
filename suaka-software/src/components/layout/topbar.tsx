@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useAuth } from "@/src/components/auth/auth-provider";
 import { Menu } from "lucide-react";
 import { Button } from "@/src/components/ui/button";
 
@@ -16,23 +15,8 @@ export function TopBar({
   onToggleSidebar,
   onOpenMobileSidebar,
 }: TopBarProps) {
-  const router = useRouter();
-  const [name, setName] = useState("Pengguna");
-  useEffect(() => {
-    try {
-      const user = JSON.parse(sessionStorage.getItem("suaka_user") || "null");
-      const label = typeof user?.full_name === "string" && user.full_name.trim()
-        ? user.full_name.trim()
-        : typeof user?.email === "string" ? user.email.trim() : "";
-      setName(label || "Pengguna");
-    } catch {
-      setName("Pengguna");
-    }
-  }, []);
-  function logout() {
-    sessionStorage.removeItem("suaka_user");
-    router.replace("/");
-  }
+  const { user, logout } = useAuth();
+  const name = user?.full_name || user?.email || "Pengguna";
   return (
     <header
       className={[
@@ -61,7 +45,7 @@ export function TopBar({
         <span className="max-w-48 truncate text-sm text-suaka-text-muted" title={name}>
           {name}
         </span>
-        <Button variant="danger" className="rounded-xl px-3 sm:px-4" onClick={logout}>
+        <Button variant="danger" className="rounded-xl px-3 sm:px-4" onClick={() => { void logout().catch(() => {}); }}>
           Logout
         </Button>
       </div>

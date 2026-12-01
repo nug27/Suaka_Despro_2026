@@ -39,12 +39,14 @@ export default function PenyintasPage() {
   const [survivors, setSurvivors] = useState<DashboardSurvivor[]>(
     []
   );
+  const [poskoList, setPoskoList] = useState<Array<{ camp_id: string }>>([]);
 
   useEffect(() => {
     let active = true;
-    const load = () => apiRequest("/survivors")
-      .then((res) => {
+    const load = () => Promise.all([apiRequest("/survivors"), apiRequest("/staff/posko")])
+      .then(([res, poskoResult]) => {
         if (active && res?.success && Array.isArray(res.data)) {
+          if (poskoResult?.success && Array.isArray(poskoResult.data)) setPoskoList(poskoResult.data);
           setSurvivors(
             res.data.map((item: any) => ({
               id: item.id,
@@ -78,12 +80,12 @@ export default function PenyintasPage() {
   const poskoOptions = useMemo(
     () => [
       { value: "all", label: "Semua Posko" },
-      ...Array.from(new Set(rows.map((row) => row.posko))).map((posko) => ({
-        value: posko,
-        label: posko,
+      ...poskoList.map((posko) => ({
+        value: posko.camp_id,
+        label: posko.camp_id,
       })),
     ],
-    [rows],
+    [poskoList],
   );
   const filteredRows = useMemo(() => {
     const query = filters.query.trim().toLocaleLowerCase("id-ID");

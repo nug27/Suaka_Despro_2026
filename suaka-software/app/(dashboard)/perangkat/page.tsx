@@ -9,18 +9,22 @@ import { apiRequest } from "@/src/lib/api";
 
 export default function Page() {
   const [rows, setRows] = useState<MockDevice[]>([]);
+  const [poskoList, setPoskoList] = useState<Array<{ id: string; camp_id: string }>>([]);
 
   useEffect(() => {
     let active = true;
-    const load = () => apiRequest("/devices")
-      .then((res) => {
+    const load = () => Promise.all([apiRequest("/devices"), apiRequest("/staff/posko")])
+      .then(([res, poskoResult]) => {
         if (active && res?.success && Array.isArray(res.data)) {
+          const camps = poskoResult?.success && Array.isArray(poskoResult.data) ? poskoResult.data : [];
+          setPoskoList(camps);
+          const campNames = new Map(camps.map((item: { id: string; camp_id: string }) => [item.id, item.camp_id]));
           setRows(
             res.data.map((item: any) => ({
               id: item.id,
               macAddress: item.mac_address,
               survivorName: item.survivors?.full_name || "-",
-              poskoId: item.posko_id || "-",
+              poskoId: campNames.get(item.posko_id) || item.posko_id || "-",
               status: item.current_status || "offline",
               batteryPercentage: item.battery_percentage ?? 0,
               lastSync: item.last_sync || null,
@@ -41,9 +45,9 @@ export default function Page() {
         label: "Filter Posko",
         options: [
           { value: "all", label: "Semua Posko" },
-          ...Array.from(new Set(rows.map((row) => row.poskoId))).map((value) => ({
-            value,
-            label: value,
+          ...poskoList.map((item) => ({
+            value: item.camp_id,
+            label: item.camp_id,
           })),
         ],
       },
@@ -57,7 +61,7 @@ export default function Page() {
         ],
       },
     ],
-    [rows],
+    [poskoList],
   );
 
   return (

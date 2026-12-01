@@ -42,6 +42,7 @@ export default function DashboardPage() {
   const [filters, setFilters] = useState<DashboardFilterValues>(initialFilters);
   const [currentPage, setCurrentPage] = useState(1);
   const [dashboardSurvivors, setDashboardSurvivors] = useState<DashboardSurvivor[]>([]);
+  const [poskoList, setPoskoList] = useState<Array<{ camp_id: string }>>([]);
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
@@ -56,9 +57,14 @@ export default function DashboardPage() {
       inFlight = true;
       setIsLoading(true);
       try {
-        const res = await apiRequest("/dashboard", { signal: controller.signal, cache: "no-store" });
+        const [res, poskoResult] = await Promise.all([
+          apiRequest("/dashboard", { signal: controller.signal, cache: "no-store" }),
+          apiRequest("/staff/posko", { signal: controller.signal, cache: "no-store" }),
+        ]);
         if (!res?.success || !Array.isArray(res.data) || !res.stats || !["totalDevices", "activeDevices", "inactiveDevices", "totalStaff", "totalPosko"].every((key) => Number.isInteger(res.stats[key]) && res.stats[key] >= 0)) throw new Error("Data ringkasan dashboard tidak lengkap. Pastikan backend menggunakan versi terbaru.");
+        if (!poskoResult?.success || !Array.isArray(poskoResult.data)) throw new Error("Data Posko tidak lengkap. Pastikan backend menggunakan versi terbaru.");
         if (controller.signal.aborted) return;
+        setPoskoList(poskoResult.data);
         setDashboardSurvivors(res.data.map((item: DashboardItem) => ({
           id: item.id,
           name: item.name,
@@ -98,12 +104,12 @@ export default function DashboardPage() {
   const poskoOptions = useMemo(
     () => [
       { value: "all", label: "Semua Posko" },
-      ...Array.from(new Set(rows.map((row) => row.posko))).map((posko) => ({
-        value: posko,
-        label: posko,
+      ...poskoList.map((posko) => ({
+        value: posko.camp_id,
+        label: posko.camp_id,
       })),
     ],
-    [rows],
+    [poskoList],
   );
 
   const filteredRows = useMemo(() => {

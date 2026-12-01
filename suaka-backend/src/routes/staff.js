@@ -164,7 +164,15 @@ router.put("/:id", async (req, res) => {
       return res.json({ success: true, data: rows[0] });
     }
 
-    const sql = `UPDATE posko_staff SET ${updates.join(", ")} WHERE id = $1 RETURNING ${publicFields}`;
+    const sql = `WITH updated_staff AS (
+      UPDATE posko_staff SET ${updates.join(", ")} WHERE id = $1 RETURNING ${publicFields}
+    ), cleared_coordinator AS (
+      UPDATE posko
+      SET staff_coordinator_id = NULL
+      WHERE staff_coordinator_id = $1
+        AND id <> COALESCE((SELECT posko_id FROM updated_staff), id)
+    )
+    SELECT * FROM updated_staff`;
     const { rows } = await query(sql, params);
 
     if (!rows[0]) return res.status(404).json({ success: false, message: "Staf tidak ditemukan." });

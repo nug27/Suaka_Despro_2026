@@ -31,8 +31,35 @@ async function savePosko(req, res) {
   try {
     const values = [camp_id.trim(), camp_address.trim(), staff_coordinator_id, hotline.trim()];
     const sql = req.params.id
-      ? `UPDATE posko SET camp_id = $1, camp_address = $2, staff_coordinator_id = $3, hotline = $4 WHERE id = $5 RETURNING *`
-      : `INSERT INTO posko (camp_id, camp_address, staff_coordinator_id, hotline) VALUES ($1, $2, $3, $4) RETURNING *`;
+      ? `WITH updated_posko AS (
+           UPDATE posko SET camp_id = $1, camp_address = $2, staff_coordinator_id = $3, hotline = $4 WHERE id = $5
+           RETURNING *
+         ), cleared_previous AS (
+           UPDATE posko
+           SET staff_coordinator_id = NULL
+           WHERE staff_coordinator_id = (SELECT staff_coordinator_id FROM updated_posko)
+             AND id <> (SELECT id FROM updated_posko)
+         ), updated_staff AS (
+           UPDATE posko_staff
+           SET posko_id = (SELECT id FROM updated_posko)
+           WHERE id = (SELECT staff_coordinator_id FROM updated_posko)
+         )
+         SELECT * FROM updated_posko`
+      : `WITH inserted_posko AS (
+           INSERT INTO posko (camp_id, camp_address, staff_coordinator_id, hotline)
+           VALUES ($1, $2, $3, $4)
+           RETURNING *
+         ), cleared_previous AS (
+           UPDATE posko
+           SET staff_coordinator_id = NULL
+           WHERE staff_coordinator_id = (SELECT staff_coordinator_id FROM inserted_posko)
+             AND id <> (SELECT id FROM inserted_posko)
+         ), updated_staff AS (
+           UPDATE posko_staff
+           SET posko_id = (SELECT id FROM inserted_posko)
+           WHERE id = (SELECT staff_coordinator_id FROM inserted_posko)
+         )
+         SELECT * FROM inserted_posko`;
     if (req.params.id) values.push(req.params.id);
     const { rows } = await query(sql, values);
     if (!rows[0]) return res.status(404).json({ success: false, message: "Posko tidak ditemukan." });

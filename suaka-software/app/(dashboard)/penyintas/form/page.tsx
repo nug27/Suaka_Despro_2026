@@ -48,7 +48,9 @@ export function PenyintasFormPage({
   const [error, setError] = useState("");
   const [loadError, setLoadError] = useState("");
   const [posko, setPosko] = useState<Array<{ id: string; camp_id: string }>>([]);
-  const [staff, setStaff] = useState<Array<{ id: string; full_name: string }>>([]);
+  const [staff, setStaff] = useState<Array<{ id: string; full_name: string; role: string; posko_id: string | null }>>([]);
+  const [selectedPoskoId, setSelectedPoskoId] = useState("");
+  const [selectedStaffId, setSelectedStaffId] = useState("");
   const [devices, setDevices] = useState<Array<{ id: string; mac_address: string; survivor_id: string | null }>>([]);
   const [detail, setDetail] = useState<SurvivorDetail | null>(null);
   useEffect(() => {
@@ -64,7 +66,12 @@ export function PenyintasFormPage({
         if (isEdit && (!record?.success || !record.data?.profile)) throw new Error("Gagal memuat penyintas.");
         if (active) {
           setPosko(camps.data);
-          setStaff(people.data.filter((item: { id: string; role: string }) => item.role === "nakes" || item.id === record?.data?.profile?.assigned_staff_id));
+          setStaff(people.data);
+          const nextPoskoId = record?.data?.profile?.posko_id ?? "";
+          const currentStaffId = record?.data?.profile?.assigned_staff_id ?? "";
+          const currentStaff = people.data.find((item: { id: string; role: string; posko_id: string | null }) => item.id === currentStaffId);
+          setSelectedPoskoId(nextPoskoId);
+          setSelectedStaffId(currentStaff?.role === "nakes" && currentStaff.posko_id === nextPoskoId ? currentStaffId : "");
           setDevices(hardware.data.filter((item: { survivor_id: string | null }) => !item.survivor_id || item.survivor_id === survivorId));
           setDetail(record?.data ?? null);
         }
@@ -100,6 +107,7 @@ export function PenyintasFormPage({
   if (loading) return <p role="status">Memuat form penyintas...</p>;
   if (loadError) return <p role="alert">{loadError}</p>;
   if (!posko.length || !staff.length) return <p role="alert">Tambahkan posko dan staf nakes terlebih dahulu sebelum menambahkan penyintas.</p>;
+  const availableStaff = staff.filter((item) => item.role === "nakes" && item.posko_id === selectedPoskoId);
 
   return (
     <div className="space-y-6">
@@ -170,17 +178,33 @@ export function PenyintasFormPage({
           </FormSection>
 
           <FormSection title="Informasi Layanan & Perangkat">
-            <SelectField name="posko_id" defaultValue={detail?.profile.posko_id ?? ""} label="Posko Pendampingan" required>
+            <SelectField
+              name="posko_id"
+              value={selectedPoskoId}
+              label="Posko Pendampingan"
+              required
+              onChange={(event) => {
+                setSelectedPoskoId(event.target.value);
+                setSelectedStaffId("");
+              }}
+            >
               <option value="" disabled>
                 Pilih posko
               </option>
               {posko.map((item) => <option key={item.id} value={item.id}>{item.camp_id}</option>)}
             </SelectField>
-            <SelectField name="assigned_staff_id" defaultValue={detail?.profile.assigned_staff_id ?? ""} label="Nakes Pendamping" required>
+            <SelectField
+              name="assigned_staff_id"
+              value={selectedStaffId}
+              label="Nakes Pendamping"
+              required
+              disabled={!selectedPoskoId}
+              onChange={(event) => setSelectedStaffId(event.target.value)}
+            >
               <option value="" disabled>
-                Pilih nakes
+                {selectedPoskoId ? "Pilih nakes" : "Pilih posko terlebih dahulu"}
               </option>
-              {staff.map((item) => <option key={item.id} value={item.id}>{item.full_name}</option>)}
+              {availableStaff.map((item) => <option key={item.id} value={item.id}>{item.full_name}</option>)}
             </SelectField>
             <SelectField name="device_id" defaultValue={detail?.device?.id ?? ""} label="ID Perangkat SUAKA">
               <option value="">Belum dipasangkan</option>

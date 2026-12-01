@@ -216,6 +216,16 @@ async function saveSurvivor(req, res) {
       const { rows } = await client.query("SELECT camp_id FROM posko WHERE id = $1", [posko_id]);
       if (!rows[0]) { await client.query("ROLLBACK"); return fail("Posko tidak ditemukan."); }
       location = rows[0].camp_id;
+      if (assigned_staff_id) {
+        const { rows: staffRows } = await client.query(
+          "SELECT id FROM posko_staff WHERE id = $1 AND role = 'nakes' AND posko_id = $2",
+          [assigned_staff_id, posko_id],
+        );
+        if (!staffRows[0]) {
+          await client.query("ROLLBACK");
+          return fail("Nakes pendamping harus berasal dari Posko yang dipilih.");
+        }
+      }
     }
     if (device_id) {
       const { rows } = await client.query("SELECT id, survivor_id FROM devices WHERE id = $1 FOR UPDATE", [device_id]);

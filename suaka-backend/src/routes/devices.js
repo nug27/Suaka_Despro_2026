@@ -28,6 +28,10 @@ async function saveDevice(req, res) {
   if (typeof mac_address !== "string" || !/^([0-9a-f]{2}:){5}[0-9a-f]{2}$/i.test(mac_address.trim())) return res.status(400).json({ success: false, message: "MAC address harus berformat AA:BB:CC:DD:EE:FF." });
   if (typeof posko_id !== "string" || !uuid.test(posko_id) || (survivor_id && (typeof survivor_id !== "string" || !uuid.test(survivor_id)))) return res.status(400).json({ success: false, message: "Pilih posko dan penyintas dari daftar yang tersedia." });
   try {
+    if (survivor_id) {
+      const { rows: survivorRows } = await query("SELECT id FROM survivors WHERE id = $1 AND posko_id = $2", [survivor_id, posko_id]);
+      if (!survivorRows[0]) return res.status(400).json({ success: false, message: "Penyintas harus berasal dari Posko yang dipilih." });
+    }
     const values = [mac_address.trim().toUpperCase(), posko_id, survivor_id || null];
     const sql = req.params.id
       ? "UPDATE devices SET mac_address = $1, posko_id = $2, survivor_id = $3 WHERE id = $4 RETURNING *"

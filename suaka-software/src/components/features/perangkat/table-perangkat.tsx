@@ -45,7 +45,7 @@ export function DeviceTable({
           header: "Status Perangkat",
           align: "center",
           render: (row) => (
-            <div className="flex">
+            <div className="flex w-full justify-center">
               <StatusBadge
                 status={deviceStatusLabel(row.status)}
                 variant="inline"

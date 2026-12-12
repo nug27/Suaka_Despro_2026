@@ -46,6 +46,7 @@ test("register survivor commits pairing together and rolls back on unavailable d
     query: async (sql, values) => {
       calls.push({ sql, values });
       if (sql.startsWith("SELECT camp_id")) return { rows: [{ camp_id: "ACTUAL-POSKO" }] };
+      if (sql.startsWith("SELECT id FROM posko_staff")) return { rows: [{ id }] };
       if (sql.startsWith("SELECT id, survivor_id")) return { rows: [{ id, survivor_id: occupied ? id : null }] };
       if (sql.includes("INSERT INTO survivors")) return { rows: [{ id, full_name: values[0] }] };
       if (sql.startsWith("UPDATE devices") && failPair) throw Object.assign(new Error("FK"), { code: "23503" });
